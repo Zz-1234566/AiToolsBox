@@ -1,0 +1,46 @@
+/* ---------------- 用户画像词条（admin） ---------------- */
+
+html[data-page-theme='brutal'] .ap-card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .ap-card__name { font-weight: 800 !important; color: #111 !important; }
+html[data-page-theme='brutal'] .ap-card__who,
+html[data-page-theme='brutal'] .ap-card__badge { color: #6B6B6B !important; }
+html[data-page-theme='brutal'] .ap-card__badge {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  padding: 2rpx 12rpx !important;
+  font-weight: 700 !important;
+  color: #111 !important;
+}
+html[data-page-theme='brutal'] .ap-chip {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  color: #111 !important;
+  font-weight: 600 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .ap-add {
+  border: 2px dashed #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+}
+html[data-page-theme='brutal'] .ap-add__in {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+}
+html[data-page-theme='brutal'] .ap-btn {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .ap-btn--primary { background: #F5671D !important; color: #FFFFFF !important; }
+

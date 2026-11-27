@@ -1,0 +1,19 @@
+/* ---------------- 使用记录 ---------------- */
+
+[data-page-theme='brutal'] .hist-card {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .hist-card__title { font-weight: 700 !important; color: #111 !important; }
+[data-page-theme='brutal'] .hist-badge {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #F5671D !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .hist-card__del { color: #C0392B !important; font-weight: 700 !important; }
+

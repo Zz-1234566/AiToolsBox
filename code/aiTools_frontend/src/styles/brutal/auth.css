@@ -1,0 +1,284 @@
+/* ---------------- 登录 / 注册 / 找回密码 ---------------- */
+
+[data-page-theme='brutal'] .auth-field {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .auth-field .af-input,
+[data-page-theme='brutal'] .af-input {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+[data-page-theme='brutal'] .auth-title { font-weight: 800 !important; color: #111 !important; letter-spacing: -.5rpx; }
+[data-page-theme='brutal'] .auth-sub { color: #4A4A4A !important; }
+[data-page-theme='brutal'] .auth-forgot,
+[data-page-theme='brutal'] .auth-foot__link { color: #111 !important; font-weight: 700 !important; text-decoration: underline; }
+[data-page-theme='brutal'] .btn-solid {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  font-weight: 800 !important;
+}
+[data-page-theme='brutal'] .btn-solid:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #111 !important; }
+
+/* 登录/注册：页面底色跟卡片一致，去掉顶部那条米色带 */
+[data-page-theme='brutal'] uni-page-body:has(.auth-wrap),
+[data-page-theme='brutal'] body:has(.auth-wrap) {
+  background: #FFFFFF !important;
+}
+
+/* 我的：统计区改为「一张黑框卡片 + 中间竖分隔」，图标自然居中 */
+[data-page-theme='brutal'] .stats {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  padding: 20rpx 0 !important;
+}
+[data-page-theme='brutal'] .stat-item {
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+[data-page-theme='brutal'] .stat-item + .stat-item { border-left: 2px solid #111111 !important; }
+[data-page-theme='brutal'] .stat-item__label { text-align: center !important; }
+
+/* 智能体：对话记录抽屉 + 技能列表（这两个面板原来完全没管） */
+[data-page-theme='brutal'] .drawer {
+  background: #FFFFFF !important;
+  border-right: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 6px 0 0 rgba(17, 17, 17, .16) !important;
+}
+[data-page-theme='brutal'] .drawer__head { border-bottom: 2px solid #111111 !important; }
+[data-page-theme='brutal'] .drawer__item {
+  border-bottom: 2px solid #111111 !important;
+  border-radius: 0 !important;
+}
+[data-page-theme='brutal'] .drawer__item-t { font-weight: 700 !important; color: #111 !important; }
+[data-page-theme='brutal'] .drawer__foot { border-top: 2px solid #111111 !important; font-weight: 700 !important; }
+[data-page-theme='brutal'] .drawer__close,
+[data-page-theme='brutal'] .drawer__item-del { color: #111 !important; font-weight: 700 !important; }
+
+[data-page-theme='brutal'] .skill-item {
+  border-radius: 0 !important;
+  border: 2px solid transparent !important;
+}
+[data-page-theme='brutal'] .skill-item:active { background: #F3F1EC !important; }
+[data-page-theme='brutal'] .skill-item__ico {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #F5671D !important;
+  color: #fff !important;
+}
+[data-page-theme='brutal'] .skill-item__t { font-weight: 700 !important; color: #111 !important; }
+
+/* 不再用 max-width 收缩元素（会把居中的格子挤偏）；
+   页面容器本身有左右留白，硬阴影放得下 */
+
+/* 工具页：卡片里再嵌卡片会变成「框中框」，内层只保留分隔线 */
+[data-page-theme='brutal'] .prompt-card .fp-entry,
+[data-page-theme='brutal'] .content-card .add-item-row,
+[data-page-theme='brutal'] .content-card .prompt-card {
+  border: none !important;
+  border-top: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+[data-page-theme='brutal'] .prompt-card__header { align-items: center !important; }
+[data-page-theme='brutal'] .prompt-card__label { font-weight: 700 !important; color: #111 !important; }
+[data-page-theme='brutal'] .prompt-card__counter { color: #6B6B6B !important; }
+
+/* 工具页：卡内文本用黑色主色，橙色只留给操作点 */
+[data-page-theme='brutal'] .fp-entry__name { color: #111111 !important; font-weight: 600 !important; }
+[data-page-theme='brutal'] .fp-entry__chev { color: #111111 !important; opacity: .5 !important; }
+
+/* 模型选择器整块已经有卡片边框了，里面的按钮别再套一层 */
+[data-page-theme='brutal'] .model-picker__btn { box-shadow: 2px 2px 0 #111111 !important; }
+
+/* 工作流页头：标题加粗带橙条，右上问号改成黑框方块 */
+[data-page-theme='brutal'] .wf-head__title {
+  font-weight: 800 !important;
+  color: #111 !important;
+  position: relative;
+  padding-left: 16rpx;
+}
+[data-page-theme='brutal'] .wf-head__title::before {
+  content: '';
+  position: absolute; left: 0; top: 6rpx; bottom: 6rpx;
+  width: 6rpx; background: #F5671D;
+}
+[data-page-theme='brutal'] .wf-help {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: #111 !important;
+  font-weight: 800 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+
+/* 抽屉里的「新建对话」：从米色胶囊改成橙色实心块 */
+[data-page-theme='brutal'] .drawer__new {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  font-weight: 700 !important;
+  margin: 16rpx 20rpx !important;
+}
+[data-page-theme='brutal'] .drawer__new:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111 !important; }
+
+/* 技能面板：快速功能 chip、列表分隔、输入框不再套框 */
+[data-page-theme='brutal'] .skill-quick__chip {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  color: #111111 !important;
+  font-weight: 600 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .skill-quick__chip--on {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}
+[data-page-theme='brutal'] .skill-item { border-bottom: 1px solid #111111 !important; }
+[data-page-theme='brutal'] .skill-menu__group { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .skill-menu__hint { color: #6B6B6B !important; }
+
+/* 输入框已经在 composer 里框住了，别再单独画框 */
+[data-page-theme='brutal'] .composer__input {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+/* 自审修正 1：空状态框贴边且过高，改成留边距的 2px 虚线块 */
+[data-page-theme='brutal'] .redesign-empty {
+  margin: 28rpx 32rpx !important;
+  border: 2px dashed #111111 !important;
+  border-radius: 0 !important;
+  max-height: 620rpx;
+  padding: 36rpx 28rpx !important;
+  box-sizing: border-box;
+}
+
+/* 自审修正 2：卡片里的输入区不要双层边框，用一条顶部分隔线 */
+[data-page-theme='brutal'] .content-card__textarea {
+  border: none !important;
+  border-top: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  padding-top: 16rpx !important;
+}
+
+/* 自审修正 3：「管理我的提示词」贴着卡片边框、右侧箭头被切 */
+[data-page-theme='brutal'] .prompt-card__header { padding: 4rpx 2rpx 0 !important; }
+[data-page-theme='brutal'] .prompt-card__pick { margin-right: 2rpx !important; }
+[data-page-theme='brutal'] .fp-entry { padding-right: 6rpx !important; }
+
+/* 自审修正 4：AI 模型行整体当一张卡片，内部按钮去掉边框；文字超长省略 */
+/* 注意：.model-picker 在抠图页也有同名容器，这里只给内部按钮加框 */
+[data-page-theme='brutal'] .model-picker__btn {
+  border: 2px solid #111111 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  background: #FFFFFF !important;
+  border-radius: 0 !important;
+}
+[data-page-theme='brutal'] .model-picker__btn {
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+[data-page-theme='brutal'] .model-picker__name,
+[data-page-theme='brutal'] .model-picker__placeholder {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* 自审修正 5：模型行与日期卡之间补间距，别贴在一起 */
+[data-page-theme='brutal'] .model-picker {
+  margin: 0 24rpx 16rpx !important;
+}
+[data-page-theme='brutal'] .model-picker__label { margin-right: 12rpx !important; }
+
+/* 模型行：外层被内容撑塌了，补最小高度与对齐，边框才是完整的矩形 */
+
+/* 首页：横幅右下角的立方体插图在黑白橙里是脏点，直接不显示；
+   轮播右箭头从圆形改成方块 */
+[data-page-theme='brutal'] .hero__cube { display: none !important; }
+[data-page-theme='brutal'] .wide__go {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #111111 !important;
+  color: #FFFFFF !important;
+}
+[data-page-theme='brutal'] .wide__dot { border-radius: 0 !important; background: #C9C5BB !important; }
+[data-page-theme='brutal'] .wide__dot--on { background: #F5671D !important; }
+
+/* 底栏从 50px 加高到 70px：页面底部要多留出这 20px，
+   否则输入框、列表最后一项会被底栏压住（原来 composer 底部正好贴住旧底栏） */
+[data-page-theme='brutal'] .page,
+[data-page-theme='brutal'] .wf-page {
+  padding-bottom: 20px !important;
+  box-sizing: border-box !important;
+}
+
+/* 输入条左侧的「+」与「技能」：从灰圆/细边改成方块黑框 */
+[data-page-theme='brutal'] .composer__plus {
+  width: 56rpx !important;
+  height: 56rpx !important;
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  color: #111111 !important;
+  font-weight: 800 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .composer__skill {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  color: #111111 !important;
+  font-weight: 600 !important;
+  padding: 8rpx 18rpx !important;
+}
+[data-page-theme='brutal'] .composer__skill--on {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}
+
+/* 工作流：页头补一条黑分隔线（和智能体顶栏一致）；CTA 与页头之间留出间距；
+   空状态里的线稿图标从灰改成黑，才压得住黑框 */
+[data-page-theme='brutal'] .wf-head {
+  background: #FFFFFF !important;
+  border-bottom: 2px solid #111111 !important;
+  padding: 18rpx 24rpx 16rpx !important;
+}
+[data-page-theme='brutal'] .wf-head__title { font-size: 40rpx !important; }
+[data-page-theme='brutal'] .wf-cta { margin-top: 22rpx !important; }
+[data-page-theme='brutal'] .redesign-empty__icon svg { stroke: #111111 !important; }
+[data-page-theme='brutal'] .redesign-empty__icon {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+

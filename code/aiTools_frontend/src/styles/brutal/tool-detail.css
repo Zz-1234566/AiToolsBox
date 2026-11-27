@@ -1,0 +1,152 @@
+/* ---------------- 工具详情（表单 / 结果） ---------------- */
+
+[data-page-theme='brutal'] .upload-card,
+[data-page-theme='brutal'] .content-card,
+[data-page-theme='brutal'] .prompt-card,
+[data-page-theme='brutal'] .add-item-card,
+[data-page-theme='brutal'] .add-item-row,
+[data-page-theme='brutal'] .fp-entry,
+[data-page-theme='brutal'] .result-card {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .content-card__textarea,
+[data-page-theme='brutal'] .add-item-row__field input,
+[data-page-theme='brutal'] .add-item-row__field textarea {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+}
+[data-page-theme='brutal'] .result-action-btn {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  font-weight: 700 !important;
+}
+[data-page-theme='brutal'] .result-action-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111 !important; }
+[data-page-theme='brutal'] .section-title {
+  font-weight: 800 !important;
+  color: #111 !important;
+  position: relative;
+  padding-left: 16rpx;
+}
+[data-page-theme='brutal'] .section-title::before {
+  content: '';
+  position: absolute; left: 0; top: 5rpx; bottom: 5rpx;
+  width: 6rpx; background: #F5671D;
+}
+
+/* 工具页底部主按钮：直角 + 黑框 + 硬阴影（原来是渐变胶囊） */
+[data-page-theme='brutal'] .btn--primary {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  font-weight: 800 !important;
+  letter-spacing: 1rpx;
+}
+[data-page-theme='brutal'] .btn--primary:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #111 !important; }
+[data-page-theme='brutal'] .btn--stop {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  color: #C0392B !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+/* 「管理我的提示词」这类小胶囊 → 直角描边块 */
+[data-page-theme='brutal'] .prompt-card__pick {
+  background: #ffffff !important;
+  color: #111111 !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  font-weight: 600 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+
+/* 模型选择条：只给按钮加框（.model-picker 在抠图页是同名容器，不能一起框） */
+[data-page-theme='brutal'] .model-picker__btn {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .model-picker__label,
+[data-page-theme='brutal'] .model-picker__prefix { color: #111 !important; font-weight: 700 !important; }
+[data-page-theme='brutal'] .model-picker__default {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+}
+
+/* 日期卡 / 顶部工具条：和其余卡片统一成黑框直角 */
+[data-page-theme='brutal'] .date-card {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+
+/* 智能体欢迎态：稿件是左对齐的大标题，不是居中 */
+[data-page-theme='brutal'] .welcome { align-items: flex-start !important; }
+[data-page-theme='brutal'] .welcome__t1,
+[data-page-theme='brutal'] .welcome__t2 { text-align: left !important; }
+[data-page-theme='brutal'] .welcome__t1 { font-size: 44rpx !important; }
+
+/* ---------------- 工具详情：结果区与其余分支 ---------------- */
+
+/* 结果卡（Markdown / JSON / 图片） */
+html[data-page-theme='brutal'] .result-md,
+html[data-page-theme='brutal'] .mm-md-result,
+html[data-page-theme='brutal'] .mm-json-pretty,
+html[data-page-theme='brutal'] .file-item,
+html[data-page-theme='brutal'] .kp-card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .mm-json-empty,
+html[data-page-theme='brutal'] .batch-error {
+  border: 2px solid #C0392B !important;
+  border-radius: 0 !important;
+  background: #FBE7E4 !important;
+  color: #C0392B !important;
+}
+html[data-page-theme='brutal'] .file-item__name { font-weight: 700 !important; color: #111 !important; }
+html[data-page-theme='brutal'] .file-item__meta { color: #6B6B6B !important; }
+
+/* 格式/引擎选项 */
+html[data-page-theme='brutal'] .fmt-item,
+html[data-page-theme='brutal'] .engine-item {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .fmt-item--on,
+html[data-page-theme='brutal'] .engine-item--on {
+  background: #FFE9DA !important;
+}
+html[data-page-theme='brutal'] .engine-item__radio {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .engine-item__label,
+html[data-page-theme='brutal'] .fmt-item__t { font-weight: 700 !important; color: #111 !important; }
+html[data-page-theme='brutal'] .engine-item__desc,
+html[data-page-theme='brutal'] .fmt-item__d,
+html[data-page-theme='brutal'] .fmt-tip { color: #6B6B6B !important; }
+
+/* 示例区 / 底部主按钮 */
+html[data-page-theme='brutal'] .example-section__title { font-weight: 800 !important; color: #111 !important; }
+html[data-page-theme='brutal'] .bottom-action .btn {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  font-weight: 800 !important;
+}

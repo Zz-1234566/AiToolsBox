@@ -1,0 +1,57 @@
+/* ---------------- 工作流：运行历史弹层 ---------------- */
+
+[data-page-theme='brutal'] .sheet {
+  background: #FFFFFF !important;
+  border-top: 3px solid #111111 !important;
+  border-radius: 0 !important;
+}
+[data-page-theme='brutal'] .sheet__title { font-weight: 800 !important; color: #111 !important; }
+
+/* 三个统计格 */
+[data-page-theme='brutal'] .run-stat {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .run-stat__v { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .run-stat__l { color: #4A4A4A !important; }
+
+/* 全部 / 成功 / 失败 分段 */
+[data-page-theme='brutal'] .run-seg {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+[data-page-theme='brutal'] .run-seg__i {
+  border-radius: 0 !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+}
+[data-page-theme='brutal'] .run-seg__i + .run-seg__i { border-left: 2px solid #111111; }
+[data-page-theme='brutal'] .run-seg__c { color: inherit !important; }
+/* 选中的分段：橙底黑字（选择器覆盖组件内的高亮样式） */
+[data-page-theme='brutal'] .run-seg__i--on {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}
+
+/* 状态标签：圆角胶囊 → 方块描边，只用文字颜色区分结果 */
+[data-page-theme='brutal'] .run-pill {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  font-weight: 700 !important;
+}
+[data-page-theme='brutal'] .run-pill--ok { color: #1F7A3E !important; border-color: #1F7A3E !important; }
+[data-page-theme='brutal'] .run-pill--err { color: #C0392B !important; border-color: #C0392B !important; }
+
+/* 卡片里的失败说明块：保留浅粉底，但加黑框 */
+[data-page-theme='brutal'] .run-item__err {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FBE7E4 !important;
+}
+[data-page-theme='brutal'] .run-item__act { color: #111 !important; font-weight: 800 !important; }
+

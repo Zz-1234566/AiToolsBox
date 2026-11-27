@@ -1,0 +1,118 @@
+/* ---------------- 智能体记录 ---------------- */
+
+[data-page-theme='brutal'] .detail {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+}
+[data-page-theme='brutal'] .detail__label { font-weight: 700 !important; color: #111 !important; }
+
+/* 历史/收藏/搜索：筛选 chip、空状态按钮、搜索条统一成同一套形状 */
+[data-page-theme='brutal'] .hist-foot,
+[data-page-theme='brutal'] .empty-btn,
+[data-page-theme='brutal'] .fav-tab,
+[data-page-theme='brutal'] .hist-group-label {
+  border-radius: 0 !important;
+}
+[data-page-theme='brutal'] .fav-tab {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+  padding: 8rpx 20rpx !important;
+}
+[data-page-theme='brutal'] .fav-tab--on {
+  background: #F5671D !important;
+  color: #ffffff !important;
+}
+[data-page-theme='brutal'] .stbar__input,
+[data-page-theme='brutal'] .fav-search__input {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+}
+[data-page-theme='brutal'] .hot-list,
+[data-page-theme='brutal'] .fav-grid { background: transparent !important; border-radius: 0 !important; box-shadow: none !important; }
+
+/* 历史页筛选 tab + 空状态主按钮（原来是橙色胶囊） */
+[data-page-theme='brutal'] .hist-tab {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .hist-tab--active {
+  background: #F5671D !important;
+  color: #ffffff !important;
+}
+[data-page-theme='brutal'] .redesign-empty__cta {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  font-weight: 800 !important;
+}
+[data-page-theme='brutal'] .redesign-empty__cta:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .redesign-empty__icon {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #ffffff !important;
+}
+
+/* ---------------- 智能体记录 ---------------- */
+
+/* 记录卡：白底 + 2px 黑框 + 4px 硬阴影 */
+[data-page-theme='brutal'] .run-card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .run-card__goal { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .run-card__time,
+[data-page-theme='brutal'] .run-card__meta-item { color: #6B6B6B !important; }
+/* 状态只描边不上色：成功绿框、失败红框 */
+[data-page-theme='brutal'] .run-card__status {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  font-weight: 700 !important;
+}
+[data-page-theme='brutal'] .run-card__status--ok { color: #1F7A3E !important; border-color: #1F7A3E !important; }
+[data-page-theme='brutal'] .run-card__status--err { color: #C0392B !important; border-color: #C0392B !important; }
+
+/* 详情抽屉 */
+[data-page-theme='brutal'] .detail {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 6px 6px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .detail__label { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .detail__goal { color: #111 !important; }
+[data-page-theme='brutal'] .detail__error {
+  border: 2px solid #C0392B !important;
+  border-radius: 0 !important;
+  background: #FBE7E4 !important;
+  color: #C0392B !important;
+}
+[data-page-theme='brutal'] .detail__close { color: #111 !important; font-weight: 800 !important; }
+
+/* 步骤行：卡内只用分隔线，不再套框 */
+[data-page-theme='brutal'] .step {
+  border-bottom: 1px solid #111111 !important;
+  border-radius: 0 !important;
+}
+[data-page-theme='brutal'] .step__cost { color: #6B6B6B !important; }
+
+/* 空状态：按规范 2px 虚线 + 32rpx 边距 */
+[data-page-theme='brutal'] .empty { border-color: #111111 !important; }
+[data-page-theme='brutal'] .empty__title { font-weight: 800 !important; color: #111 !important; }
+

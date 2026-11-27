@@ -1,0 +1,129 @@
+/* ---------------- 图片背景去除 ---------------- */
+
+/* 模型选项：白底黑框，选中橙框；单选点改方块 */
+html[data-page-theme='brutal'] .model-opt {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  margin-bottom: 20rpx !important;
+}
+html[data-page-theme='brutal'] .model-opt--on {
+  background: #FFE9DA !important;
+  border-color: #111111 !important;
+}
+html[data-page-theme='brutal'] .model-opt__radio {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .model-opt__radio--on {
+  background: #F5671D !important;
+  border-color: #111111 !important;
+  box-shadow: inset 0 0 0 6rpx #FFFFFF !important;
+}
+html[data-page-theme='brutal'] .model-opt__name { font-weight: 800 !important; color: #111 !important; }
+html[data-page-theme='brutal'] .model-opt__desc { color: #6B6B6B !important; }
+html[data-page-theme='brutal'] .model-picker__label { font-weight: 700 !important; color: #111 !important; }
+
+/* 预览区 / 处理卡 / 控制区：统一卡片语言 */
+html[data-page-theme='brutal'] .preview-box,
+html[data-page-theme='brutal'] .processing-card,
+html[data-page-theme='brutal'] .object-controls,
+html[data-page-theme='brutal'] .bg-actions {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .preview-box__label,
+html[data-page-theme='brutal'] .processing-card__title { font-weight: 800 !important; color: #111 !important; }
+html[data-page-theme='brutal'] .processing-card__desc { color: #6B6B6B !important; }
+
+/* 主/次按钮 */
+html[data-page-theme='brutal'] .btn-primary {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  font-weight: 800 !important;
+}
+html[data-page-theme='brutal'] .btn-secondary,
+html[data-page-theme='brutal'] .btn-mini {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+
+/* 进度条：方头黑轨 */
+html[data-page-theme='brutal'] .progress-track {
+  height: 10rpx !important;
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #E9E6DE !important;
+}
+html[data-page-theme='brutal'] .progress-fill {
+  border-radius: 0 !important;
+  background: #F5671D !important;
+}
+
+/* 抠图页自审 1：「分割模型」文字被挤成竖排 —— .model-picker 被父级 flex 拉伸，
+   标签列宽度被压缩。改成上下结构，标签一行、选项一组 */
+html[data-page-theme='brutal'] .model-picker {
+  display: block !important;
+}
+html[data-page-theme='brutal'] .model-picker__label {
+  display: block !important;
+  width: auto !important;
+  margin-bottom: 14rpx !important;
+  white-space: nowrap !important;
+}
+html[data-page-theme='brutal'] .model-opt {
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* 抠图页自审 2：.section / .preview-box 的白卡圆角统一成黑框 */
+html[data-page-theme='brutal'] .section {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+
+/* 抠图页自审 3：禁用态按钮（:disabled）用灰底深字 */
+html[data-page-theme='brutal'] .btn-primary:disabled,
+html[data-page-theme='brutal'] .btn-primary[disabled] {
+  background: #E9E6DE !important;
+  color: #6B6B6B !important;
+  border-color: #111111 !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+/* 抠图页自审 4：section 只是分组容器，里面已经有卡片了，外层不要再画框（框中框） */
+html[data-page-theme='brutal'] .section {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+/* 选项之间拉开距离，让上一行的阴影不贴下一行 */
+html[data-page-theme='brutal'] .model-opt { margin-bottom: 24rpx !important; }
+
+/* 空态上传区用虚线（有图时是实线画布框） */
+html[data-page-theme='brutal'] .preview-box:has(.preview-box__placeholder) {
+  border-style: dashed !important;
+  box-shadow: none !important;
+}
+
+/* 抠图页上传卡：和其他页的上传区统一成 2px 黑虚线 */
+html[data-page-theme='brutal'] .upload-card {
+  border: 2px dashed #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #FFFFFF !important;
+}
+

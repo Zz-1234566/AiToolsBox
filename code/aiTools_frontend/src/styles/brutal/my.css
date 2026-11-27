@@ -1,0 +1,21 @@
+/* ---------------- 我的 ---------------- */
+
+/* 头像：从圆形软阴影改成方块 + 硬阴影，是这套风格最直观的一处 */
+[data-page-theme='brutal'] .avatar,
+[data-page-theme='brutal'] .avatar--xl {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  background: #F5671D !important;
+}
+[data-page-theme='brutal'] .avatar-letter { color: #ffffff !important; font-weight: 800 !important; }
+[data-page-theme='brutal'] .me-hero { padding: 28rpx 24rpx !important; }
+[data-page-theme='brutal'] .me-hero__name { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .me-hero__sub { color: #4A4A4A !important; }
+[data-page-theme='brutal'] .stat-item {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .me-item__label { font-weight: 600 !important; color: #111 !important; }
+

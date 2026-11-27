@@ -177,6 +177,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import { showModal } from '@/utils/dialog'
 import { onShow } from '@dcloudio/uni-app'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/PageHeader.vue'
@@ -210,7 +211,7 @@ onShow(() => {
  * 真机调试必须填电脑的局域网 IP（如 http://192.168.1.100:8080）。
  */
 const onEditServer = () => {
-  uni.showModal({
+  showModal({
     title: '后端地址',
     editable: true,
     placeholderText: 'http://192.168.1.100:8080',
@@ -262,7 +263,7 @@ const goToChangePassword = () => {
 }
 
 const clearCache = () => {
-  uni.showModal({
+  showModal({
     title: t('modal.clearCacheTitle'),
     content: t('modal.clearCacheContent'),
     confirmColor: 'var(--text-primary)',
@@ -280,7 +281,7 @@ const clearCache = () => {
  * 保证用户「点了就能退出」，不因网络问题卡住。
  */
 const handleLogout = () => {
-  uni.showModal({
+  showModal({
     title: '退出登录',
     content: '确定要退出当前账号吗？',
     confirmColor: 'var(--color-danger)',

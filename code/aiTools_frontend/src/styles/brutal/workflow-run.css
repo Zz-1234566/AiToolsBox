@@ -1,0 +1,125 @@
+/* ---------------- 工作流运行页 ---------------- */
+
+/* 运行状态圆环：改成方块徽章，黑框 + 硬阴影；底色只用浅色，不做渐变 */
+[data-page-theme='brutal'] .wfr-hud__ring {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  background: #FFFFFF !important;
+}
+[data-page-theme='brutal'] .wfr-hud__ttl { font-weight: 800 !important; }
+[data-page-theme='brutal'] .wfr-hud__time { color: #111 !important; font-weight: 800 !important; }
+[data-page-theme='brutal'] .wfr-hud__sub { color: #4A4A4A !important; }
+
+/* 进度条：方头，黑轨 + 纯色填充 */
+[data-page-theme='brutal'] .wfr-hud__bar {
+  height: 10rpx !important;
+  border-radius: 0 !important;
+  background: #E9E6DE !important;
+  border: 2px solid #111111 !important;
+  overflow: hidden !important;
+}
+[data-page-theme='brutal'] .wfr-hud__fill {
+  border-radius: 0 !important;
+  background: #F5671D !important;
+}
+[data-page-theme='brutal'] .wfr-hud--err .wfr-hud__fill { background: #C0392B !important; }
+[data-page-theme='brutal'] .wfr-hud--ok .wfr-hud__fill { background: #1F7A3E !important; }
+
+/* 断点提示条 */
+[data-page-theme='brutal'] .wfr-alert {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FBE7E4 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+
+/* 节点卡与输出卡 */
+[data-page-theme='brutal'] .wfr-node__card,
+[data-page-theme='brutal'] .wfr-outc {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  background: #FFFFFF !important;
+}
+[data-page-theme='brutal'] .wfr-node__name { font-weight: 800 !important; color: #111 !important; }
+
+/* 「已完成 / 单独测试」这类小胶囊 → 方块描边 */
+[data-page-theme='brutal'] .wfr-node__test,
+[data-page-theme='brutal'] .wfr-pill {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  color: #111111 !important;
+  font-weight: 700 !important;
+}
+[data-page-theme='brutal'] .wfr-pill--ok,
+[data-page-theme='brutal'] .wfr-node__test--done {
+  background: #E4F5E9 !important;
+  color: #1F7A3E !important;
+}
+[data-page-theme='brutal'] .wfr-btn-xs {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  color: #111111 !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+
+/* 统计卡里的圆形图标徽标：改成方块描边，颜色只留图标本身 */
+[data-page-theme='brutal'] .wf-stat__ci {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+}
+[data-page-theme='brutal'] .wf-stat__nm { font-weight: 700 !important; color: #111 !important; }
+
+/* 选中文件后走的是 .run-files 分支（不是 .file-name）：
+   它自带 margin-top，且不抢宽度 → 整个框被挤到按钮下方。这里统一成同一行同高 */
+[data-page-theme='brutal'] .run-files {
+  flex: 1 !important;
+  min-width: 0 !important;
+  margin-top: 0 !important;
+}
+[data-page-theme='brutal'] .run-file-item {
+  margin-top: 0 !important;
+  height: 72rpx !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  padding: 0 16rpx !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+[data-page-theme='brutal'] .run-file-item__name {
+  flex: 1 !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+  color: #111111 !important;
+  border-bottom: 1px solid #111111;
+}
+[data-page-theme='brutal'] .run-file-item__icon { color: #111111 !important; }
+
+/* 状态徽章里的图标太小：132rpx 的方框里 19px 图标只剩一小点，放大到 34px */
+[data-page-theme='brutal'] .wfr-hud__ring svg {
+  width: 34px !important;
+  height: 34px !important;
+  stroke-width: 2.4 !important;
+}
+[data-page-theme='brutal'] .wfr-hud__ring .wfr-spin,
+[data-page-theme='brutal'] .wfr-hud__ring .wfr-spin--lg {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+/* 自审：文件名下面那条线是我加的 border-bottom，看起来像下划线，去掉 */
+[data-page-theme='brutal'] .run-file-item__name { border-bottom: none !important; }
+/* 节点左侧图标：圆角方块 → 方块描边 */
+[data-page-theme='brutal'] .wfr-node__ic {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFE9DA !important;
+}
+

@@ -1,0 +1,67 @@
+/* ---------------- 工作流 ---------------- */
+
+[data-page-theme='brutal'] .run-item,
+[data-page-theme='brutal'] .run-file-item,
+[data-page-theme='brutal'] .file-pick {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .btn-solid {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  font-weight: 700 !important;
+}
+[data-page-theme='brutal'] .btn-solid:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111 !important; }
+[data-page-theme='brutal'] .run-item__name { font-weight: 700 !important; color: #111 !important; }
+[data-page-theme='brutal'] .run-item__dot { border: 2px solid #111111 !important; border-radius: 0 !important; }
+[data-page-theme='brutal'] .redesign-empty { border: 2px dashed #111111 !important; border-radius: 0 !important; }
+
+/* 分类页：分组容器不该再有"白卡"，让每张工具卡独立成块（稿件里就是这样） */
+[data-page-theme='brutal'] .group {
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: 24rpx !important;
+  margin-right: 24rpx !important;
+}
+[data-page-theme='brutal'] .cell-grid,
+[data-page-theme='brutal'] .img-grid { gap: 14rpx; }
+[data-page-theme='brutal'] .cell,
+[data-page-theme='brutal'] .img-cell {
+  width: calc((100% - 28rpx) / 3) !important;
+  padding: 14rpx 10rpx !important;
+}
+[data-page-theme='brutal'] .img-cell { width: calc((100% - 14rpx) / 2) !important; }
+
+/* 工作流：整行主按钮与空状态里的次按钮 —— 直角黑框，按下位移 */
+[data-page-theme='brutal'] .wf-cta {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  font-weight: 800 !important;
+  letter-spacing: 1rpx;
+}
+[data-page-theme='brutal'] .wf-create {
+  background: #ffffff !important;
+  color: #111111 !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  font-weight: 700 !important;
+}
+[data-page-theme='brutal'] .wf-cta:active,
+[data-page-theme='brutal'] .wf-create:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #111 !important; }
+[data-page-theme='brutal'] .redesign-empty__icon {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #ffffff !important;
+}
+

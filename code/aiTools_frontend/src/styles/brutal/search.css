@@ -1,0 +1,17 @@
+/* ---------------- 搜索 ---------------- */
+
+[data-page-theme='brutal'] .hot-item {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .hot-name { font-weight: 700 !important; color: #111 !important; }
+[data-page-theme='brutal'] .hot-title { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .hot-icon {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #F5671D !important;
+  color: #fff !important;
+}
+

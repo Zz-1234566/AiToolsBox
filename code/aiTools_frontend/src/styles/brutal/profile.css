@@ -1,0 +1,65 @@
+/* ---------------- 智能体画像（agent-profile） ---------------- */
+
+html[data-page-theme='brutal'] .chip {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .chip__k { color: #6B6B6B !important; }
+html[data-page-theme='brutal'] .chip__v { color: #111 !important; font-weight: 700 !important; }
+html[data-page-theme='brutal'] .add-row,
+html[data-page-theme='brutal'] .add-input,
+html[data-page-theme='brutal'] .add-key {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+}
+html[data-page-theme='brutal'] .add-btn {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .hint { color: #6B6B6B !important; }
+
+/* 管理页细节：展开/收起是普通操作，不该用危险色；搜索按钮补黑框 */
+html[data-page-theme='brutal'] .ap-card__acc { color: #111 !important; font-weight: 700 !important; }
+html[data-page-theme='brutal'] .ap-search__btn,
+html[data-page-theme='brutal'] .ap-btn--primary {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  font-weight: 800 !important;
+}
+
+/* 偏好页「保存」：/pages/agent-profile 用的是 .save，不是 .btn-primary */
+html[data-page-theme='brutal'] .save {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  font-weight: 800 !important;
+}
+
+/* 管理页：一屏橙色超量（搜索/管理员徽标/两个展开）。
+   展开与徽标改成黑白，橙色只留搜索按钮 */
+html[data-page-theme='brutal'] .ap-card__acc,
+html[data-page-theme='brutal'] .ap-card__acc * {
+  color: #111111 !important;
+  font-weight: 700 !important;
+}
+html[data-page-theme='brutal'] .ap-card__badge {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  color: #111111 !important;
+}
+
+/* 展开/收起其实是 .ap-card__chev（我先前认成了 acc） */
+html[data-page-theme='brutal'] .ap-card__chev,
+html[data-page-theme='brutal'] .ap-card__chev span {
+  color: #111111 !important;
+  font-weight: 700 !important;
+}
+

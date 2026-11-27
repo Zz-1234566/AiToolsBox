@@ -1,0 +1,172 @@
+/* ---------------- 工作流编辑 ---------------- */
+
+[data-page-theme='brutal'] .wfe-topbar {
+  background: #FFFFFF !important;
+  border-bottom: 2px solid #111111 !important;
+}
+[data-page-theme='brutal'] .wfe-section__title { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .wfe-section__hint { color: #5A5A5A !important; }
+
+/* 节点卡 */
+[data-page-theme='brutal'] .wfe-node,
+[data-page-theme='brutal'] .wfe-add {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .wfe-node__idx {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+}
+[data-page-theme='brutal'] .wfe-node__name { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .wfe-node__del { color: #C0392B !important; font-weight: 800 !important; }
+
+/* 输入框 / 气泡选择器 */
+[data-page-theme='brutal'] .wfe-input,
+[data-page-theme='brutal'] .wfe-textarea,
+[data-page-theme='brutal'] .wfe-dep__select,
+[data-page-theme='brutal'] .wfe-node__picker,
+[data-page-theme='brutal'] .wfe-prompt__box {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  color: #111 !important;
+}
+[data-page-theme='brutal'] .wfe-label,
+[data-page-theme='brutal'] .wfe-dep__label,
+[data-page-theme='brutal'] .wfe-prompt__label { font-weight: 700 !important; color: #111 !important; }
+[data-page-theme='brutal'] .wfe-prompt {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+}
+[data-page-theme='brutal'] .wfe-prompt__pick {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+}
+
+/* 底部保存 */
+[data-page-theme='brutal'] .wfe-save.btn-solid,
+[data-page-theme='brutal'] .wfe-foot .btn-solid {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  font-weight: 800 !important;
+}
+
+/* 编辑页自审修正：上下移动按钮、起始节点提示、添加节点文案 */
+[data-page-theme='brutal'] .wfe-node__mv {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  color: #111111 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .wfe-node__mv.is-disabled {
+  opacity: .35 !important;
+  box-shadow: none !important;
+}
+[data-page-theme='brutal'] .wfe-node__dep {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  color: #111 !important;
+  font-weight: 600 !important;
+}
+/* 节点名输入框：卡里再套一层框太重，改成下划线输入 */
+[data-page-theme='brutal'] .wfe-node__body .wfe-input {
+  border: none !important;
+  border-bottom: 2px solid #111111 !important;
+  background: transparent !important;
+}
+/* 添加节点：动作色从文字移到左侧加号，文字用黑色 */
+[data-page-theme='brutal'] .wfe-add { color: #111111 !important; font-weight: 800 !important; }
+
+/* 节点名输入：选择器写错了（不是 .wfe-node__body 里的）。它是 .wfe-node__name 本身 */
+[data-page-theme='brutal'] .wfe-node__name,
+[data-page-theme='brutal'] .wfe-node__titlerow .wfe-input {
+  border: none !important;
+  border-bottom: 2px solid #111111 !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  font-weight: 800 !important;
+  color: #111 !important;
+}
+/* 删除节点：红字改成红框方块，和移动按钮同一套 */
+[data-page-theme='brutal'] .wfe-node__del {
+  border: 2px solid #C0392B !important;
+  border-radius: 0 !important;
+  width: 56rpx !important;
+  height: 56rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #FFFFFF !important;
+}
+
+/* 编辑页顶部：页面自己写了 .wfe-topbar{background:var(--bg-page)!important}（scoped 优先级更高），
+   所以这里用 html 前缀把优先级顶上去，才能真正变成白底 + 黑分隔线 */
+html[data-page-theme='brutal'] .wfe-topbar {
+  background: #FFFFFF !important;
+  border-bottom: 2px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .wfe-topbar__title {
+  font-size: 40rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+
+/* 输入框聚焦时浏览器/组件会给一圈 3px 黑 outline，在粗野主题里像多画了一个框。
+   统一改成无 outline + 橙色 2px 描边，和强调色一致 */
+html[data-page-theme='brutal'] input:focus,
+html[data-page-theme='brutal'] textarea:focus,
+html[data-page-theme='brutal'] .wfe-input:focus,
+html[data-page-theme='brutal'] .wfe-textarea:focus {
+  outline: none !important;
+  box-shadow: 0 0 0 2px #F5671D !important;
+}
+
+/* 聚焦那圈 3px 黑框是浏览器的 focus ring（不是任何一条 CSS 规则），
+   在粗野主题里跟黑边叠在一起像多画了个框：统一关掉，只保留输入框的橙色描边 */
+html[data-page-theme='brutal'] *:focus,
+html[data-page-theme='brutal'] *:focus-visible {
+  outline: none !important;
+}
+
+/* 节点名那一行原来是「下划线输入」，但浏览器给可聚焦元素的 3px auto 描边叠上去，
+   看起来像画坏的框。干脆和「工作流名称」一样做成标准黑框输入，视觉统一 */
+html[data-page-theme='brutal'] .wfe-node__name,
+html[data-page-theme='brutal'] .wfe-node__titlerow .wfe-input {
+  border: 2px solid #111111 !important;
+  border-bottom: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  border-radius: 0 !important;
+  height: 64rpx !important;
+  padding: 0 14rpx !important;
+  box-sizing: border-box !important;
+  font-weight: 800 !important;
+  color: #111 !important;
+  outline: none !important;
+}
+
+/* 表单字段也要有硬阴影，和卡片同一语言（原来只有黑框没有位移阴影） */
+html[data-page-theme='brutal'] .wfe-input,
+html[data-page-theme='brutal'] .wfe-textarea,
+html[data-page-theme='brutal'] .wfe-node__name {
+  background: #FFFFFF !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .wfe-input:focus,
+html[data-page-theme='brutal'] .wfe-textarea:focus,
+html[data-page-theme='brutal'] .wfe-node__name:focus {
+  box-shadow: 3px 3px 0 #111111, 0 0 0 2px #F5671D !important;
+}
+

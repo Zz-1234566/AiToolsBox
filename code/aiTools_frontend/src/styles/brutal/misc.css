@@ -1,0 +1,461 @@
+/* ---------------- 工作流（有数据时） ---------------- */
+
+/* 顶部三个统计：白底黑框，数字加大字重 */
+[data-page-theme='brutal'] .wf-stat {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .wf-stat__v { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .wf-stat__lb { color: #4A4A4A !important; }
+
+/* 工作流卡片：整块黑框 + 硬阴影 */
+[data-page-theme='brutal'] .wf-card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .wf-card__ico {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFE9DA !important;
+}
+[data-page-theme='brutal'] .wf-card__title { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .wf-card__desc { color: #3A3A3A !important; }
+[data-page-theme='brutal'] .wf-card__more { color: #111 !important; }
+
+/* 标签链（文档转文本 → 会议纪要）：方块描边，箭头黑色 */
+[data-page-theme='brutal'] .wf-chain__n {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  color: #111 !important;
+  font-weight: 600 !important;
+}
+[data-page-theme='brutal'] .wf-chain__ar { color: #111 !important; }
+
+/* 元信息（节点数 / 层数 / 时间） */
+[data-page-theme='brutal'] .wf-meta { color: #6B6B6B !important; }
+
+/* 四个操作按钮：白底黑框；主操作（运行）橙底 */
+[data-page-theme='brutal'] .wf-act {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  color: #111111 !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .wf-act--primary {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}
+[data-page-theme='brutal'] .wf-act--danger { color: #C0392B !important; }
+[data-page-theme='brutal'] .wf-act:active { transform: translate(2px, 2px); box-shadow: 0 0 0 #111 !important; }
+
+/* 区块标题（我的工作流）带橙条 */
+[data-page-theme='brutal'] .wf-sec__t {
+  font-weight: 800 !important;
+  color: #111 !important;
+  position: relative;
+  padding-left: 16rpx;
+}
+[data-page-theme='brutal'] .wf-sec__t::before {
+  content: '';
+  position: absolute; left: 0; top: 6rpx; bottom: 6rpx;
+  width: 6rpx; background: #F5671D;
+}
+
+/* 三个统计卡并排时，3px 硬阴影会压到隔壁卡的黑边：阴影收到 2px，并拉开间距 */
+[data-page-theme='brutal'] .run-stats { gap: 14rpx !important; }
+[data-page-theme='brutal'] .wf-stat { box-shadow: 2px 2px 0 #111111 !important; }
+
+/* 输入条加高后，浮层原来的 bottom:200rpx 会压到输入框上：
+   统一抬到输入框上方，并压低最大高度，避免顶到标题 */
+[data-page-theme='brutal'] .skill-menu,
+[data-page-theme='brutal'] .ctx-menu,
+[data-page-theme='brutal'] .model-menu {
+  /* 贴住输入框上沿留 10px：340rpx 会让矮浮层飘得太远 */
+  bottom: 264rpx !important;
+}
+[data-page-theme='brutal'] .skill-menu { max-height: 46vh !important; }
+[data-page-theme='brutal'] .skill-menu--tpl { max-height: 44vh !important; }
+
+/* 工作流输入弹层：选择文件 / 文件名 / 开始运行 三者对齐 */
+[data-page-theme='brutal'] .file-pick {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  color: #111111 !important;
+  font-weight: 700 !important;
+  padding: 0 20rpx !important;
+  height: 72rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .file-name {
+  flex: 1 !important;
+  min-width: 0 !important;
+  height: 72rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  padding: 0 18rpx !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  color: #111111 !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+[data-page-theme='brutal'] .run-node {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+/* 开始运行按钮：宽度跟着容器走，硬阴影留在容器内 */
+[data-page-theme='brutal'] .sheet .btn-solid {
+  width: calc(100% - 5px) !important;
+  box-sizing: border-box !important;
+}
+
+/* ---------------- 我的模型 ---------------- */
+
+[data-page-theme='brutal'] .model-row,
+[data-page-theme='brutal'] .form-row {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .model-row__name { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .model-row__meta,
+[data-page-theme='brutal'] .form-row__label { color: #6B6B6B !important; }
+[data-page-theme='brutal'] .form-row__input,
+[data-page-theme='brutal'] .form-row__picker {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .btn-xs {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+
+/* ---------------- 技能管理 ---------------- */
+
+[data-page-theme='brutal'] .topbar {
+  background: #FFFFFF !important;
+  border-bottom: 2px solid #111111 !important;
+}
+[data-page-theme='brutal'] .card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .card__t { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .card__s { color: #6B6B6B !important; }
+[data-page-theme='brutal'] .card__ico {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFE9DA !important;
+}
+[data-page-theme='brutal'] .badge {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  font-weight: 700 !important;
+}
+[data-page-theme='brutal'] .try-box {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+}
+[data-page-theme='brutal'] .try-title { font-weight: 800 !important; color: #111 !important; }
+
+/* ---------------- 提示词管理 ---------------- */
+
+[data-page-theme='brutal'] .pl-head,
+[data-page-theme='brutal'] .pl-toolbar {
+  background: #FFFFFF !important;
+  border-bottom: 2px solid #111111 !important;
+}
+[data-page-theme='brutal'] .pl-head__title { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .pl-card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .pl-card__title { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .pl-card__preview,
+[data-page-theme='brutal'] .pl-card__time { color: #6B6B6B !important; }
+[data-page-theme='brutal'] .pl-tab,
+[data-page-theme='brutal'] .pl-subtab,
+[data-page-theme='brutal'] .pl-toolchip {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+}
+[data-page-theme='brutal'] .pl-tab--on,
+[data-page-theme='brutal'] .pl-subtab--on,
+[data-page-theme='brutal'] .pl-toolchip--on {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}
+[data-page-theme='brutal'] .modal-card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 6px 6px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .modal-title { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .modal-input,
+[data-page-theme='brutal'] .modal-textarea {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .modal-btn {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .modal-btn--primary {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}
+
+/* 模型页：顶部说明卡、分组标题、刷新按钮 */
+[data-page-theme='brutal'] .redesign-card.notice {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .notice__title { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .notice__desc,
+[data-page-theme='brutal'] .notice__p { color: #3A3A3A !important; }
+[data-page-theme='brutal'] .section-title {
+  font-weight: 800 !important;
+  color: #111 !important;
+  position: relative;
+  padding-left: 48rpx !important;
+}
+[data-page-theme='brutal'] .section-title::before {
+  content: '';
+  position: absolute; left: 0; top: 6rpx; bottom: 6rpx;
+  width: 6rpx; background: #F5671D;
+}
+
+/* 模型页表单容器：白卡圆角 → 透明（字段本身就有框），并给字段之间留出阴影空间 */
+[data-page-theme='brutal'] .form {
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+[data-page-theme='brutal'] .form-row { margin-bottom: 20rpx !important; }
+
+/* 技能卡之间留出阴影空间，避免两张卡的线和阴影贴在一起 */
+[data-page-theme='brutal'] .card { margin-bottom: 20rpx !important; }
+
+/* 提示词页自审：tab 是「文字 + 下划线指示器」，不能套成方框（会把字挤成竖排） */
+html[data-page-theme='brutal'] .pl-tab {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 24rpx 0 !important;
+  color: #4A4A4A !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+html[data-page-theme='brutal'] .pl-tab--on { color: #111111 !important; font-weight: 800 !important; }
+
+/* 工具 chip：保持 56rpx 高度，描边算在盒子内，避免文字被裁 */
+html[data-page-theme='brutal'] .pl-toolchip,
+html[data-page-theme='brutal'] .pl-subtab {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+  box-sizing: border-box !important;
+  height: 56rpx !important;
+  line-height: 52rpx !important;
+  padding: 0 20rpx !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .pl-toolchip--on,
+html[data-page-theme='brutal'] .pl-subtab--on {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}
+
+/* 新建按钮：橘色胶囊 → 方块 */
+html[data-page-theme='brutal'] .pl-add {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  font-weight: 800 !important;
+}
+
+/* 通用 topbar：8 个页面共用一个类，页面内又用 !important 写了 background:var(--bg-page)。
+   用 html 前缀压过去，一次把「白底 + 2px 黑线」统一到所有二级页 */
+html[data-page-theme='brutal'] .topbar {
+  background: #FFFFFF !important;
+  border-bottom: 2px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .topbar__title { font-weight: 800 !important; color: #111 !important; }
+
+/* 「刷新」是次操作：白底黑框，不用橙色文字（橙色只留给主操作） */
+html[data-page-theme='brutal'] .section-title__action {
+  color: #111111 !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  padding: 4rpx 16rpx !important;
+  background: #FFFFFF !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+
+/* 表单行：给上一行的硬阴影留出空间，别压到下一行标签 */
+html[data-page-theme='brutal'] .form-row { margin-bottom: 28rpx !important; }
+
+/* 底部选择器（AppPicker）：白底 + 顶部 3px 黑线，选项之间 1px 黑分隔 */
+html[data-page-theme='brutal'] .ap-sheet {
+  background: #FFFFFF !important;
+  border-top: 3px solid #111111 !important;
+  border-radius: 0 !important;
+}
+html[data-page-theme='brutal'] .ap-head {
+  border-bottom: 2px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .ap-title { font-weight: 800 !important; color: #111 !important; }
+html[data-page-theme='brutal'] .ap-cancel { color: #111 !important; font-weight: 700 !important; }
+html[data-page-theme='brutal'] .ap-item {
+  border-bottom: 1px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .ap-item-t { color: #111 !important; font-weight: 600 !important; }
+html[data-page-theme='brutal'] .ap-item--on .ap-item-t { color: #F5671D !important; font-weight: 800 !important; }
+html[data-page-theme='brutal'] .ap-item-ok { color: #F5671D !important; font-weight: 800 !important; }
+html[data-page-theme='brutal'] .ap-mask { background: rgba(17, 17, 17, .55) !important; }
+
+/* 模型页：表单容器是 .redesign-card.form-card（外面还有一层圆角白卡），
+   里面的字段自己就有黑框，外层应退成透明 */
+html[data-page-theme='brutal'] .form-card {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* 橙条定位：absolute left:0 是元素边缘（section-title 全宽），要推到页面 32rpx 处 */
+html[data-page-theme='brutal'] .section-title::before { left: 32rpx !important; }
+html[data-page-theme='brutal'] .section-title { padding-left: 56rpx !important; }
+
+/* ---------------- 注册 / 忘记密码 / 重置密码 ---------------- */
+
+/* 三个页面共用 auth-* 与 form-section */
+html[data-page-theme='brutal'] .auth-field,
+html[data-page-theme='brutal'] .input-field {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .auth-label,
+html[data-page-theme='brutal'] .input-label { font-weight: 700 !important; color: #111 !important; }
+html[data-page-theme='brutal'] .af-code,
+html[data-page-theme='brutal'] .code-btn {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .forget-card,
+html[data-page-theme='brutal'] .form-section {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .footer-link,
+html[data-page-theme='brutal'] .link-action,
+html[data-page-theme='brutal'] .auth-foot__link {
+  color: #111 !important;
+  font-weight: 700 !important;
+  text-decoration: underline;
+}
+html[data-page-theme='brutal'] .btn-primary {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  font-weight: 800 !important;
+}
+html[data-page-theme='brutal'] .btn-primary:disabled {
+  background: #E9E6DE !important;
+  color: #6B6B6B !important;
+  box-shadow: none !important;
+}
+
+/* 认证页自审：三层框中框（reset-card / forget-card 外层 + form-section + input-field） */
+html[data-page-theme='brutal'] .reset-card,
+html[data-page-theme='brutal'] .forget-card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .form-section {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+/* 标签压在输入框边框上：留出间距 */
+html[data-page-theme='brutal'] .input-group { margin-bottom: 20rpx !important; }
+html[data-page-theme='brutal'] .input-label {
+  display: block !important;
+  margin: 0 0 10rpx 2rpx !important;
+  font-size: 24rpx !important;
+}
+html[data-page-theme='brutal'] .input-field { width: 100% !important; box-sizing: border-box !important; }
+/* 验证码行：输入框和按钮分开，各自不要再叠阴影 */
+html[data-page-theme='brutal'] .code-row { display: flex !important; gap: 12rpx !important; }
+html[data-page-theme='brutal'] .code-row .code-input { flex: 1 !important; min-width: 0 !important; }
+html[data-page-theme='brutal'] .code-btn {
+  flex: 0 0 auto !important;
+  padding: 0 20rpx !important;
+  height: 72rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  box-shadow: none !important;
+}
+/* 注册页的「获取验证码」在输入框内部：去掉它自己的外阴影，避免和字段边框重叠 */
+html[data-page-theme='brutal'] .af-code { box-shadow: none !important; margin-right: 4rpx !important; }
+

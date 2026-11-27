@@ -1,0 +1,94 @@
+/* ---------------- 智能体 ---------------- */
+
+/* 输入条：黑框直角，橙色的发送键是整页唯一的亮色 */
+[data-page-theme='brutal'] .composer {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  background: #ffffff !important;
+}
+[data-page-theme='brutal'] .composer__skill {
+  border: 1px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+}
+[data-page-theme='brutal'] .composer__skill--on {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border-color: #111111 !important;
+}
+[data-page-theme='brutal'] .composer__send {
+  background: #F5671D !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .composer__send:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111 !important; }
+
+/* 消息气泡：我方橙色块、对方白底黑框，都不用圆角 */
+[data-page-theme='brutal'] .bubble--me {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .bubble:not(.bubble--me) {
+  border-radius: 0 !important;
+}
+
+/* 步骤卡 / 答案卡 */
+[data-page-theme='brutal'] .card,
+[data-page-theme='brutal'] .skill-bar,
+[data-page-theme='brutal'] .attach-chip {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  background: #ffffff !important;
+}
+[data-page-theme='brutal'] .ai-avatar {
+  border-radius: 16rpx !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+/* 徽标外层（圆形小圆点）改成白底黑框方块；
+   注意 .ai-badge__ico 是 <svg> 本身，不能给它加背景/边框 —— 之前那一下把灯泡涂成了橙方块 */
+[data-page-theme='brutal'] .ai-badge {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .ai-badge__ico {
+  border: none !important;
+  background: transparent !important;
+}
+[data-page-theme='brutal'] .ai-badge__ico path { stroke: #F5671D !important; }
+[data-page-theme='brutal'] .ai-badge__q { color: #F5671D !important; font-weight: 800 !important; }
+
+/* 浮层（模型 / 技能 / 模板 / 上下文）统一黑框 */
+[data-page-theme='brutal'] .model-menu,
+[data-page-theme='brutal'] .ctx-menu {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  background: #ffffff !important;
+}
+
+/* 欢迎区的快捷提问：白底黑框，问句本身当主角 */
+[data-page-theme='brutal'] .sug {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  color: #111111 !important;
+  font-weight: 600 !important;
+}
+[data-page-theme='brutal'] .sug:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #111 !important; }
+[data-page-theme='brutal'] .sugs__label { color: #111 !important; font-weight: 700 !important; }
+
+/* 欢迎语：大字重，配合这套风格 */
+[data-page-theme='brutal'] .welcome__t,
+[data-page-theme='brutal'] .hello__t { font-weight: 800 !important; color: #111 !important; }
+

@@ -1,0 +1,86 @@
+/* ---------------- 底部 tabBar（对齐稿件：白底黑顶线 + 图标 + 文字 + 橙色下划线） ---------------- */
+
+[data-page-theme='brutal'] .uni-tabbar {
+  background: #ffffff !important;
+  border-top: 2px solid #111111 !important;
+  height: 70px !important;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+[data-page-theme='brutal'] .uni-tabbar-border { display: none !important; }
+
+[data-page-theme='brutal'] .uni-tabbar__item { height: 70px !important; }
+[data-page-theme='brutal'] .uni-tabbar__bd {
+  height: 70px !important;
+  padding-bottom: 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  position: relative;
+}
+[data-page-theme='brutal'] .uni-tabbar__icon { width: 24px !important; height: 24px !important; }
+[data-page-theme='brutal'] .uni-tabbar__icon img {
+  width: 24px !important; height: 24px !important;
+  /* 未选中的 PNG 是灰色线稿：压成纯黑，贴合稿件的黑白线条 */
+  filter: brightness(0) !important;
+}
+/* 选中：图标保持橙色原图，不做压黑 */
+[data-page-theme='brutal'] .uni-tabbar__item:has(img[src*='-active']) .uni-tabbar__icon img {
+  filter: none !important;
+}
+
+/* 文字：稿件里五个标签都要有，用 ::after 补出来（pages.json 里 text 是空的，不动全局配置） */
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(2) .uni-tabbar__bd::after { content: '首页'; }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(3) .uni-tabbar__bd::after { content: '工具'; }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(4) .uni-tabbar__bd::after { content: '工作流'; }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(5) .uni-tabbar__bd::after { content: '智能体'; }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(6) .uni-tabbar__bd::after { content: '我的'; }
+
+[data-page-theme='brutal'] .uni-tabbar__bd::after {
+  font-size: 11px;
+  line-height: 14px;
+  color: #111111;
+  font-weight: 600;
+}
+/* 选中项：文字变橙加粗，下方一条橙色短横线（和稿件一致） */
+[data-page-theme='brutal'] .uni-tabbar__item:has(img[src*='-active']) .uni-tabbar__bd::after {
+  color: #F5671D;
+  font-weight: 800;
+}
+[data-page-theme='brutal'] .uni-tabbar__item:has(img[src*='-active']) .uni-tabbar__bd::before {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px;
+  height: 3px;
+  background: #F5671D;
+}
+
+/* 图标：换成稿件同款线条（用 SVG mask 画，颜色可随状态变，不必出 PNG） */
+[data-page-theme='brutal'] .uni-tabbar__icon { position: relative; }
+[data-page-theme='brutal'] .uni-tabbar__icon img { opacity: 0 !important; }
+[data-page-theme='brutal'] .uni-tabbar__icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: #111111;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+}
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(2) .uni-tabbar__icon::after { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M3.5%2010.5%2012%203.5l8.5%207%27%2F%3E%3Cpath%20d%3D%27M5.5%209.5V20h13V9.5%27%2F%3E%3Cpath%20d%3D%27M10%2020v-5h4v5%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M3.5%2010.5%2012%203.5l8.5%207%27%2F%3E%3Cpath%20d%3D%27M5.5%209.5V20h13V9.5%27%2F%3E%3Cpath%20d%3D%27M10%2020v-5h4v5%27%2F%3E%3C%2Fsvg%3E"); }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(3) .uni-tabbar__icon::after { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3Crect%20x%3D%2713.5%27%20y%3D%274%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2713.5%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3Crect%20x%3D%2713.5%27%20y%3D%2713.5%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3Crect%20x%3D%2713.5%27%20y%3D%274%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2713.5%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3Crect%20x%3D%2713.5%27%20y%3D%2713.5%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3C%2Fsvg%3E"); }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(4) .uni-tabbar__icon::after { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%3E%3Ccircle%20cx%3D%276%27%20cy%3D%2712%27%20r%3D%272.6%27%2F%3E%3Ccircle%20cx%3D%2718%27%20cy%3D%276%27%20r%3D%272.6%27%2F%3E%3Ccircle%20cx%3D%2718%27%20cy%3D%2718%27%20r%3D%272.6%27%2F%3E%3Cpath%20d%3D%27M8.4%2010.8%2015.6%207.2M8.4%2013.2l7.2%203.6%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%3E%3Ccircle%20cx%3D%276%27%20cy%3D%2712%27%20r%3D%272.6%27%2F%3E%3Ccircle%20cx%3D%2718%27%20cy%3D%276%27%20r%3D%272.6%27%2F%3E%3Ccircle%20cx%3D%2718%27%20cy%3D%2718%27%20r%3D%272.6%27%2F%3E%3Cpath%20d%3D%27M8.4%2010.8%2015.6%207.2M8.4%2013.2l7.2%203.6%27%2F%3E%3C%2Fsvg%3E"); }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(5) .uni-tabbar__icon::after { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203.5c.6%204.2%202.3%205.9%206.5%206.5-4.2.6-5.9%202.3-6.5%206.5-.6-4.2-2.3-5.9-6.5-6.5%204.2-.6%205.9-2.3%206.5-6.5Z%27%2F%3E%3Cpath%20d%3D%27M17.5%2015.5c.3%201.9%201%202.6%202.9%202.9-1.9.3-2.6%201-2.9%202.9-.3-1.9-1-2.6-2.9-2.9%201.9-.3%202.6-1%202.9-2.9Z%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203.5c.6%204.2%202.3%205.9%206.5%206.5-4.2.6-5.9%202.3-6.5%206.5-.6-4.2-2.3-5.9-6.5-6.5%204.2-.6%205.9-2.3%206.5-6.5Z%27%2F%3E%3Cpath%20d%3D%27M17.5%2015.5c.3%201.9%201%202.6%202.9%202.9-1.9.3-2.6%201-2.9%202.9-.3-1.9-1-2.6-2.9-2.9%201.9-.3%202.6-1%202.9-2.9Z%27%2F%3E%3C%2Fsvg%3E"); }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(6) .uni-tabbar__icon::after { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%278%27%20r%3D%273.6%27%2F%3E%3Cpath%20d%3D%27M4.8%2020c.6-3.6%203.6-5.6%207.2-5.6s6.6%202%207.2%205.6%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%278%27%20r%3D%273.6%27%2F%3E%3Cpath%20d%3D%27M4.8%2020c.6-3.6%203.6-5.6%207.2-5.6s6.6%202%207.2%205.6%27%2F%3E%3C%2Fsvg%3E"); }
+
+/* 选中：图标与文字一起变橙 */
+[data-page-theme='brutal'] .uni-tabbar__item:has(img[src*='-active']) .uni-tabbar__icon::after {
+  background-color: #F5671D !important;
+}
+[data-page-theme='brutal'] .uni-tabbar__icon { width: 27px !important; height: 27px !important; }
+[data-page-theme='brutal'] .uni-tabbar__bd::after { font-size: 13px; line-height: 16px; padding-bottom: 4px; }
+

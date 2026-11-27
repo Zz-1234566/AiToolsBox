@@ -1,0 +1,95 @@
+/* ---------------- 文件格式转换 ---------------- */
+
+/* 上传区：虚线圆角 → 2px 黑虚线直角 */
+html[data-page-theme='brutal'] .upload {
+  background: #FFFFFF !important;
+  border: 2px dashed #111111 !important;
+  border-radius: 0 !important;
+}
+html[data-page-theme='brutal'] .upload__t { font-weight: 800 !important; color: #111 !important; }
+html[data-page-theme='brutal'] .upload__d { color: #6B6B6B !important; }
+html[data-page-theme='brutal'] .upload__icon {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFE9DA !important;
+  color: #111 !important;
+}
+
+/* 已选文件卡 */
+html[data-page-theme='brutal'] .file-card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .file-card__name { font-weight: 700 !important; color: #111 !important; }
+html[data-page-theme='brutal'] .file-card__size { color: #6B6B6B !important; }
+html[data-page-theme='brutal'] .file-card__tag {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  font-weight: 700 !important;
+}
+html[data-page-theme='brutal'] .file-card__x { color: #C0392B !important; font-weight: 800 !important; }
+
+/* 格式选择组 / 胶囊 */
+html[data-page-theme='brutal'] .group__name { font-weight: 800 !important; color: #111 !important; }
+html[data-page-theme='brutal'] .pill {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .pill--on,
+html[data-page-theme='brutal'] .pill.is-on {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}
+
+/* 状态卡（成功/失败/处理中） */
+html[data-page-theme='brutal'] .state-card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .state-card__t { font-weight: 800 !important; color: #111 !important; }
+html[data-page-theme='brutal'] .kv__k { color: #6B6B6B !important; }
+html[data-page-theme='brutal'] .kv__v { color: #111 !important; font-weight: 600 !important; }
+
+/* 底部主按钮 */
+html[data-page-theme='brutal'] .bottom-action .btn {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  font-weight: 800 !important;
+}
+
+/* 禁用态主按钮：原来是橙色 + opacity .5（白字糊在浅橙上看不清），
+   改成灰底深字，边框保留 */
+html[data-page-theme='brutal'] .bottom-action .btn[disabled],
+html[data-page-theme='brutal'] .btn--primary[disabled],
+html[data-page-theme='brutal'] .btn-solid[disabled] {
+  background: #E9E6DE !important;
+  color: #6B6B6B !important;
+  border-color: #111111 !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+
+/* 文件转换页的禁用态是 .btn--off（opacity .5），不是 disabled 属性 */
+html[data-page-theme='brutal'] .btn--off {
+  background: #E9E6DE !important;
+  color: #6B6B6B !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+  border: 2px solid #111111 !important;
+}
+/* 底部操作条本身：白底 + 顶部黑线，和内容分开 */
+html[data-page-theme='brutal'] .bottom-action {
+  background: #FFFFFF !important;
+  border-top: 2px solid #111111 !important;
+}
+

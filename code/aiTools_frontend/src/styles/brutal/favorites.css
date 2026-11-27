@@ -1,0 +1,17 @@
+/* ---------------- 收藏 ---------------- */
+
+[data-page-theme='brutal'] .fav-prompt,
+[data-page-theme='brutal'] .fav-search {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .fav-head__title { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .fav-prompt__name { font-weight: 700 !important; color: #111 !important; }
+[data-page-theme='brutal'] .fav-prompt__tags view,
+[data-page-theme='brutal'] .fav-prompt__tags text {
+  border: 1px solid #111111 !important;
+  border-radius: 0 !important;
+}
+

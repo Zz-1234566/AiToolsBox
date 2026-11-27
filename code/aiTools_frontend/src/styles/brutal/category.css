@@ -1,0 +1,60 @@
+/* ---------------- 分类（工具） ---------------- */
+
+/* 搜索框：黑框直角，和首页输入一致 */
+[data-page-theme='brutal'] .search {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .head__title { font-weight: 800 !important; color: #111 !important; }
+
+/* 筛选 chip：未选白底黑框，选中橙底黑框（和 tabbar 的选中语义一致） */
+[data-page-theme='brutal'] .chip {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  color: #111111 !important;
+  font-weight: 600 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .chip--on {
+  background: #F5671D !important;
+  color: #ffffff !important;
+}
+
+/* 工具卡（图标卡 + 缩略图卡） */
+[data-page-theme='brutal'] .cell,
+[data-page-theme='brutal'] .img-cell {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .cell:active,
+[data-page-theme='brutal'] .img-cell:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #111 !important; }
+[data-page-theme='brutal'] .cell__ico {
+  border-radius: 0 !important;
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+}
+[data-page-theme='brutal'] .img-cell__thumb { border-radius: 0 !important; border-bottom: 2px solid #111; }
+[data-page-theme='brutal'] .cell__n,
+[data-page-theme='brutal'] .img-cell__n { color: #111 !important; font-weight: 700 !important; }
+[data-page-theme='brutal'] .cell__d,
+[data-page-theme='brutal'] .group__count { color: #4A4A4A !important; }
+
+/* 分组标题：同首页一样带橙色短条 */
+[data-page-theme='brutal'] .group__title {
+  font-weight: 800 !important;
+  color: #111 !important;
+  position: relative;
+  padding-left: 16rpx;
+}
+[data-page-theme='brutal'] .group__title::before {
+  content: '';
+  position: absolute; left: 0; top: 6rpx; bottom: 6rpx;
+  width: 6rpx; background: #F5671D;
+}
+
