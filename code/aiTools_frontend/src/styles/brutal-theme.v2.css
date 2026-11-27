@@ -1,0 +1,1058 @@
+/**
+ * 页面主题「黑白橙」（新粗野风）叠加层。
+ *
+ * 只在 <html data-page-theme="brutal"> 时生效 —— 默认浅色/深色完全不受影响。
+ * 做法是不重写页面，而是给「通用容器」统一加黑边、硬阴影、直角：
+ * 卡片、列表项、按钮、输入条这类重复出现的东西，一处定义全站生效。
+ */
+
+[data-page-theme='brutal'] {
+  /* 标题更重，贴近稿件里的黑体感 */
+  --bw: 2px;
+  --hard: 4px 4px 0 #111111;
+}
+
+[data-page-theme='brutal'] .group-card,
+[data-page-theme='brutal'] .cell,
+[data-page-theme='brutal'] .img-cell,
+[data-page-theme='brutal'] .stat-item,
+[data-page-theme='brutal'] .me-item,
+[data-page-theme='brutal'] .me-hero,
+[data-page-theme='brutal'] .tpl-card,
+[data-page-theme='brutal'] .pt-card,
+[data-page-theme='brutal'] .pt-mini,
+[data-page-theme='brutal'] .pt-head,
+[data-page-theme='brutal'] .skill-menu,
+[data-page-theme='brutal'] .ctx-menu,
+[data-page-theme='brutal'] .model-menu,
+[data-page-theme='brutal'] .msg-bubble,
+[data-page-theme='brutal'] .composer,
+[data-page-theme='brutal'] .tool-card {
+  border: var(--bw) solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: var(--hard) !important;
+  background: #ffffff !important;
+}
+
+/* 列表项之间的分隔线：粗野风用整条黑线，不用浅灰 */
+[data-page-theme='brutal'] .setting-item + .setting-item,
+[data-page-theme='brutal'] .me-item + .me-item {
+  border-top: var(--bw) solid #111111;
+}
+
+/* 主按钮：直角 + 硬阴影，按下位移，是这套风格的手感来源 */
+[data-page-theme='brutal'] .pt-btn--primary,
+[data-page-theme='brutal'] .composer__send,
+[data-page-theme='brutal'] .btn-primary,
+[data-page-theme='brutal'] .stat-item__icon,
+[data-page-theme='brutal'] .cell__ico {
+  border-radius: 0 !important;
+  border: var(--bw) solid #111111 !important;
+  box-shadow: var(--hard) !important;
+}
+
+[data-page-theme='brutal'] .pt-btn--primary:active,
+[data-page-theme='brutal'] .composer__send:active,
+[data-page-theme='brutal'] .cell:active,
+[data-page-theme='brutal'] .me-item:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+
+/* 输入框/搜索框：黑边直角 */
+[data-page-theme='brutal'] input,
+[data-page-theme='brutal'] textarea,
+[data-page-theme='brutal'] .skill-menu__search,
+[data-page-theme='brutal'] .composer__input {
+  border-radius: 0 !important;
+  border: var(--bw) solid #111111 !important;
+  background: #ffffff !important;
+}
+
+/* 分组标题：加粗 + 左侧橙色短竖条，呼应稿件 */
+[data-page-theme='brutal'] .group-title,
+[data-page-theme='brutal'] .pt-section__t {
+  font-weight: 800 !important;
+  letter-spacing: .2rpx;
+}
+
+/* 顶栏：黑底白字 */
+[data-page-theme='brutal'] uni-tabbar .uni-tabbar {
+  border-top: var(--bw) solid #111111;
+}
+
+/* ---------------- 首页 ---------------- */
+
+/* 首屏横幅：丢掉渐变和圆角，改成白底黑框 + 硬阴影；
+   标题加粗到 800，橙色只留给 CTA —— 一屏只有一处亮色 */
+[data-page-theme='brutal'] .hero {
+  background: #ffffff !important;
+  border: 3px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 6px 6px 0 #111111 !important;
+  overflow: visible !important;
+}
+[data-page-theme='brutal'] .hero__t1,
+[data-page-theme='brutal'] .hero__t2 {
+  color: #111111 !important;
+  font-weight: 800 !important;
+  letter-spacing: -.5rpx;
+}
+[data-page-theme='brutal'] .hero__sub { color: #3A3A3A !important; }
+[data-page-theme='brutal'] .hero__cta {
+  background: #F5671D !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .hero__cta:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #111 !important; }
+[data-page-theme='brutal'] .hero__cube { opacity: .18 !important; }
+
+/* 工具卡：白底黑框，图标区变实心方块 */
+[data-page-theme='brutal'] .tcell {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .tcell:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #111 !important; }
+[data-page-theme='brutal'] .tcell__ico {
+  border-radius: 0 !important;
+  background: #F5671D !important;
+  color: #ffffff !important;
+}
+[data-page-theme='brutal'] .tcell__n { color: #111111 !important; font-weight: 700 !important; }
+[data-page-theme='brutal'] .tcell__d { color: #4A4A4A !important; }
+
+/* 宽卡（推荐位）与最近使用 */
+[data-page-theme='brutal'] .wide,
+[data-page-theme='brutal'] .recent__item {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .recent__item + .recent__item { border-top: 2px solid #111111; }
+[data-page-theme='brutal'] .wide__thumb { border-radius: 0 !important; border-right: 2px solid #111; }
+
+/* 小标题：黑体 + 橙色短条，和稿件一致 */
+[data-page-theme='brutal'] .sec__t {
+  font-weight: 800 !important;
+  color: #111111 !important;
+  position: relative;
+  padding-left: 16rpx;
+}
+[data-page-theme='brutal'] .sec__t::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 6rpx; bottom: 6rpx;
+  width: 6rpx; background: #F5671D;
+}
+[data-page-theme='brutal'] .sec__more { color: #111 !important; font-weight: 700 !important; }
+
+/* ---------------- 智能体 ---------------- */
+
+/* 输入条：黑框直角，橙色的发送键是整页唯一的亮色 */
+[data-page-theme='brutal'] .composer {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  background: #ffffff !important;
+}
+[data-page-theme='brutal'] .composer__skill {
+  border: 1px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+}
+[data-page-theme='brutal'] .composer__skill--on {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border-color: #111111 !important;
+}
+[data-page-theme='brutal'] .composer__send {
+  background: #F5671D !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .composer__send:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111 !important; }
+
+/* 消息气泡：我方橙色块、对方白底黑框，都不用圆角 */
+[data-page-theme='brutal'] .bubble--me {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .bubble:not(.bubble--me) {
+  border-radius: 0 !important;
+}
+
+/* 步骤卡 / 答案卡 */
+[data-page-theme='brutal'] .card,
+[data-page-theme='brutal'] .skill-bar,
+[data-page-theme='brutal'] .attach-chip {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  background: #ffffff !important;
+}
+[data-page-theme='brutal'] .ai-avatar {
+  border-radius: 16rpx !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .ai-badge__ico {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #F5671D !important;
+  color: #fff !important;
+}
+
+/* 浮层（模型 / 技能 / 模板 / 上下文）统一黑框 */
+[data-page-theme='brutal'] .model-menu,
+[data-page-theme='brutal'] .ctx-menu {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  background: #ffffff !important;
+}
+
+/* 欢迎区的快捷提问：白底黑框，问句本身当主角 */
+[data-page-theme='brutal'] .sug {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  color: #111111 !important;
+  font-weight: 600 !important;
+}
+[data-page-theme='brutal'] .sug:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #111 !important; }
+[data-page-theme='brutal'] .sugs__label { color: #111 !important; font-weight: 700 !important; }
+
+/* 欢迎语：大字重，配合这套风格 */
+[data-page-theme='brutal'] .welcome__t,
+[data-page-theme='brutal'] .hello__t { font-weight: 800 !important; color: #111 !important; }
+
+/* ---------------- 我的 ---------------- */
+
+/* 头像：从圆形软阴影改成方块 + 硬阴影，是这套风格最直观的一处 */
+[data-page-theme='brutal'] .avatar,
+[data-page-theme='brutal'] .avatar--xl {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  background: #F5671D !important;
+}
+[data-page-theme='brutal'] .avatar-letter { color: #ffffff !important; font-weight: 800 !important; }
+[data-page-theme='brutal'] .me-hero { padding: 28rpx 24rpx !important; }
+[data-page-theme='brutal'] .me-hero__name { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .me-hero__sub { color: #4A4A4A !important; }
+[data-page-theme='brutal'] .stat-item {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .me-item__label { font-weight: 600 !important; color: #111 !important; }
+
+/* ---------------- 底部 tabBar（对齐稿件：白底黑顶线 + 图标 + 文字 + 橙色下划线） ---------------- */
+
+[data-page-theme='brutal'] .uni-tabbar {
+  background: #ffffff !important;
+  border-top: 2px solid #111111 !important;
+  height: 70px !important;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+[data-page-theme='brutal'] .uni-tabbar-border { display: none !important; }
+
+[data-page-theme='brutal'] .uni-tabbar__item { height: 70px !important; }
+[data-page-theme='brutal'] .uni-tabbar__bd {
+  height: 70px !important;
+  padding-bottom: 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  position: relative;
+}
+[data-page-theme='brutal'] .uni-tabbar__icon { width: 24px !important; height: 24px !important; }
+[data-page-theme='brutal'] .uni-tabbar__icon img {
+  width: 24px !important; height: 24px !important;
+  /* 未选中的 PNG 是灰色线稿：压成纯黑，贴合稿件的黑白线条 */
+  filter: brightness(0) !important;
+}
+/* 选中：图标保持橙色原图，不做压黑 */
+[data-page-theme='brutal'] .uni-tabbar__item:has(img[src*='-active']) .uni-tabbar__icon img {
+  filter: none !important;
+}
+
+/* 文字：稿件里五个标签都要有，用 ::after 补出来（pages.json 里 text 是空的，不动全局配置） */
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(2) .uni-tabbar__bd::after { content: '首页'; }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(3) .uni-tabbar__bd::after { content: '工具'; }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(4) .uni-tabbar__bd::after { content: '工作流'; }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(5) .uni-tabbar__bd::after { content: '智能体'; }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(6) .uni-tabbar__bd::after { content: '我的'; }
+
+[data-page-theme='brutal'] .uni-tabbar__bd::after {
+  font-size: 11px;
+  line-height: 14px;
+  color: #111111;
+  font-weight: 600;
+}
+/* 选中项：文字变橙加粗，下方一条橙色短横线（和稿件一致） */
+[data-page-theme='brutal'] .uni-tabbar__item:has(img[src*='-active']) .uni-tabbar__bd::after {
+  color: #F5671D;
+  font-weight: 800;
+}
+[data-page-theme='brutal'] .uni-tabbar__item:has(img[src*='-active']) .uni-tabbar__bd::before {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px;
+  height: 3px;
+  background: #F5671D;
+}
+
+/* 图标：换成稿件同款线条（用 SVG mask 画，颜色可随状态变，不必出 PNG） */
+[data-page-theme='brutal'] .uni-tabbar__icon { position: relative; }
+[data-page-theme='brutal'] .uni-tabbar__icon img { opacity: 0 !important; }
+[data-page-theme='brutal'] .uni-tabbar__icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: #111111;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+}
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(2) .uni-tabbar__icon::after { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M3.5%2010.5%2012%203.5l8.5%207%27%2F%3E%3Cpath%20d%3D%27M5.5%209.5V20h13V9.5%27%2F%3E%3Cpath%20d%3D%27M10%2020v-5h4v5%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M3.5%2010.5%2012%203.5l8.5%207%27%2F%3E%3Cpath%20d%3D%27M5.5%209.5V20h13V9.5%27%2F%3E%3Cpath%20d%3D%27M10%2020v-5h4v5%27%2F%3E%3C%2Fsvg%3E"); }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(3) .uni-tabbar__icon::after { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3Crect%20x%3D%2713.5%27%20y%3D%274%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2713.5%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3Crect%20x%3D%2713.5%27%20y%3D%2713.5%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3Crect%20x%3D%2713.5%27%20y%3D%274%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%2713.5%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3Crect%20x%3D%2713.5%27%20y%3D%2713.5%27%20width%3D%276.5%27%20height%3D%276.5%27%2F%3E%3C%2Fsvg%3E"); }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(4) .uni-tabbar__icon::after { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%3E%3Ccircle%20cx%3D%276%27%20cy%3D%2712%27%20r%3D%272.6%27%2F%3E%3Ccircle%20cx%3D%2718%27%20cy%3D%276%27%20r%3D%272.6%27%2F%3E%3Ccircle%20cx%3D%2718%27%20cy%3D%2718%27%20r%3D%272.6%27%2F%3E%3Cpath%20d%3D%27M8.4%2010.8%2015.6%207.2M8.4%2013.2l7.2%203.6%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%3E%3Ccircle%20cx%3D%276%27%20cy%3D%2712%27%20r%3D%272.6%27%2F%3E%3Ccircle%20cx%3D%2718%27%20cy%3D%276%27%20r%3D%272.6%27%2F%3E%3Ccircle%20cx%3D%2718%27%20cy%3D%2718%27%20r%3D%272.6%27%2F%3E%3Cpath%20d%3D%27M8.4%2010.8%2015.6%207.2M8.4%2013.2l7.2%203.6%27%2F%3E%3C%2Fsvg%3E"); }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(5) .uni-tabbar__icon::after { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203.5c.6%204.2%202.3%205.9%206.5%206.5-4.2.6-5.9%202.3-6.5%206.5-.6-4.2-2.3-5.9-6.5-6.5%204.2-.6%205.9-2.3%206.5-6.5Z%27%2F%3E%3Cpath%20d%3D%27M17.5%2015.5c.3%201.9%201%202.6%202.9%202.9-1.9.3-2.6%201-2.9%202.9-.3-1.9-1-2.6-2.9-2.9%201.9-.3%202.6-1%202.9-2.9Z%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203.5c.6%204.2%202.3%205.9%206.5%206.5-4.2.6-5.9%202.3-6.5%206.5-.6-4.2-2.3-5.9-6.5-6.5%204.2-.6%205.9-2.3%206.5-6.5Z%27%2F%3E%3Cpath%20d%3D%27M17.5%2015.5c.3%201.9%201%202.6%202.9%202.9-1.9.3-2.6%201-2.9%202.9-.3-1.9-1-2.6-2.9-2.9%201.9-.3%202.6-1%202.9-2.9Z%27%2F%3E%3C%2Fsvg%3E"); }
+[data-page-theme='brutal'] .uni-tabbar__item:nth-child(6) .uni-tabbar__icon::after { -webkit-mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%278%27%20r%3D%273.6%27%2F%3E%3Cpath%20d%3D%27M4.8%2020c.6-3.6%203.6-5.6%207.2-5.6s6.6%202%207.2%205.6%27%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%278%27%20r%3D%273.6%27%2F%3E%3Cpath%20d%3D%27M4.8%2020c.6-3.6%203.6-5.6%207.2-5.6s6.6%202%207.2%205.6%27%2F%3E%3C%2Fsvg%3E"); }
+
+/* 选中：图标与文字一起变橙 */
+[data-page-theme='brutal'] .uni-tabbar__item:has(img[src*='-active']) .uni-tabbar__icon::after {
+  background-color: #F5671D !important;
+}
+[data-page-theme='brutal'] .uni-tabbar__icon { width: 27px !important; height: 27px !important; }
+[data-page-theme='brutal'] .uni-tabbar__bd::after { font-size: 13px; line-height: 16px; padding-bottom: 4px; }
+
+/* ---------------- 分类（工具） ---------------- */
+
+/* 搜索框：黑框直角，和首页输入一致 */
+[data-page-theme='brutal'] .search {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .head__title { font-weight: 800 !important; color: #111 !important; }
+
+/* 筛选 chip：未选白底黑框，选中橙底黑框（和 tabbar 的选中语义一致） */
+[data-page-theme='brutal'] .chip {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  color: #111111 !important;
+  font-weight: 600 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .chip--on {
+  background: #F5671D !important;
+  color: #ffffff !important;
+}
+
+/* 工具卡（图标卡 + 缩略图卡） */
+[data-page-theme='brutal'] .cell,
+[data-page-theme='brutal'] .img-cell {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .cell:active,
+[data-page-theme='brutal'] .img-cell:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #111 !important; }
+[data-page-theme='brutal'] .cell__ico {
+  border-radius: 0 !important;
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+}
+[data-page-theme='brutal'] .img-cell__thumb { border-radius: 0 !important; border-bottom: 2px solid #111; }
+[data-page-theme='brutal'] .cell__n,
+[data-page-theme='brutal'] .img-cell__n { color: #111 !important; font-weight: 700 !important; }
+[data-page-theme='brutal'] .cell__d,
+[data-page-theme='brutal'] .group__count { color: #4A4A4A !important; }
+
+/* 分组标题：同首页一样带橙色短条 */
+[data-page-theme='brutal'] .group__title {
+  font-weight: 800 !important;
+  color: #111 !important;
+  position: relative;
+  padding-left: 16rpx;
+}
+[data-page-theme='brutal'] .group__title::before {
+  content: '';
+  position: absolute; left: 0; top: 6rpx; bottom: 6rpx;
+  width: 6rpx; background: #F5671D;
+}
+
+/* ---------------- 工作流 ---------------- */
+
+[data-page-theme='brutal'] .run-item,
+[data-page-theme='brutal'] .run-file-item,
+[data-page-theme='brutal'] .file-pick {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .btn-solid {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  font-weight: 700 !important;
+}
+[data-page-theme='brutal'] .btn-solid:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111 !important; }
+[data-page-theme='brutal'] .run-item__name { font-weight: 700 !important; color: #111 !important; }
+[data-page-theme='brutal'] .run-item__dot { border: 2px solid #111111 !important; border-radius: 0 !important; }
+[data-page-theme='brutal'] .redesign-empty { border: 2px dashed #111111 !important; border-radius: 0 !important; }
+
+/* 分类页：分组容器不该再有"白卡"，让每张工具卡独立成块（稿件里就是这样） */
+[data-page-theme='brutal'] .group {
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: 24rpx !important;
+  margin-right: 24rpx !important;
+}
+[data-page-theme='brutal'] .cell-grid,
+[data-page-theme='brutal'] .img-grid { gap: 14rpx; }
+[data-page-theme='brutal'] .cell,
+[data-page-theme='brutal'] .img-cell {
+  width: calc((100% - 28rpx) / 3) !important;
+  padding: 14rpx 10rpx !important;
+}
+[data-page-theme='brutal'] .img-cell { width: calc((100% - 14rpx) / 2) !important; }
+
+/* 工作流：整行主按钮与空状态里的次按钮 —— 直角黑框，按下位移 */
+[data-page-theme='brutal'] .wf-cta {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  font-weight: 800 !important;
+  letter-spacing: 1rpx;
+}
+[data-page-theme='brutal'] .wf-create {
+  background: #ffffff !important;
+  color: #111111 !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  font-weight: 700 !important;
+}
+[data-page-theme='brutal'] .wf-cta:active,
+[data-page-theme='brutal'] .wf-create:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #111 !important; }
+[data-page-theme='brutal'] .redesign-empty__icon {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #ffffff !important;
+}
+
+/* ---------------- 工具详情（表单 / 结果） ---------------- */
+
+[data-page-theme='brutal'] .upload-card,
+[data-page-theme='brutal'] .content-card,
+[data-page-theme='brutal'] .prompt-card,
+[data-page-theme='brutal'] .add-item-card,
+[data-page-theme='brutal'] .add-item-row,
+[data-page-theme='brutal'] .fp-entry,
+[data-page-theme='brutal'] .result-card {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .content-card__textarea,
+[data-page-theme='brutal'] .add-item-row__field input,
+[data-page-theme='brutal'] .add-item-row__field textarea {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+}
+[data-page-theme='brutal'] .result-action-btn {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  font-weight: 700 !important;
+}
+[data-page-theme='brutal'] .result-action-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111 !important; }
+[data-page-theme='brutal'] .section-title {
+  font-weight: 800 !important;
+  color: #111 !important;
+  position: relative;
+  padding-left: 16rpx;
+}
+[data-page-theme='brutal'] .section-title::before {
+  content: '';
+  position: absolute; left: 0; top: 5rpx; bottom: 5rpx;
+  width: 6rpx; background: #F5671D;
+}
+
+/* 工具页底部主按钮：直角 + 黑框 + 硬阴影（原来是渐变胶囊） */
+[data-page-theme='brutal'] .btn--primary {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  font-weight: 800 !important;
+  letter-spacing: 1rpx;
+}
+[data-page-theme='brutal'] .btn--primary:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #111 !important; }
+[data-page-theme='brutal'] .btn--stop {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  color: #C0392B !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+/* 「管理我的提示词」这类小胶囊 → 直角描边块 */
+[data-page-theme='brutal'] .prompt-card__pick {
+  background: #ffffff !important;
+  color: #111111 !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  font-weight: 600 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+
+/* 模型选择条：从软胶囊改成黑框方卡 */
+[data-page-theme='brutal'] .model-picker,
+[data-page-theme='brutal'] .model-picker__btn {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .model-picker__label,
+[data-page-theme='brutal'] .model-picker__prefix { color: #111 !important; font-weight: 700 !important; }
+[data-page-theme='brutal'] .model-picker__default {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+}
+
+/* 日期卡 / 顶部工具条：和其余卡片统一成黑框直角 */
+[data-page-theme='brutal'] .date-card,
+[data-page-theme='brutal'] .topbar {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+
+/* 智能体欢迎态：稿件是左对齐的大标题，不是居中 */
+[data-page-theme='brutal'] .welcome { align-items: flex-start !important; }
+[data-page-theme='brutal'] .welcome__t1,
+[data-page-theme='brutal'] .welcome__t2 { text-align: left !important; }
+[data-page-theme='brutal'] .welcome__t1 { font-size: 44rpx !important; }
+
+/* ---------------- 使用记录 ---------------- */
+
+[data-page-theme='brutal'] .hist-card {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .hist-card__title { font-weight: 700 !important; color: #111 !important; }
+[data-page-theme='brutal'] .hist-badge {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #F5671D !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .hist-card__del { color: #C0392B !important; font-weight: 700 !important; }
+
+/* ---------------- 收藏 ---------------- */
+
+[data-page-theme='brutal'] .fav-prompt,
+[data-page-theme='brutal'] .fav-search {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .fav-head__title { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .fav-prompt__name { font-weight: 700 !important; color: #111 !important; }
+[data-page-theme='brutal'] .fav-prompt__tags view,
+[data-page-theme='brutal'] .fav-prompt__tags text {
+  border: 1px solid #111111 !important;
+  border-radius: 0 !important;
+}
+
+/* ---------------- 搜索 ---------------- */
+
+[data-page-theme='brutal'] .hot-item {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .hot-name { font-weight: 700 !important; color: #111 !important; }
+[data-page-theme='brutal'] .hot-title { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .hot-icon {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #F5671D !important;
+  color: #fff !important;
+}
+
+/* ---------------- 智能体记录 ---------------- */
+
+[data-page-theme='brutal'] .detail {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+}
+[data-page-theme='brutal'] .detail__label { font-weight: 700 !important; color: #111 !important; }
+
+/* 历史/收藏/搜索：筛选 chip、空状态按钮、搜索条统一成同一套形状 */
+[data-page-theme='brutal'] .hist-foot,
+[data-page-theme='brutal'] .empty-btn,
+[data-page-theme='brutal'] .fav-tab,
+[data-page-theme='brutal'] .hist-group-label {
+  border-radius: 0 !important;
+}
+[data-page-theme='brutal'] .fav-tab {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+  padding: 8rpx 20rpx !important;
+}
+[data-page-theme='brutal'] .fav-tab--on {
+  background: #F5671D !important;
+  color: #ffffff !important;
+}
+[data-page-theme='brutal'] .stbar__input,
+[data-page-theme='brutal'] .fav-search__input {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+}
+[data-page-theme='brutal'] .hot-list,
+[data-page-theme='brutal'] .fav-grid { background: transparent !important; border-radius: 0 !important; box-shadow: none !important; }
+
+/* 历史页筛选 tab + 空状态主按钮（原来是橙色胶囊） */
+[data-page-theme='brutal'] .hist-tab {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: #111 !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .hist-tab--active {
+  background: #F5671D !important;
+  color: #ffffff !important;
+}
+[data-page-theme='brutal'] .redesign-empty__cta {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  font-weight: 800 !important;
+}
+[data-page-theme='brutal'] .redesign-empty__cta:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .redesign-empty__icon {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #ffffff !important;
+}
+
+/* ---------------- 登录 / 注册 / 找回密码 ---------------- */
+
+[data-page-theme='brutal'] .auth-field {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .auth-field .af-input,
+[data-page-theme='brutal'] .af-input {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+[data-page-theme='brutal'] .auth-title { font-weight: 800 !important; color: #111 !important; letter-spacing: -.5rpx; }
+[data-page-theme='brutal'] .auth-sub { color: #4A4A4A !important; }
+[data-page-theme='brutal'] .auth-forgot,
+[data-page-theme='brutal'] .auth-foot__link { color: #111 !important; font-weight: 700 !important; text-decoration: underline; }
+[data-page-theme='brutal'] .btn-solid {
+  background: #F5671D !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  font-weight: 800 !important;
+}
+[data-page-theme='brutal'] .btn-solid:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #111 !important; }
+
+/* 登录/注册：页面底色跟卡片一致，去掉顶部那条米色带 */
+[data-page-theme='brutal'] uni-page-body:has(.auth-wrap),
+[data-page-theme='brutal'] body:has(.auth-wrap) {
+  background: #FFFFFF !important;
+}
+
+/* 我的：统计区改为「一张黑框卡片 + 中间竖分隔」，图标自然居中 */
+[data-page-theme='brutal'] .stats {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  padding: 20rpx 0 !important;
+}
+[data-page-theme='brutal'] .stat-item {
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+[data-page-theme='brutal'] .stat-item + .stat-item { border-left: 2px solid #111111 !important; }
+[data-page-theme='brutal'] .stat-item__label { text-align: center !important; }
+
+/* 智能体：对话记录抽屉 + 技能列表（这两个面板原来完全没管） */
+[data-page-theme='brutal'] .drawer {
+  background: #FFFFFF !important;
+  border-right: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 6px 0 0 rgba(17, 17, 17, .16) !important;
+}
+[data-page-theme='brutal'] .drawer__head { border-bottom: 2px solid #111111 !important; }
+[data-page-theme='brutal'] .drawer__item {
+  border-bottom: 2px solid #111111 !important;
+  border-radius: 0 !important;
+}
+[data-page-theme='brutal'] .drawer__item-t { font-weight: 700 !important; color: #111 !important; }
+[data-page-theme='brutal'] .drawer__foot { border-top: 2px solid #111111 !important; font-weight: 700 !important; }
+[data-page-theme='brutal'] .drawer__close,
+[data-page-theme='brutal'] .drawer__item-del { color: #111 !important; font-weight: 700 !important; }
+
+[data-page-theme='brutal'] .skill-item {
+  border-radius: 0 !important;
+  border: 2px solid transparent !important;
+}
+[data-page-theme='brutal'] .skill-item:active { background: #F3F1EC !important; }
+[data-page-theme='brutal'] .skill-item__ico {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #F5671D !important;
+  color: #fff !important;
+}
+[data-page-theme='brutal'] .skill-item__t { font-weight: 700 !important; color: #111 !important; }
+
+/* 不再用 max-width 收缩元素（会把居中的格子挤偏）；
+   页面容器本身有左右留白，硬阴影放得下 */
+
+/* 工具页：卡片里再嵌卡片会变成「框中框」，内层只保留分隔线 */
+[data-page-theme='brutal'] .prompt-card .fp-entry,
+[data-page-theme='brutal'] .content-card .add-item-row,
+[data-page-theme='brutal'] .content-card .prompt-card {
+  border: none !important;
+  border-top: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+[data-page-theme='brutal'] .prompt-card__header { align-items: center !important; }
+[data-page-theme='brutal'] .prompt-card__label { font-weight: 700 !important; color: #111 !important; }
+[data-page-theme='brutal'] .prompt-card__counter { color: #6B6B6B !important; }
+
+/* 工具页：卡内文本用黑色主色，橙色只留给操作点 */
+[data-page-theme='brutal'] .fp-entry__name { color: #111111 !important; font-weight: 600 !important; }
+[data-page-theme='brutal'] .fp-entry__chev { color: #111111 !important; opacity: .5 !important; }
+
+/* 模型选择器整块已经有卡片边框了，里面的按钮别再套一层 */
+[data-page-theme='brutal'] .model-picker { border: none !important; box-shadow: none !important; padding: 0 !important; }
+[data-page-theme='brutal'] .model-picker__btn { box-shadow: 2px 2px 0 #111111 !important; }
+
+/* 工作流页头：标题加粗带橙条，右上问号改成黑框方块 */
+[data-page-theme='brutal'] .wf-head__title {
+  font-weight: 800 !important;
+  color: #111 !important;
+  position: relative;
+  padding-left: 16rpx;
+}
+[data-page-theme='brutal'] .wf-head__title::before {
+  content: '';
+  position: absolute; left: 0; top: 6rpx; bottom: 6rpx;
+  width: 6rpx; background: #F5671D;
+}
+[data-page-theme='brutal'] .wf-help {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  color: #111 !important;
+  font-weight: 800 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+
+/* 抽屉里的「新建对话」：从米色胶囊改成橙色实心块 */
+[data-page-theme='brutal'] .drawer__new {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  font-weight: 700 !important;
+  margin: 16rpx 20rpx !important;
+}
+[data-page-theme='brutal'] .drawer__new:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111 !important; }
+
+/* 技能面板：快速功能 chip、列表分隔、输入框不再套框 */
+[data-page-theme='brutal'] .skill-quick__chip {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  color: #111111 !important;
+  font-weight: 600 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .skill-quick__chip--on {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}
+[data-page-theme='brutal'] .skill-item { border-bottom: 1px solid #111111 !important; }
+[data-page-theme='brutal'] .skill-menu__group { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .skill-menu__hint { color: #6B6B6B !important; }
+
+/* 输入框已经在 composer 里框住了，别再单独画框 */
+[data-page-theme='brutal'] .composer__input {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+/* 自审修正 1：空状态框贴边且过高，改成留边距的 2px 虚线块 */
+[data-page-theme='brutal'] .redesign-empty {
+  margin: 28rpx 32rpx !important;
+  border: 2px dashed #111111 !important;
+  border-radius: 0 !important;
+  max-height: 620rpx;
+  padding: 36rpx 28rpx !important;
+  box-sizing: border-box;
+}
+
+/* 自审修正 2：卡片里的输入区不要双层边框，用一条顶部分隔线 */
+[data-page-theme='brutal'] .content-card__textarea {
+  border: none !important;
+  border-top: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  padding-top: 16rpx !important;
+}
+
+/* 自审修正 3：「管理我的提示词」贴着卡片边框、右侧箭头被切 */
+[data-page-theme='brutal'] .prompt-card__header { padding: 4rpx 2rpx 0 !important; }
+[data-page-theme='brutal'] .prompt-card__pick { margin-right: 2rpx !important; }
+[data-page-theme='brutal'] .fp-entry { padding-right: 6rpx !important; }
+
+/* 自审修正 4：AI 模型行整体当一张卡片，内部按钮去掉边框；文字超长省略 */
+[data-page-theme='brutal'] .model-picker {
+  border: 2px solid #111111 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  background: #FFFFFF !important;
+  border-radius: 0 !important;
+  padding: 4rpx 8rpx !important;
+}
+[data-page-theme='brutal'] .model-picker__btn {
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+[data-page-theme='brutal'] .model-picker__name,
+[data-page-theme='brutal'] .model-picker__placeholder {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* 自审修正 5：模型行与日期卡之间补间距，别贴在一起 */
+[data-page-theme='brutal'] .model-picker {
+  margin: 0 24rpx 16rpx !important;
+}
+[data-page-theme='brutal'] .model-picker__label { margin-right: 12rpx !important; }
+
+/* 模型行：外层被内容撑塌了，补最小高度与对齐，边框才是完整的矩形 */
+[data-page-theme='brutal'] .model-picker {
+  min-height: 88rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+}
+
+/* 首页：横幅右下角的立方体插图在黑白橙里是脏点，直接不显示；
+   轮播右箭头从圆形改成方块 */
+[data-page-theme='brutal'] .hero__cube { display: none !important; }
+[data-page-theme='brutal'] .wide__go {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #111111 !important;
+  color: #FFFFFF !important;
+}
+[data-page-theme='brutal'] .wide__dot { border-radius: 0 !important; background: #C9C5BB !important; }
+[data-page-theme='brutal'] .wide__dot--on { background: #F5671D !important; }
+
+/* 底栏从 50px 加高到 70px：页面底部要多留出这 20px，
+   否则输入框、列表最后一项会被底栏压住（原来 composer 底部正好贴住旧底栏） */
+[data-page-theme='brutal'] .page,
+[data-page-theme='brutal'] .wf-page {
+  padding-bottom: 20px !important;
+  box-sizing: border-box !important;
+}
+
+/* 输入条左侧的「+」与「技能」：从灰圆/细边改成方块黑框 */
+[data-page-theme='brutal'] .composer__plus {
+  width: 56rpx !important;
+  height: 56rpx !important;
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  color: #111111 !important;
+  font-weight: 800 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .composer__skill {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  color: #111111 !important;
+  font-weight: 600 !important;
+  padding: 8rpx 18rpx !important;
+}
+[data-page-theme='brutal'] .composer__skill--on {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}
+
+/* 工作流：页头补一条黑分隔线（和智能体顶栏一致）；CTA 与页头之间留出间距；
+   空状态里的线稿图标从灰改成黑，才压得住黑框 */
+[data-page-theme='brutal'] .wf-head {
+  background: #FFFFFF !important;
+  border-bottom: 2px solid #111111 !important;
+  padding: 18rpx 24rpx 16rpx !important;
+}
+[data-page-theme='brutal'] .wf-head__title { font-size: 40rpx !important; }
+[data-page-theme='brutal'] .wf-cta { margin-top: 22rpx !important; }
+[data-page-theme='brutal'] .redesign-empty__icon svg { stroke: #111111 !important; }
+[data-page-theme='brutal'] .redesign-empty__icon {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* ---------------- 工作流（有数据时） ---------------- */
+
+/* 顶部三个统计：白底黑框，数字加大字重 */
+[data-page-theme='brutal'] .wf-stat {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .wf-stat__v { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .wf-stat__lb { color: #4A4A4A !important; }
+
+/* 工作流卡片：整块黑框 + 硬阴影 */
+[data-page-theme='brutal'] .wf-card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .wf-card__ico {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFE9DA !important;
+}
+[data-page-theme='brutal'] .wf-card__title { font-weight: 800 !important; color: #111 !important; }
+[data-page-theme='brutal'] .wf-card__desc { color: #3A3A3A !important; }
+[data-page-theme='brutal'] .wf-card__more { color: #111 !important; }
+
+/* 标签链（文档转文本 → 会议纪要）：方块描边，箭头黑色 */
+[data-page-theme='brutal'] .wf-chain__n {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  color: #111 !important;
+  font-weight: 600 !important;
+}
+[data-page-theme='brutal'] .wf-chain__ar { color: #111 !important; }
+
+/* 元信息（节点数 / 层数 / 时间） */
+[data-page-theme='brutal'] .wf-meta { color: #6B6B6B !important; }
+
+/* 四个操作按钮：白底黑框；主操作（运行）橙底 */
+[data-page-theme='brutal'] .wf-act {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  color: #111111 !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .wf-act--primary {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}
+[data-page-theme='brutal'] .wf-act--danger { color: #C0392B !important; }
+[data-page-theme='brutal'] .wf-act:active { transform: translate(2px, 2px); box-shadow: 0 0 0 #111 !important; }
+
+/* 区块标题（我的工作流）带橙条 */
+[data-page-theme='brutal'] .wf-sec__t {
+  font-weight: 800 !important;
+  color: #111 !important;
+  position: relative;
+  padding-left: 16rpx;
+}
+[data-page-theme='brutal'] .wf-sec__t::before {
+  content: '';
+  position: absolute; left: 0; top: 6rpx; bottom: 6rpx;
+  width: 6rpx; background: #F5671D;
+}
+
+/* 三个统计卡并排时，3px 硬阴影会压到隔壁卡的黑边：阴影收到 2px，并拉开间距 */
+[data-page-theme='brutal'] .run-stats { gap: 14rpx !important; }
+[data-page-theme='brutal'] .wf-stat { box-shadow: 2px 2px 0 #111111 !important; }

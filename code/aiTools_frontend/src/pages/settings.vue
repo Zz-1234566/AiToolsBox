@@ -3,7 +3,31 @@
     <page-header :title="$t('settings.title')" showBack></page-header>
 
     <scroll-view scroll-y class="page-content">
-      <!-- 外观：深浅色主题已下线，下一步接入「界面风格」切换 -->
+      <!-- 外观：页面主题（浅色 / 深色 / 黑白橙），点选即切 -->
+      <view class="settings-group">
+        <view class="group-title">外观</view>
+        <view class="group-card">
+          <view
+            v-for="t in THEMES"
+            :key="t.id"
+            class="setting-item theme-row"
+            @click="onPickTheme(t.id)"
+          >
+            <view class="item-left">
+              <view class="theme-swatch" :class="'theme-swatch--' + t.id">
+                <view class="swatch-dot swatch-dot--a"></view>
+                <view class="swatch-dot swatch-dot--b"></view>
+              </view>
+              <view class="theme-meta">
+                <text class="item-text">{{ t.name }}</text>
+                <text class="theme-desc">{{ t.desc }}</text>
+              </view>
+            </view>
+            <view class="theme-radio" :class="{ 'theme-radio--on': themeId === t.id }"></view>
+          </view>
+        </view>
+      </view>
+
       <!-- 语言设置 -->
       <view class="settings-group">
         <view class="group-title">{{ $t('settings.language') }}</view>
@@ -159,9 +183,15 @@ import PageHeader from '@/components/PageHeader.vue'
 import { requireLogin, STORAGE_KEYS } from '@/utils/auth'
 import { logoutApi } from '@/api/user'
 import { getBaseUrl, setBaseUrl, resetBaseUrl } from '@/config/env'
+import { THEMES, currentThemeId, setPageTheme } from '@/utils/theme'
 
 const { t, locale } = useI18n()
 
+const themeId = ref(currentThemeId())
+const onPickTheme = (id) => {
+  themeId.value = id
+  setPageTheme(id)
+}
 const isLoggedIn = ref(false)
 const isEnglish = ref(locale.value === 'en')
 const appVersion = ref('1.0.0')
@@ -283,6 +313,21 @@ const goToAbout = () => {
 </script>
 
 <style lang="scss" scoped>
+/* 外观：页面主题三选一 */
+.theme-row { align-items: center; }
+.theme-meta { display: flex; flex-direction: column; gap: 2rpx; }
+.theme-desc { font-size: 22rpx; color: var(--text-tertiary); }
+.theme-swatch { width: 56rpx; height: 56rpx; border-radius: 12rpx; border: 1rpx solid var(--border-color);
+  display: flex; align-items: center; justify-content: center; gap: 4rpx; }
+.theme-swatch--light { background: #FFFFFF; }
+.theme-swatch--dark { background: #14130F; }
+.theme-swatch--brutal { background: #F3F1EC; border: 2rpx solid #111111; }
+.swatch-dot { width: 16rpx; height: 16rpx; border-radius: 50%; }
+.swatch-dot--a { background: #F5671D; }
+.swatch-dot--b { background: #111111; }
+.theme-radio { width: 32rpx; height: 32rpx; border-radius: 50%; border: 1rpx solid var(--border-color); }
+.theme-radio--on { border: 8rpx solid var(--brand-primary); }
+
 .page-container {
   min-height: 100vh;
   background-color: $bg-color;

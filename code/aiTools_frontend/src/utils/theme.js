@@ -22,6 +22,12 @@
 import { reactive, computed } from 'vue'
 
 const STORAGE_KEY = 'isDarkTheme'
+const THEME_KEY = 'pageThemeId'   // 'light' | 'dark' | 'brutal'
+export const THEMES = [
+  { id: 'light', name: '浅色', desc: '默认白底，柔和圆角' },
+  { id: 'dark', name: '深色', desc: '暗底浅字，夜间友好' },
+  { id: 'brutal', name: '黑白橙', desc: '黑边硬阴影 · 新粗野风' },
+]
 
 const lightVars = {
   '--bg-color': '#F6F6FB',
@@ -63,6 +69,56 @@ const lightVars = {
   '--color-warning': '#A87A2E',
   '--color-warning-bg': '#FEF4E4',
   '--color-warning-text': '#8A5A12',
+}
+
+
+/**
+ * 黑白橙（新粗野风）：白底 / 2px 黑边 / 4px 位移阴影 / 橙色强调。
+ * 只作为「可切换的页面主题」存在，默认不启用，不影响现有浅色/深色。
+ */
+const brutalVars = {
+  '--bg-color': '#F3F1EC',
+  '--bg-page': '#F3F1EC',
+  '--bg-white': '#FFFFFF',
+  '--bg-card': '#FFFFFF',
+  '--bg-gray': '#E9E6DE',
+  '--bg-hover': '#E9E6DE',
+  '--bg-disabled': '#DDD9D0',
+  '--text-primary': '#111111',
+  '--text-secondary': '#3A3A3A',
+  '--text-tertiary': '#6B6B6B',
+  '--border-color': '#111111',
+  '--border-light': '#111111',
+  '--divider-color': '#111111',
+  '--brand-primary': '#F5671D',
+  '--brand-primary-hover': '#E85A12',
+  '--brand-primary-pressed': '#D24F0F',
+  '--brand-primary-light': '#FFE9DA',
+  '--brand-secondary': '#111111',
+  '--accent': '#F5671D',
+  '--color-primary': '#F5671D',
+  '--gradient-brand': '#F5671D',
+  '--gradient-doc': '#111111',
+  '--gradient-image': '#F5671D',
+  '--gradient-dev': '#111111',
+  '--gradient-audio': '#111111',
+  '--gradient-video': '#111111',
+  '--gradient-ocr': '#111111',
+  '--gradient-text': '#111111',
+  '--gradient-code': '#111111',
+  '--color-success': '#1F7A3E',
+  '--color-success-bg': '#E4F5E9',
+  '--color-danger': '#C0392B',
+  '--color-danger-bg': '#FBE7E4',
+  '--color-danger-soft': '#FDEEEC',
+  '--color-warning': '#A26A00',
+  '--color-warning-bg': '#FFF1D6',
+  '--color-warning-text': '#7A4E00',
+  // 粗野风专用：圆角 0、边框 2px、硬阴影
+  '--radius-card': '0px',
+  '--radius-btn': '0px',
+  '--border-w': '2px',
+  '--shadow-hard': '4px 4px 0 #111111',
 }
 
 const darkVars = {
@@ -234,24 +290,40 @@ export function refreshTabBarStyle() {
 }
 
 export function initTheme() {
-  const isDark = !!uni.getStorageSync(STORAGE_KEY)
-  applyTheme(isDark)
+  const id = currentThemeId()
+  applyTheme(id)
   watchTabBarRebuild()
-  return isDark
+  return id === 'dark'
 }
 
-function applyTheme(isDark) {
-  const vars = isDark ? darkVars : lightVars
+/** 当前页面主题 id（没存过就按旧的 isDarkTheme 推） */
+export function currentThemeId() {
+  const saved = uni.getStorageSync(THEME_KEY)
+  if (saved) return saved
+  return uni.getStorageSync(STORAGE_KEY) ? 'dark' : 'light'
+}
+
+/** 切换页面主题：'light' | 'dark' | 'brutal' */
+export function setPageTheme(id) {
+  uni.setStorageSync(THEME_KEY, id)
+  uni.setStorageSync(STORAGE_KEY, id === 'dark' ? 1 : '')
+  applyTheme(id)
+}
+
+function applyTheme(themeId) {
+  const vars = themeId === 'brutal' ? brutalVars : (themeId === 'dark' ? darkVars : lightVars)
   // 数据驱动：App 端页面靠这个拿到主题变量
   Object.keys(currentVars).forEach((key) => {
     currentVars[key] = vars[key]
   })
   // H5 端兜底：全局写 documentElement
   setCSSVars(vars)
-  updateTabBarStyle(isDark)
+  if (typeof document !== 'undefined') {
+    document.documentElement.setAttribute('data-page-theme', themeId)
+  }
+  updateTabBarStyle(themeId !== 'light')
 }
 
 export function toggleTheme(isDark) {
-  uni.setStorageSync(STORAGE_KEY, isDark ? 1 : '')
-  applyTheme(isDark)
+  setPageTheme(isDark ? 'dark' : 'light')
 }

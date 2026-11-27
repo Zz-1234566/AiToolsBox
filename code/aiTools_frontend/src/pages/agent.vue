@@ -16,7 +16,23 @@
       </view>
       <view class="topbar__avatar">
         <view class="ai-avatar-wrap" :class="robotStateClass">
-          <image class="ai-avatar" :src="ROBOT_BASE" mode="aspectFit" />
+          <view class="ai-avatar">
+            <svg class="ai-avatar__svg" viewBox="0 0 48 48" fill="none">
+              <!-- 天线：橙色圆钮，和原机器人头顶那个一致 -->
+              <path d="M24 10.5V6" stroke="#111111" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="24" cy="4.6" r="3.1" fill="#F5671D" stroke="#111111" stroke-width="1.6"/>
+              <!-- 两侧耳钮：橙色，画在头部之前，压在轮廓下 -->
+              <circle cx="7.4" cy="26.5" r="4.8" fill="#F5671D" stroke="#111111" stroke-width="2"/>
+              <circle cx="40.6" cy="26.5" r="4.8" fill="#F5671D" stroke="#111111" stroke-width="2"/>
+              <!-- 头：白色圆角方，黑轮廓 -->
+              <rect x="7.4" y="10.6" width="33.2" height="27.4" rx="9.2"
+                    fill="#FFFFFF" stroke="#111111" stroke-width="2.4"/>
+              <!-- 面罩：大面积深色，两枚圆眼留白（原图标的核心特征） -->
+              <rect x="11.4" y="15.6" width="25.2" height="17" rx="7.2" fill="#111111"/>
+              <circle cx="19.2" cy="24.1" r="2.9" fill="#FFFFFF"/>
+              <circle cx="28.8" cy="24.1" r="2.9" fill="#FFFFFF"/>
+            </svg>
+          </view>
           <view v-if="stateBadge" class="ai-badge">
             <text v-if="stateBadge === 'question'" class="ai-badge__q">?</text>
             <svg v-else class="ai-badge__ico" viewBox="0 0 24 24" fill="none"
@@ -31,14 +47,33 @@
 
     <!-- 欢迎态 -->
     <view v-if="!started" class="welcome">
-      <image v-if="!isDarkMode" class="welcome__robot" :src="ROBOT_ANIM_LIGHT" mode="aspectFill" />
+      <text class="welcome__eyebrow">YOUR AI WORKSPACE</text>
       <text class="welcome__t1">你好，我是智小T</text>
       <text class="welcome__t2">有什么可以帮你？</text>
       <text class="sugs__label">试试这样问我：</text>
       <view class="sugs">
-        <view class="sug" @click="goal = '帮我生成一份工作总结，并列出待办事项'; onStart()">帮我生成一份工作总结，并列出待办事项</view>
-        <view class="sug" @click="goal = '提取这份文档的重点内容'; onStart()">提取这份文档的重点内容</view>
-        <view class="sug" @click="goal = '把这段会议录音整理成会议纪要'; onStart()">把这段会议录音整理成会议纪要</view>
+        <view class="sug" @click="goal = '帮我生成一份工作总结，并列出待办事项'; onStart()">
+          <svg class="sug__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+            <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>
+          </svg>
+          <text class="sug__t">帮我生成一份工作总结，并列出待办事项</text>
+          <text class="sug__chev">›</text>
+        </view>
+        <view class="sug" @click="goal = '提取这份文档的重点内容'; onStart()">
+          <svg class="sug__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.3" fill="currentColor" stroke="none"/>
+            <circle cx="4" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.3" fill="currentColor" stroke="none"/>
+          </svg>
+          <text class="sug__t">提取这份文档的重点内容</text>
+          <text class="sug__chev">›</text>
+        </view>
+        <view class="sug" @click="goal = '把这段会议录音整理成会议纪要'; onStart()">
+          <svg class="sug__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0"/><path d="M12 17.5V21"/>
+          </svg>
+          <text class="sug__t">把这段会议录音整理成会议纪要</text>
+          <text class="sug__chev">›</text>
+        </view>
       </view>
     </view>
 
@@ -634,9 +669,6 @@ const running = ref(false)
  * （不同图的颗粒/光照对不上，轮换会跳戏）。
  */
 const ROBOT_HEAD = '/static/ref/robot-head.png'
-const ROBOT_BASE = '/static/ref/robot-base.png'
-/** 动态形象：仅亮色主题使用（背景已映射为页面底色）；深色主题不展示插画 */
-const ROBOT_ANIM_LIGHT = '/static/ref/robot-anim-light.webp'
 const STATE_CLASSES = ['is-thinking', 'is-idea']
 const stateIdx = ref(0)
 let stateTimer = null
@@ -1308,14 +1340,13 @@ $ref-sub: var(--text-secondary);
   padding: 40rpx 56rpx 0;
 }
 .welcome--plain { padding-top: 120rpx; }
-.welcome__robot {
-  /* 亮色主题：动画背景已映射为页面底色，无需卡片；
-     深色主题：使用透明 PNG 机器人 */
-  width: 360rpx;
-  height: 270rpx;
-  background: transparent;
+/* 欢迎态没有形象图了：整体下移一点，避免标题贴在顶栏下 */
+.welcome { padding-top: 120rpx; }
+.welcome__eyebrow {
+  font-size: 20rpx; letter-spacing: 3rpx; color: #8A8A8A; font-weight: 600;
+  margin-bottom: 10rpx; align-self: flex-start;
 }
-.welcome__t1 { margin-top: 16rpx; font-size: 38rpx; font-weight: 700; color: $ref-ink; }
+.welcome__t1 { margin-top: 0; font-size: 38rpx; font-weight: 700; color: $ref-ink; }
 .welcome__t2 { margin-top: 10rpx; font-size: 28rpx; color: $ref-sub; }
 .sugs__label {
   margin-top: 44rpx;
@@ -1327,11 +1358,19 @@ $ref-sub: var(--text-secondary);
 .sug {
   background: var(--bg-card);
   border-radius: 999rpx;
-  padding: 22rpx 28rpx;
+  padding: 22rpx 24rpx;
   font-size: 26rpx;
   text-align: left;
   color: $ref-ink;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  min-height: 96rpx;
+  box-sizing: border-box;
 }
+.sug__ico { width: 34rpx; height: 34rpx; flex-shrink: 0; }
+.sug__t { flex: 1; min-width: 0; font-size: 26rpx; color: $ref-ink; }
+.sug__chev { font-size: 30rpx; color: #111111; opacity: .55; }
 .sug:active { opacity: .9; }
 
 /* 对话态 */
@@ -1413,13 +1452,15 @@ $ref-sub: var(--text-secondary);
 .ai-avatar {
   width: 96rpx;
   height: 96rpx;
-  border-radius: 50%;
-  /* 固定浅色底：机器人白色身体 + 深色面罩/键盘在深色主题下都能看清 */
-  background: #F4F4F6;
-  display: block;
-  padding: 4rpx;
+  border-radius: 22rpx;
+  background: #FFFFFF;
+  border: 2rpx solid #111111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   box-sizing: border-box;
 }
+.ai-avatar__svg { width: 68%; height: 68%; display: block; }
 .ai-badge {
   position: absolute;
   right: -4rpx;

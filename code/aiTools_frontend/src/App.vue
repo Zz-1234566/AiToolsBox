@@ -26,6 +26,7 @@ export default {
 -->
 
 <style>
+@import './styles/brutal-theme.v2.css';
 /* ---------- 全局基础样式 ---------- */
 * {
   box-sizing: border-box;
