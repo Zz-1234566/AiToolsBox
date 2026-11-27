@@ -35,13 +35,20 @@
     <view class="pt-section">
       <text class="pt-section__t">内置 · {{ builtin.length }} 套</text>
       <view class="pt-grid">
-        <view v-for="t in builtin" :key="t.code" class="pt-mini">
+        <view v-for="t in builtin" :key="t.code" class="pt-mini" @click="openPreview(t)">
           <view class="pt-mini__img" :style="{ backgroundImage: 'url(' + cover(t.cover) + ')' }"></view>
           <text class="pt-mini__name">{{ t.name }}</text>
         </view>
       </view>
     </view>
   </view>
+  <TemplatePreview
+    :visible="previewVisible"
+    :name="previewData.name"
+    :images="previewData.images"
+    @close="previewVisible = false"
+    @use="previewVisible = false"
+  />
 </template>
 
 <script setup>
@@ -50,10 +57,18 @@ import { showModal } from '@/utils/dialog'
 import { onShow } from '@dcloudio/uni-app'
 import { listPptStyles, listMyPptTemplates, importPptTemplate, deletePptTemplate, templateCoverUrl } from '@/api/pptTemplate'
 import { pickFiles } from '@/utils/filePicker'
+import TemplatePreview from '@/components/TemplatePreview.vue'
 
 const mine = ref([])
 const builtin = ref([])
 const importing = ref(false)
+const previewVisible = ref(false)
+const previewData = ref({ name: '', images: [] })
+const openPreview = (t) => {
+  const src = (t.previews && t.previews.length) ? t.previews : (t.cover ? [t.cover] : [])
+  previewData.value = { name: t.name || ('模板 ' + t.code), images: src.map(u => templateCoverUrl(u)) }
+  previewVisible.value = true
+}
 const cover = (c) => templateCoverUrl(c)
 const fontLine = (t) => (t.fonts ? `${t.fonts.display || ''} / ${t.fonts.display_cjk || ''}` : '')
 

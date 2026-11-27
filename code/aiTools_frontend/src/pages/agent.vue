@@ -325,7 +325,7 @@
           <view v-else class="tpl-card__img" :style="{ backgroundImage: 'url(' + coverUrl(t.cover) + ')' }"></view>
           <view class="tpl-card__foot">
             <text class="tpl-card__code">{{ t.name || ('模板 ' + t.code) }}</text>
-            <text class="tpl-card__preview" @click.stop="previewTemplate(t)">预览</text>
+            <text class="tpl-card__preview" @click.stop="openPreview(t)">预览</text>
             <text v-if="pickedTemplate && pickedTemplate.code === t.code" class="tpl-card__ok">✓</text>
           </view>
         </view>
@@ -333,6 +333,14 @@
         </view>
       </scroll-view>
     </view>
+
+    <TemplatePreview
+      :visible="previewVisible"
+      :name="previewTemplateData.name"
+      :images="previewTemplateData.images"
+      @close="previewVisible = false"
+      @use="usePreviewTemplate"
+    />
 
     <view v-if="showSkillMenu" class="model-mask" @click="showSkillMenu = false"></view>
     <view v-if="showSkillMenu" class="skill-menu">
@@ -450,10 +458,10 @@
       <view class="composer__row">
         <view class="composer__plus" @click="onPickFiles">＋</view>
         <view class="composer__skill" :class="{ 'composer__skill--on': !!pickedSkill }" @click="onToggleSkillMenu">
-          <text class="composer__skill-t">{{ pickedSkill ? pickedSkill.title : '技能' }}</text>
+          <text class="composer__skill-t">技能</text>
         </view>
         <view v-if="canPickTemplate" class="composer__skill" :class="{ 'composer__skill--on': !!pickedTemplate }" @click="onToggleTemplateMenu">
-          <text class="composer__skill-t">{{ pickedTemplate ? '模板 ' + pickedTemplate.name : '模板' }}</text>
+          <text class="composer__skill-t">模板</text>
         </view>
         <view class="composer__gap"></view>
         <view class="composer__ring" @click="showCtxMenu = !showCtxMenu">
@@ -485,6 +493,7 @@ import { showModal } from '@/utils/dialog'
 import { onShow } from '@dcloudio/uni-app'
 import { refreshTabBarStyle, isDarkMode } from '@/utils/theme'
 import MarkdownView from '@/components/MarkdownView.vue'
+import TemplatePreview from '@/components/TemplatePreview.vue'
 import { agentRun, uploadAgentFile, cancelAgentRun, listAgentSessions, createAgentSession, listAgentMessages, deleteAgentSession } from '@/api/agent'
 import { STORAGE_KEYS } from '@/utils/auth'
 import { listUserAiModels } from '@/api/aiModel'
@@ -784,6 +793,19 @@ const onToggleTemplateMenu = () => {
     loadTemplates()
   }
 }
+const previewVisible = ref(false)
+const previewTemplateData = ref({ name: '', code: '', images: [] })
+const openPreview = (t) => {
+  const src = (t.previews && t.previews.length) ? t.previews : (t.cover ? [t.cover] : [])
+  const imgs = src.map(u => templateCoverUrl(u))
+  previewTemplateData.value = { name: t.name || ('模板 ' + t.code), code: t.code, images: imgs }
+  previewVisible.value = true
+}
+const usePreviewTemplate = () => {
+  const t = templates.value.find(x => x.code === previewTemplateData.value.code)
+  if (t) pickTemplate(t)
+  previewVisible.value = false
+}
 const previewTemplate = (t) => {
   const url = templateCoverUrl(t.cover)
   // #ifdef H5
@@ -985,7 +1007,7 @@ const syncHistoryAfterRun = async () => {
       sentGoal.value = ''
       answer.value = ''
       steps.value = []
-      attachments.value = []
+      // 附件不清：用户上传过一次，下一轮继续可用（要移除由用户点 ×）
       turnImages.value = []
       planCollapsed.value = false
     }

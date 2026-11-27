@@ -62,12 +62,18 @@
         </view>
         <view class="form-row">
           <text class="form-row__label">能力 *</text>
-          <picker mode="selector" :range="capPickerLabels" @change="onCapChange">
-            <view class="form-row__picker">
-              <text>{{ capLabel(form.capability) || '请选择' }}</text>
-              <WfIcon name="chevron-down" :size="28" />
-            </view>
-          </picker>
+          <view class="form-row__picker" @click="capPickerVisible = true">
+            <text>{{ capLabel(form.capability) || '请选择' }}</text>
+            <WfIcon name="chevron-down" :size="28" />
+          </view>
+          <AppPicker
+            :visible="capPickerVisible"
+            title="能力"
+            :options="capOptions"
+            :model-value="form.capability"
+            @close="capPickerVisible = false"
+            @select="onCapPick"
+          />
         </view>
         <view class="form-row">
           <text class="form-row__label">别名</text>
@@ -92,7 +98,9 @@
 </template>
 
 <script setup>
+import AppPicker from '@/components/AppPicker.vue'
 import { ref, reactive, onMounted } from 'vue'
+import { showModal } from '@/utils/dialog'
 import WfIcon from '@/components/WfIcon.vue'
 import {
   listUserAiModels,
@@ -115,6 +123,7 @@ const saving = ref(false)
  * 凭空多出一段可滚动空间，用户就能把「保存」按钮滚到键盘上方。
  */
 const { keyboardHeight } = useKeyboardHeight()
+const capPickerVisible = ref(false)
 
 const capOptions = [
   { value: 'text',   label: '文本生成' },
@@ -122,7 +131,6 @@ const capOptions = [
   { value: 'asr',    label: '语音转写' },
   { value: 'ocr',    label: 'OCR' },
 ]
-const capPickerLabels = capOptions.map((c) => c.label)
 
 const form = reactive({
   modelCode: '',
@@ -133,14 +141,12 @@ const form = reactive({
   isDefault: 0,
 })
 
+const onCapPick = (v) => { form.capability = v }
 const capLabel = (v) => capOptions.find((c) => c.value === v)?.label || v || ''
 // 复用 redesign.scss 的 tool-avatar 渐变色（text/doc/audio/image/ocr/code）
 const avatarType = (cap) => ({ text: 'text', vision: 'image', asr: 'audio', ocr: 'doc' }[cap] || 'code')
 const avatarEmoji = (cap) => ({ text: '📝', vision: '🖼️', asr: '🎤', ocr: '📄' }[cap] || '🧠')
 
-const onCapChange = (e) => {
-  form.capability = capOptions[e.detail.value].value
-}
 
 /**
  * 返回：用项目的 safeBack。
@@ -192,7 +198,7 @@ const onSave = async () => {
 
 const onDelete = async (m) => {
   const ok = await new Promise((resolve) => {
-    uni.showModal({ title: '确认删除', content: `删除「${m.nickname || m.modelCode}」？`, success: (r) => resolve(r.confirm) })
+    showModal({ title: '确认删除', content: `删除「${m.nickname || m.modelCode}」？`, success: (r) => resolve(r.confirm) })
   })
   if (!ok) return
   try {

@@ -3,90 +3,180 @@
   "code": "1",
   "name": "荧光绿 · 编号清单",
   "tagline": "亮绿底 + 大编号，适合技术骨架",
-  "cover": "/ppt-style/1.png"
+  "cover": "/ppt-style/1.png",
+  "previews": [
+   "/ppt-style/1-p1.png",
+   "/ppt-style/1-p2.png",
+   "/ppt-style/1-p3.png",
+   "/ppt-style/1-p4.png"
+  ]
  },
  {
   "code": "2",
   "name": "暗夜 · 细线清单",
   "tagline": "黑底细线，一行一条，信息密度高",
-  "cover": "/ppt-style/2.png"
+  "cover": "/ppt-style/2.png",
+  "previews": [
+   "/ppt-style/2-p1.png",
+   "/ppt-style/2-p2.png",
+   "/ppt-style/2-p3.png",
+   "/ppt-style/2-p4.png"
+  ]
  },
  {
   "code": "3",
   "name": "奶油 · 双栏",
   "tagline": "米白底 + 色块侧栏，正式汇报稳妥",
-  "cover": "/ppt-style/3.png"
+  "cover": "/ppt-style/3.png",
+  "previews": [
+   "/ppt-style/3-p1.png",
+   "/ppt-style/3-p2.png",
+   "/ppt-style/3-p3.png",
+   "/ppt-style/3-p4.png"
+  ]
  },
  {
   "code": "4",
   "name": "暗色 · 网格卡",
   "tagline": "深底卡片网格，适合能力/功能并列",
-  "cover": "/ppt-style/4.png"
+  "cover": "/ppt-style/4.png",
+  "previews": [
+   "/ppt-style/4-p1.png",
+   "/ppt-style/4-p2.png",
+   "/ppt-style/4-p3.png",
+   "/ppt-style/4-p4.png"
+  ]
  },
  {
   "code": "7",
   "name": "暗夜 · 大数字",
   "tagline": "黑底巨号序号，节奏强",
-  "cover": "/ppt-style/7.png"
+  "cover": "/ppt-style/7.png",
+  "previews": [
+   "/ppt-style/7-p1.png",
+   "/ppt-style/7-p2.png",
+   "/ppt-style/7-p3.png",
+   "/ppt-style/7-p4.png"
+  ]
  },
  {
   "code": "10",
   "name": "天蓝 · 插画卡",
   "tagline": "浅蓝底 + 白卡，轻松的产品介绍",
-  "cover": "/ppt-style/10.png"
+  "cover": "/ppt-style/10.png",
+  "previews": [
+   "/ppt-style/10-p1.png",
+   "/ppt-style/10-p2.png",
+   "/ppt-style/10-p3.png",
+   "/ppt-style/10-p4.png"
+  ]
  },
  {
   "code": "13",
   "name": "米白 · 红卡",
   "tagline": "米白底 + 朱红卡块，答辩稳妥",
-  "cover": "/ppt-style/13.png"
+  "cover": "/ppt-style/13.png",
+  "previews": [
+   "/ppt-style/13-p1.png",
+   "/ppt-style/13-p2.png",
+   "/ppt-style/13-p3.png",
+   "/ppt-style/13-p4.png"
+  ]
  },
  {
   "code": "17",
   "name": "米白 · 编号清单",
   "tagline": "米白底 + 细线编号，克制",
-  "cover": "/ppt-style/17.png"
+  "cover": "/ppt-style/17.png",
+  "previews": [
+   "/ppt-style/17-p1.png",
+   "/ppt-style/17-p2.png",
+   "/ppt-style/17-p3.png",
+   "/ppt-style/17-p4.png"
+  ]
  },
  {
   "code": "21",
   "name": "炭黑 · 荧光数字",
   "tagline": "炭黑底 + 荧光黄强调，科技感",
-  "cover": "/ppt-style/21.png"
+  "cover": "/ppt-style/21.png",
+  "previews": [
+   "/ppt-style/21-p1.png",
+   "/ppt-style/21-p2.png",
+   "/ppt-style/21-p3.png",
+   "/ppt-style/21-p4.png"
+  ]
  },
  {
   "code": "25",
   "name": "极简黑 · 巨号",
   "tagline": "纯黑 + 巨大数字，一页一句",
-  "cover": "/ppt-style/25.png"
+  "cover": "/ppt-style/25.png",
+  "previews": [
+   "/ppt-style/25-p1.png",
+   "/ppt-style/25-p2.png",
+   "/ppt-style/25-p3.png",
+   "/ppt-style/25-p4.png"
+  ]
  },
  {
   "code": "28",
   "name": "暗夜 · 点阵",
   "tagline": "黑底点阵纹理，视觉记忆点强",
-  "cover": "/ppt-style/28.png"
+  "cover": "/ppt-style/28.png",
+  "previews": [
+   "/ppt-style/28-p1.png",
+   "/ppt-style/28-p2.png",
+   "/ppt-style/28-p3.png",
+   "/ppt-style/28-p4.png"
+  ]
  },
  {
   "code": "32",
   "name": "米白 · 红块",
   "tagline": "米白底 + 红黑撞色块",
-  "cover": "/ppt-style/32.png"
+  "cover": "/ppt-style/32.png",
+  "previews": [
+   "/ppt-style/32-p1.png",
+   "/ppt-style/32-p2.png",
+   "/ppt-style/32-p3.png",
+   "/ppt-style/32-p4.png"
+  ]
  },
  {
   "code": "36",
   "name": "墨绿 · 条带",
   "tagline": "深墨绿 + 通栏条带，政务/研究风",
-  "cover": "/ppt-style/36.png"
+  "cover": "/ppt-style/36.png",
+  "previews": [
+   "/ppt-style/36-p1.png",
+   "/ppt-style/36-p2.png",
+   "/ppt-style/36-p3.png",
+   "/ppt-style/36-p4.png"
+  ]
  },
  {
   "code": "40",
   "name": "深夜 · 红带",
   "tagline": "近黑底 + 红带，强调结论",
-  "cover": "/ppt-style/40.png"
+  "cover": "/ppt-style/40.png",
+  "previews": [
+   "/ppt-style/40-p1.png",
+   "/ppt-style/40-p2.png",
+   "/ppt-style/40-p3.png",
+   "/ppt-style/40-p4.png"
+  ]
  },
  {
   "code": "44",
   "name": "浅灰 · 花形",
   "tagline": "浅灰底 + 紫色花形，温和",
-  "cover": "/ppt-style/44.png"
+  "cover": "/ppt-style/44.png",
+  "previews": [
+   "/ppt-style/44-p1.png",
+   "/ppt-style/44-p2.png",
+   "/ppt-style/44-p3.png",
+   "/ppt-style/44-p4.png"
+  ]
  }
 ]

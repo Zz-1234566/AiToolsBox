@@ -1,0 +1,53 @@
+/* 模板多页预览（TemplatePreview）：黑白橙主题 */
+
+html[data-page-theme='brutal'] .tp-mask {
+  background: rgba(17, 17, 17, .62) !important;
+}
+html[data-page-theme='brutal'] .tp-panel {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 8px 8px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .tp-head {
+  border-bottom: 2px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .tp-title {
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .tp-close {
+  color: #111111 !important;
+  font-weight: 700 !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  padding: 4rpx 16rpx !important;
+}
+html[data-page-theme='brutal'] .tp-swiper {
+  background: #F3F1EC !important;
+  border-bottom: 2px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .tp-foot {
+  border-top: none !important;
+}
+html[data-page-theme='brutal'] .tp-counter {
+  color: #111111 !important;
+  font-weight: 700 !important;
+}
+html[data-page-theme='brutal'] .tp-dot {
+  border-radius: 0 !important;
+  width: 14rpx !important;
+  height: 14rpx !important;
+  background: #C9C5BB !important;
+}
+html[data-page-theme='brutal'] .tp-dot--on { background: #F5671D !important; }
+html[data-page-theme='brutal'] .tp-use {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #F5671D !important;
+  font-weight: 800 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .tp-use:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111 !important; }
+html[data-page-theme='brutal'] .tp-empty { background: #F3F1EC !important; }
+html[data-page-theme='brutal'] .tp-empty__t { color: #111 !important; font-weight: 700 !important; }

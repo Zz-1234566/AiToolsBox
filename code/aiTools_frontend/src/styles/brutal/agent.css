@@ -92,3 +92,39 @@
 [data-page-theme='brutal'] .welcome__t,
 [data-page-theme='brutal'] .hello__t { font-weight: 800 !important; color: #111 !important; }
 
+
+/* 选中技能后，内层文字元素自带品牌色（橙字压橙底 → 看不见）。
+   这里把选中态下面的所有文字强制白色 */
+[data-page-theme='brutal'] .composer__skill--on,
+[data-page-theme='brutal'] .composer__skill--on * {
+  color: #FFFFFF !important;
+}
+
+/* 同时选中技能 + 模板时，行内元素总宽超过容器，发送键被挤出屏幕。
+   给 chip 和模型名加「可收缩 + 省略」，发送键固定不缩 */
+[data-page-theme='brutal'] .composer__row { gap: 6rpx !important; flex-wrap: nowrap !important; }
+[data-page-theme='brutal'] .composer__skill {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  max-width: 27% !important;
+  padding: 0 14rpx !important;
+  margin-left: 8rpx !important;
+}
+[data-page-theme='brutal'] .composer__skill-t {
+  display: block !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+[data-page-theme='brutal'] .composer__model {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  padding: 0 8rpx !important;
+}
+[data-page-theme='brutal'] .composer__model-t {
+  display: block !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+[data-page-theme='brutal'] .composer__send { flex: 0 0 auto !important; }

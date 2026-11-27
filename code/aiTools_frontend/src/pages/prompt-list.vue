@@ -76,7 +76,7 @@
       用 --kb 把弹层抬到键盘上方，保证输入框与「保存/取消」始终可见可点。
       H5/小程序该变量为 0，行为与原来一致。
     -->
-    <view v-if="showModal" class="modal-mask" :style="{ '--kb': keyboardHeight + 'px' }" @click="closeModal" @touchmove.stop.prevent="onNoop">
+    <view v-if="modalVisible" class="modal-mask" :style="{ '--kb': keyboardHeight + 'px' }" @click="closeModal" @touchmove.stop.prevent="onNoop">
       <view class="modal-card" @click.stop>
         <text class="modal-title">{{ modalTitle }}</text>
 
@@ -112,6 +112,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { showModal } from '@/utils/dialog'
 import { onShow } from '@dcloudio/uni-app'
 import { promptListApi, promptAddApi, promptUpdateApi, promptDeleteApi, toolListApi, systemPromptListApi, systemPromptAddApi, systemPromptUpdateApi, systemPromptDeleteApi } from '@/api/prompt'
 import { requireLogin, isAdmin } from '@/utils/auth'
@@ -178,7 +179,7 @@ const emoji = (code) => {
   return m[iconType(code)] || '📝'
 }
 
-const showModal = ref(false)
+const modalVisible = ref(false)
 const modalTitle = ref('')
 const modalText = ref('')
 const modalName = ref('')
@@ -268,7 +269,7 @@ const openAddModal = () => {
     uni.showToast({ title: '系统提示词不可新增', icon: 'none' })
     return
   }
-  showModal.value = true
+  modalVisible.value = true
   modalTitle.value = activeTab.value === 'system' ? '新增系统提示词' : '新增提示词'
   editingId.value = null
   modalText.value = ''
@@ -282,7 +283,7 @@ const openEditModal = (item) => {
     uni.showToast({ title: '仅管理员可编辑系统提示词', icon: 'none' })
     return
   }
-  showModal.value = true
+  modalVisible.value = true
   modalTitle.value = activeTab.value === 'system' ? '编辑系统提示词' : '编辑提示词'
   editingId.value = item.id
   modalText.value = item.promptText || ''
@@ -291,7 +292,7 @@ const openEditModal = (item) => {
 }
 
 const closeModal = () => {
-  showModal.value = false
+  modalVisible.value = false
   modalText.value = ''
   modalName.value = ''
   editingId.value = null
@@ -343,7 +344,7 @@ const onDelete = (item) => {
     uni.showToast({ title: '仅管理员可删除系统提示词', icon: 'none' })
     return
   }
-  uni.showModal({
+  showModal({
     title: isSystem ? '删除系统提示词' : '删除提示词',
     content: isSystem
       ? '确定要删除这条【系统预制】提示词吗？删除后所有用户将无法再选用。'
