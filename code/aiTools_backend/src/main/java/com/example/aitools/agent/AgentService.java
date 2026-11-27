@@ -42,6 +42,23 @@ public interface AgentService {
                String modelCode, boolean regenerate, Consumer<String> onFrame);
 
     /**
+     * 跑一次智能体（支持重新生成 + 用户指定技能）。
+     *
+     * @param skillCode 用户手动选择的技能编码；为空 = 由模型自行判断
+     */
+    String run(Long userId, String sessionId, String goal, List<AgentAttachment> attachments,
+               String modelCode, String skillCode, boolean regenerate, Consumer<String> onFrame);
+
+    /**
+     * 同 {@link #run} 的 8 参版本，额外带用户选定的主题。
+     *
+     * @param themeCode 用户选定的视觉主题（03–08）；为空 = 模型自选
+     */
+    String run(Long userId, String sessionId, String goal, List<AgentAttachment> attachments,
+               String modelCode, String skillCode, String themeCode, boolean regenerate,
+               Consumer<String> onFrame);
+
+    /**
      * 取消一次正在运行的智能体。
      *
      * @param userId 用户 ID（只能取消自己的）

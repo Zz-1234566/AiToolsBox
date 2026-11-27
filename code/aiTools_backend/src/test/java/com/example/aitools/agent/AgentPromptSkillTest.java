@@ -1,0 +1,28 @@
+package com.example.aitools.agent;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** 用户指定技能：软指定要进系统提示词；不指定时不能出现这一段。 */
+class AgentPromptSkillTest {
+
+    private final AgentPromptBuilder builder = new AgentPromptBuilder();
+
+    @Test
+    void preferredSkillIsInjected() {
+        String p = builder.buildSystemPrompt(List.of(), List.of(), null, "- pptx-generate：生成演示文稿", "pptx-generate");
+        assertTrue(p.contains("【本轮用户指定技能】"), "缺少指定技能段落");
+        assertTrue(p.contains("pptx-generate"));
+        assertTrue(p.contains("read-skill"));
+        assertTrue(p.contains("明显不匹配"), "软指定要留改换的余地");
+    }
+
+    @Test
+    void noSkillMeansNoBlock() {
+        String p = builder.buildSystemPrompt(List.of(), List.of(), null, "- pptx-generate：生成演示文稿");
+        assertFalse(p.contains("【本轮用户指定技能】"));
+    }
+}

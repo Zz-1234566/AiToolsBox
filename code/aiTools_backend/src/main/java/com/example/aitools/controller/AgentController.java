@@ -77,12 +77,24 @@ public class AgentController {
                     "目标内容过长（最多 " + Constants.AI_INPUT_MAX_LENGTH + " 字）");
         }
         List<AgentAttachment> attachments = toAttachments(req.getFiles());
-        log.info("[agent] 用户 {} 发起运行，附件 {} 个", userId, attachments.size());
+        log.info("[agent] 用户 {} 发起运行，附件 {} 个，技能={} 主题={} 模板={}",
+                userId, attachments.size(), req.getSkillCode(), req.getThemeCode(), req.getTemplateCode());
 
         boolean regenerate = Boolean.TRUE.equals(req.getRegenerate());
+        // 用户选了模板（模板库 1–48）：模板的视觉令牌就是 theme-h<code>.json，
+        // 复用主题这条链路（提示词 + 渲染强制覆盖），不再单独加一套参数。
+        String theme = req.getThemeCode();
+        if (req.getTemplateCode() != null && !req.getTemplateCode().isBlank()) {
+            String tpl = req.getTemplateCode().trim();
+            // 内置模板 1..44 → h<code>；用户上传的模板 code 本身就是主题名（u2-1）
+            theme = tpl.startsWith("u") ? tpl : "h" + tpl;
+            log.info("[agent] 本轮按模板生成：template={} → theme={}", req.getTemplateCode(), theme);
+        }
+        String themeCode = theme;
         return StreamHelper.stream(agentExecutor, emitter ->
                 agentService.run(userId, req.getSessionId(), req.getGoal(), attachments, req.getModelCode(),
-                        regenerate, StreamHelper.asChunkConsumer(emitter)));
+                        req.getSkillCode(), themeCode, regenerate,
+                        StreamHelper.asChunkConsumer(emitter)));
     }
 
     /**

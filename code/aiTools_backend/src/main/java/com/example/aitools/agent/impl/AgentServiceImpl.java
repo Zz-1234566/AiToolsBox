@@ -98,6 +98,19 @@ public class AgentServiceImpl implements AgentService {
     @Override
     public String run(Long userId, String sessionId, String goal, List<AgentAttachment> attachments,
                       String modelCode, boolean regenerate, Consumer<String> onFrame) {
+        return run(userId, sessionId, goal, attachments, modelCode, null, regenerate, onFrame);
+    }
+
+    @Override
+    public String run(Long userId, String sessionId, String goal, List<AgentAttachment> attachments,
+                      String modelCode, String skillCode, boolean regenerate, Consumer<String> onFrame) {
+        return run(userId, sessionId, goal, attachments, modelCode, skillCode, null, regenerate, onFrame);
+    }
+
+    @Override
+    public String run(Long userId, String sessionId, String goal, List<AgentAttachment> attachments,
+                      String modelCode, String skillCode, String themeCode, boolean regenerate,
+                      Consumer<String> onFrame) {
         if (goal == null || goal.isBlank()) {
             throw ErrorFactory.of(com.example.aitools.common.ResultCode.PARAM_MISSING, "请输入你的目标");
         }
@@ -150,7 +163,25 @@ public class AgentServiceImpl implements AgentService {
             // 1) 工具清单（DB 生成）+ system 提示词
             List<AgentToolCatalog.AgentTool> tools = catalog.listTools();
             String profileText = agentProfileService.getProfileText(userId);
-            String systemPrompt = promptBuilder.buildSystemPrompt(tools, attachments, profileText, skillRegistry.indexText());
+            // 用户手动指定的技能：软指定。编码不存在/已停用就当作没选，不打断本轮
+            String preferredSkill = null;
+            if (skillCode != null && !skillCode.isBlank()) {
+                var sk = skillRegistry.get(skillCode.trim(), userId);
+                if (sk != null) {
+                    preferredSkill = sk.getName();
+                    log.info("[agent] 本轮指定技能：{}", preferredSkill);
+                } else {
+                    log.warn("[agent] 指定技能不存在或未启用，忽略：{}", skillCode);
+                }
+            }
+            String systemPrompt = promptBuilder.buildSystemPrompt(tools, attachments, profileText,
+                    skillRegistry.indexText(), preferredSkill);
+            // 用户在前端选了视觉主题：写进系统提示词，模型不要自己改、也不要在回答里另说一套
+            if (themeCode != null && !themeCode.isBlank()) {
+                systemPrompt = systemPrompt + "\n【本轮视觉主题】用户已选定主题 " + themeCode.trim()
+                        + "。生成 deck 时 theme 必须写 " + themeCode.trim()
+                        + "；回答里描述风格时也只说这一套，不要自行更换或另外推荐。\n";
+            }
 
             // 2) 凭据（BYOK：用户自己的模型 Key 优先）—— 压缩也要用它调模型
             ResolvedCredential cred = resolveCred(userId, modelCode);
@@ -162,8 +193,24 @@ public class AgentServiceImpl implements AgentService {
             appendHistoryContext(messages, userId, session, currentGoalSeq);
             messages.add(message("user", buildUserTurn(goal, attachments)));
 
-            doRun(userId, runId, messages, attachments, cred, cancelFlag, finalAnswer, stepsRef, runImages, runFiles, onFrame);
+            doRun(userId, runId, messages, attachments, cred, cancelFlag, finalAnswer, stepsRef, runImages, runFiles,
+                    themeCode, pageRequirement(goal), onFrame);
             String answer = finalAnswer.get();
+            if (answer == null || answer.isBlank()) {
+                // 模型给了空答案（或兜底没写回）：绝不能让前端出现一个空气泡
+                if (runFiles != null && !runFiles.isEmpty()) {
+                    StringBuilder sb = new StringBuilder("文件已生成，可直接下载：\n");
+                    for (Map<String, Object> f : runFiles) {
+                        sb.append("- ").append(f.getOrDefault("name", "文件")).append("：")
+                                .append(f.getOrDefault("url", "")).append('\n');
+                    }
+                    answer = sb.toString();
+                } else {
+                    answer = "这次没有产出内容（模型返回了空答案）。请把要求说得更具体一些再试一次。";
+                }
+                log.warn("[agent] 模型答案为空，已用兜底文案 runId={} files={}", runId,
+                        runFiles == null ? 0 : runFiles.size());
+            }
             // 成功：把最终答案落成一条 assistant 消息（meta 里带运行信息，供回放）
             agentSessionService.appendMessage(session, "assistant", answer,
                     buildAssistantMeta(runId, System.currentTimeMillis() - start, stepsRef.get(), runImages, runFiles));
@@ -195,6 +242,8 @@ public class AgentServiceImpl implements AgentService {
                          java.util.concurrent.atomic.AtomicReference<List<com.example.aitools.agent.dto.AgentStep>> stepsRef,
                          List<String> runImages,
                          List<Map<String, Object>> runFiles,
+                         String themeCode,
+                         Integer expectedPages,
                          Consumer<String> onFrame) {
         long start = System.currentTimeMillis();
         List<AgentStep> steps = new ArrayList<>();
@@ -331,6 +380,19 @@ public class AgentServiceImpl implements AgentService {
                 if (titleArg != null && !String.valueOf(titleArg).isBlank()) {
                     toolParams.put("title", String.valueOf(titleArg));
                 }
+                // read-skill 的技能编码 / pptx-build 的 deck 与页数上限：
+                // 不透传的话，渲染器只能拿到上一步的工具输出，整条技能链会断
+                // 用户选的视觉主题：渲染器侧强制覆盖，避免模型自己改回去
+                if (themeCode != null && !themeCode.isBlank()
+                        && AgentToolCatalog.TOOL_PPTX_BUILD.equals(tool.getCode())) {
+                    toolParams.put("theme", themeCode.trim());
+                }
+                for (String k : new String[]{"skill", "deck", "deckJson", "maxSlides"}) {
+                    Object v = action.getArgs() == null ? null : action.getArgs().get(k);
+                    if (v != null && !String.valueOf(v).isBlank()) {
+                        toolParams.put(k, v instanceof String ? (String) v : String.valueOf(v));
+                    }
+                }
                 // 附件的真实文件名（COS 对象名是 UUID，转换产物会跟着变成 UUID）
                 if (attachments != null) {
                     for (AgentAttachment att : attachments) {
@@ -343,6 +405,11 @@ public class AgentServiceImpl implements AgentService {
                 com.example.aitools.agent.ToolResult toolResult =
                         catalog.invoke(tool, input, toolParams, userId, runId);
                 toolOutput = toolResult.getText();
+                // 页数审核：用户说了「N 页」就按 N 页验收，少页直接驳回，不让残稿流出去
+                String shortfall = pageShortfall(expectedPages, tool.getCode(), toolOutput);
+                if (shortfall != null) {
+                    throw new IllegalStateException(shortfall);
+                }
                 // 图片产物：追加 [图片:url] 帧，并记录到本轮图片列表（落 meta 供回放）
                 if (toolResult.hasImages()) {
                     for (String imgUrl : toolResult.getImageUrls()) {
@@ -405,6 +472,10 @@ public class AgentServiceImpl implements AgentService {
                     + " " + (truncated ? "成功（结果已截断）" : "成功") + "\n" + forModel));
 
             lastToolOutput = toolOutput;
+            if (consecutiveFailures >= Constants.AGENT_MAX_CONSECUTIVE_FAILURES) {
+                log.warn("[agent] 连续 {} 次工具执行失败，提前收尾 runId={}", consecutiveFailures, runId);
+                break;
+            }
             step++;
         }
 
@@ -413,13 +484,37 @@ public class AgentServiceImpl implements AgentService {
         AgentAction action = AgentActionParser.parse(raw);
         String answer = (action != null && action.getOutput() != null && !action.getOutput().isBlank())
                 ? action.getOutput()
-                : "已达到最大步数（" + Constants.AGENT_MAX_STEPS + "）仍未得出结论。";
-        if (answer.startsWith("已达到最大步数")) {
-            failRunRecord(runId, com.example.aitools.common.ResultCode.AGENT_STEPS_EXCEEDED.getMessage(), steps, start);
+                : null;
+        if (answer == null) {
+            // 步数用尽：能用就先交付，不能就给清楚的原因 —— 别只丢一句「未得出结论」
+            if (runFiles != null && !runFiles.isEmpty()) {
+                StringBuilder sb = new StringBuilder("步数用尽（")
+                        .append(Constants.AGENT_MAX_STEPS)
+                        .append(" 步），但已生成的文件先给你，可直接下载：\n");
+                for (Map<String, Object> f : runFiles) {
+                    sb.append("- ").append(f.getOrDefault("name", "文件")).append("：")
+                            .append(f.getOrDefault("url", "")).append('\n');
+                }
+                sb.append("\n如需继续调整（页数、措辞、版式），告诉我改哪一块即可。");
+                answer = sb.toString();
+                log.info("[agent] 步数用尽但有产物，按交付处理 runId={} files={}", runId, runFiles.size());
+            } else {
+                String reason = lastToolOutput == null ? "没有得到可用的工具结果"
+                        : lastToolOutput.replace("工具执行失败：", "").strip();
+                answer = "这次没能产出文件，原因：" + reason
+                        + "\n可以换个说法、减少页数，或把要求说得更具体后再试。";
+                failRunRecord(runId, com.example.aitools.common.ResultCode.AGENT_STEPS_EXCEEDED.getMessage(), steps, start);
+            }
         }
         onFrame.accept(frame(FRAME_ANSWER, ""));
         onFrame.accept(answer);
         onFrame.accept(frame(FRAME_DONE, ""));
+        if (finalAnswer != null) {
+            finalAnswer.set(answer);
+        }
+        if (stepsRef != null) {
+            stepsRef.set(new ArrayList<>(steps));
+        }
         completeRunRecord(runId, answer, steps, start);
         runningAgents.remove(runId);
         log.info("[agent] 步数用尽，返回兜底结论 runId={} step={} cost={}ms",
@@ -591,6 +686,43 @@ public class AgentServiceImpl implements AgentService {
      * 它给 {@code args.file = "file_1"}，这里换成真实的文件标识；
      * 给不出对应的附件 → 报错并回灌，让模型改用别的做法。
      */
+    /** 用户要求的总页数（"做一份 8 页…"）；没说就返回 null，不做校验 */
+    static Integer pageRequirement(String goal) {
+        if (goal == null) {
+            return null;
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,2})\\s*页").matcher(goal);
+        if (!m.find()) {
+            return null;
+        }
+        int n = Integer.parseInt(m.group(1));
+        return n >= 1 && n <= 60 ? n : null;
+    }
+
+    /**
+     * 页数验收：用户要求 N 页而成稿只有 M 页时，返回打回原因；否则 null。
+     */
+    static String pageShortfall(Integer expectedPages, String toolCode, String toolOutput) {
+        if (expectedPages == null || !AgentToolCatalog.TOOL_PPTX_BUILD.equals(toolCode)) {
+            return null;
+        }
+        Integer got = pagesIn(toolOutput);
+        if (got == null || got >= expectedPages) {
+            return null;
+        }
+        return "页数不足 —— 要求 " + expectedPages + " 页，成稿只有 " + got
+                + " 页。请一页一个观点补齐到 " + expectedPages + " 页（或删掉过长的单页内容）后重新调用 pptx-build";
+    }
+
+    /** 从 pptx-build 的回执里取「共 N 页」 */
+    static Integer pagesIn(String toolOutput) {
+        if (toolOutput == null) {
+            return null;
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("共\\s*(\\d+)\\s*页").matcher(toolOutput);
+        return m.find() ? Integer.parseInt(m.group(1)) : null;
+    }
+
     private String resolveInput(AgentToolCatalog.AgentTool tool, AgentAction action,
                                 List<AgentAttachment> attachments, String fallbackText) {
         Map<String, Object> args = action.getArgs() == null ? Map.of() : action.getArgs();
@@ -615,12 +747,49 @@ public class AgentServiceImpl implements AgentService {
             return att.getFileRef();
         }
 
+        // read-skill：参数是技能编码（args.skill），不是「要处理的文字」
+        if (AgentToolCatalog.TOOL_READ_SKILL.equals(tool.getCode())) {
+            String name = str(args.get("skill"));
+            if (name == null || name.isBlank()) {
+                name = str(args.get("text"));
+            }
+            if (name != null && !name.isBlank()) {
+                return name;
+            }
+            throw ErrorFactory.of(com.example.aitools.common.ResultCode.PARAM_ERROR,
+                    "工具 read-skill 需要技能编码（args.skill）");
+        }
+
+        // pptx-build：输入是 deck JSON，空串要当成「没给」，别掉进通用的「需要文字参数」
+        if (AgentToolCatalog.TOOL_PPTX_BUILD.equals(tool.getCode())) {
+            String deck = str(args.get("deck"));
+            if (deck == null || deck.isBlank()) {
+                deck = str(args.get("deckJson"));
+            }
+            if (deck != null && deck.isBlank()) {
+                deck = null;
+            }
+            if (deck != null) {
+                return deck;
+            }
+            if (fallbackText != null && fallbackText.trim().startsWith("{")) {
+                return fallbackText;
+            }
+            throw ErrorFactory.of(com.example.aitools.common.ResultCode.PARAM_ERROR,
+                    "工具 pptx-build 的 deck 是空的：请把完整 deck 对象放进 args.deck（含 theme 与 slides 数组），"
+                            + "不要传空字符串");
+        }
+
         // 文本工具：优先用模型给的 text；没给就用上一步的工具结果（模型说「总结一下」时不用重复喂原文）
         String text = str(args.get("text"));
         if (text != null && !text.isBlank()) {
             return text;
         }
-        if (fallbackText != null && !fallbackText.isBlank()) {
+        // 上一轮是报错就别当内容喂回去（否则「工具执行失败：…」会被当成 deck 再解析一次）
+        if (fallbackText != null && !fallbackText.isBlank()
+                && !fallbackText.startsWith("工具执行失败")
+                && !fallbackText.startsWith("deck JSON")
+                && !fallbackText.startsWith("渲染失败")) {
             return fallbackText;
         }
         throw ErrorFactory.of(com.example.aitools.common.ResultCode.PARAM_ERROR,

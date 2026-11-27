@@ -25,6 +25,24 @@ public class AgentRunRequest {
     /** 用户选定的模型编码（BYOK）；为空走默认凭据 */
     private String modelCode;
 
+    /**
+     * 用户在本轮手动指定的技能编码（可空）。
+     * <p>
+     * 为空 = 让模型自己从技能索引里判断该用哪个（现有行为）。
+     * 非空 = 软指定：提示优先用该技能，模型若判断明显不匹配仍可改用其他技能。
+     */
+    private String skillCode;
+
+    /**
+     * 用户选定的视觉主题（03–08，可空）。
+     * <p>
+     * 非空时整份 deck 强制用这套主题；为空则由模型按内容自行决定。
+     */
+    private String themeCode;
+
+    /** 用户选定的模板库编号（01–48，可空）。 */
+    private String templateCode;
+
     /** 附件（可为空） */
     private List<Attachment> files;
 

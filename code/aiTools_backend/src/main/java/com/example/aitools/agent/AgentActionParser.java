@@ -153,6 +153,11 @@ public final class AgentActionParser {
         if (v.isBoolean()) {
             return v.booleanValue();
         }
+        // 对象/数组必须序列化成 JSON 字符串：asText() 对它们返回空串，
+        // 会让 {"deck":{...}} 变成 deck=""（模型把 deck 写成对象时整条链就断了）
+        if (v.isObject() || v.isArray()) {
+            return v.toString();
+        }
         return v.asText();
     }
 

@@ -70,6 +70,8 @@ public class AgentToolCatalog {
     public static final String TOOL_READ_SKILL = "read-skill";
     /** 内置工具：Markdown 渲染成 docx */
     public static final String TOOL_DOC_RENDER = "doc-render";
+    /** 内置工具：受控 JSON 渲染成原生 pptx（版式配方渲染器） */
+    public static final String TOOL_PPTX_BUILD = "pptx-build";
 
     private final AiToolMapper aiToolMapper;
     private final AiPromptTemplateService promptTemplateService;
@@ -84,6 +86,7 @@ public class AgentToolCatalog {
     private final com.example.aitools.service.convert.FileConvertService fileConvertService;
     private final com.example.aitools.agent.skill.SkillRegistry skillRegistry;
     private final com.example.aitools.service.doc.Md2DocxService md2DocxService;
+    private final com.example.aitools.service.ppt.PptxRecipeService pptxRecipeService;
 
     /**
      * 智能体可用工具。
@@ -173,6 +176,7 @@ public class AgentToolCatalog {
         tools.add(builtinFileConvertTool());
         tools.add(builtinReadSkillTool());
         tools.add(builtinDocRenderTool());
+        tools.add(builtinPptxBuildTool());
         log.info("[agent] 可用工具 {} 个：{}", tools.size(),
                 tools.stream().map(AgentTool::getCode).toList());
         return tools;
@@ -199,6 +203,9 @@ public class AgentToolCatalog {
         }
         if (TOOL_DOC_RENDER.equals(code.trim())) {
             return builtinDocRenderTool();
+        }
+        if (TOOL_PPTX_BUILD.equals(code.trim())) {
+            return builtinPptxBuildTool();
         }
         AiTool t = aiToolMapper.selectOne(new LambdaQueryWrapper<AiTool>()
                 .eq(AiTool::getToolCode, code.trim())
@@ -286,7 +293,11 @@ public class AgentToolCatalog {
         try {
             // 读取技能：返回正文给模型
             if (TOOL_READ_SKILL.equals(tool.getCode())) {
+                // 参数名两套都收：提示词曾写 {"text":...}，历史调用也用过 {"skill":...}
                 String name = params == null ? null : params.get("skill");
+                if (name == null || name.isBlank()) {
+                    name = params == null ? null : params.get("text");
+                }
                 var sk = skillRegistry.get(name, userId);
                 if (sk != null) {
                     skillRegistry.markUsed(name);
@@ -298,6 +309,14 @@ public class AgentToolCatalog {
                     historyService.completeHistory(historyId, brief(text), (int) (System.currentTimeMillis() - start));
                 }
                 return ToolResult.text(text);
+            }
+            // 渲染 PPT：受控 JSON → 原生 pptx → COS
+            if (TOOL_PPTX_BUILD.equals(tool.getCode())) {
+                ToolResult r = runPptxBuild(input, params);
+                if (historyId != null) {
+                    historyService.completeHistory(historyId, brief(r.getText()), (int) (System.currentTimeMillis() - start));
+                }
+                return r;
             }
             // 渲染文档：Markdown → docx → COS
             if (TOOL_DOC_RENDER.equals(tool.getCode())) {
@@ -412,6 +431,52 @@ public class AgentToolCatalog {
                 "把附件换成另一种格式并返回新文件。支持：图片(jpg/png/webp)；PDF→png/jpg/docx/txt；"
                         + "Word→pdf/txt；PPT→pdf/png；Excel↔CSV。args 用 targetFormat 指定目标格式",
                 "file", "file", List.of());
+    }
+
+    /** 内置：受控 JSON 渲染成 pptx */
+    private AgentTool builtinPptxBuildTool() {
+        return new AgentTool(null, TOOL_PPTX_BUILD, "生成演示文稿",
+                "把整份 deck JSON 渲染成可编辑的 pptx 并返回下载链接。"
+                        + "版式由 recipe 决定，条目多会自动分页。args: {\"deck\":{...}} 或 {\"deckJson\":\"…\"}；"
+                        + "deck 必须一次给全（含 theme 与 slides），不要先传空字符串再补。",
+                "text", "file", List.of());
+    }
+
+    /** deck JSON → pptx → COS，返回文件产物 */
+    private ToolResult runPptxBuild(String input, Map<String, String> params) {
+        String deckJson = params == null ? null : params.get("deckJson");
+        if (deckJson == null || deckJson.isBlank()) {
+            deckJson = input;
+        }
+        if (deckJson == null || deckJson.isBlank()) {
+            throw new IllegalStateException("缺少 deck JSON");
+        }
+        String title = params == null ? null : params.get("title");
+        if (title == null || title.isBlank()) {
+            title = "演示文稿";
+        }
+        int limit = 30;
+        if (params != null && params.get("maxSlides") != null) {
+            try {
+                limit = Integer.parseInt(params.get("maxSlides").trim());
+            } catch (NumberFormatException ignored) {
+                // 用默认上限
+            }
+        }
+        String theme = params == null ? null : params.get("theme");
+        // 用户在前端选了模板：模板号 h<code> 覆盖主题（模板是可选的软指定）
+        String tpl = params == null ? null : params.get("template");
+        if (tpl != null && !tpl.isBlank()) {
+            theme = "h" + tpl.trim();
+        }
+        var rendered = pptxRecipeService.renderWithMeta(deckJson, title, limit, theme);
+        byte[] pptx = rendered.bytes();
+        String fileName = title + (title.endsWith(".pptx") ? "" : ".pptx");
+        com.example.aitools.dto.FileUploadResponse up = fileStorageService.store(pptx, fileName, null, "file");
+        // 把真实页数带回给模型：回答里写「共 N 页」就不会和文件对不上
+        return ToolResult.files("演示文稿已生成：" + fileName + "（共 " + rendered.pages() + " 页，"
+                        + pptx.length + " 字节）；回答里写页数时必须用这个数。可直接下载：" + up.getFileUrl(),
+                List.of(new ToolResult.FileArtifact(up.getFileUrl(), fileName, pptx.length)));
     }
 
     /** Markdown → docx → COS，返回文件产物 */

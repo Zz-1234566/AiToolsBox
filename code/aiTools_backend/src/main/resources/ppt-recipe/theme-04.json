@@ -1,0 +1,36 @@
+{
+ "id": "04",
+ "name": "墨绿政务",
+ "colors": {
+  "bg": "#0E3B32",
+  "ink": "#07110E",
+  "cream": "#F3EFE2",
+  "paper": "#FBF8F0",
+  "blue": "#C9A227",
+  "yellow": "#8FB9A4",
+  "white": "#FFFFFF"
+ },
+ "fonts": {
+  "display": "SimSun",
+  "body": "Microsoft YaHei",
+  "mono": "Consolas",
+  "display_cjk": "SimSun"
+ },
+ "type": {
+  "h1": 50,
+  "h2": 32,
+  "h3": 22,
+  "body": 16,
+  "small": 15,
+  "label": 11.5
+ },
+ "layout": {
+  "margin_x": 78,
+  "margin_y": 56,
+  "footer_y": 690,
+  "gap": 26,
+  "grid_top": 226,
+  "grid_bottom": 652,
+  "cover_split": 770
+ }
+}

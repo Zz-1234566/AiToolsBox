@@ -1,0 +1,36 @@
+{
+ "id": "08",
+ "name": "紫罗兰",
+ "colors": {
+  "bg": "#3F2A75",
+  "ink": "#120B26",
+  "cream": "#F7F2FF",
+  "paper": "#FBF8FF",
+  "blue": "#FF7A59",
+  "yellow": "#FFD166",
+  "white": "#FFFFFF"
+ },
+ "fonts": {
+  "display": "Microsoft YaHei",
+  "body": "Microsoft YaHei",
+  "mono": "Consolas",
+  "display_cjk": "Microsoft YaHei"
+ },
+ "type": {
+  "h1": 52,
+  "h2": 33,
+  "h3": 23,
+  "body": 16,
+  "small": 15,
+  "label": 11.5
+ },
+ "layout": {
+  "margin_x": 84,
+  "margin_y": 56,
+  "footer_y": 690,
+  "gap": 24,
+  "grid_top": 224,
+  "grid_bottom": 652,
+  "cover_split": 790
+ }
+}

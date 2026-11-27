@@ -1,0 +1,36 @@
+{
+ "id": "06",
+ "name": "深棕书房",
+ "colors": {
+  "bg": "#3B2418",
+  "ink": "#160C06",
+  "cream": "#F5E9D7",
+  "paper": "#FDF6EA",
+  "blue": "#B4552D",
+  "yellow": "#D9A441",
+  "white": "#FFFFFF"
+ },
+ "fonts": {
+  "display": "STZhongsong",
+  "body": "Microsoft YaHei",
+  "mono": "Consolas",
+  "display_cjk": "STZhongsong"
+ },
+ "type": {
+  "h1": 58,
+  "h2": 34,
+  "h3": 23,
+  "body": 16,
+  "small": 15,
+  "label": 12
+ },
+ "layout": {
+  "margin_x": 90,
+  "margin_y": 58,
+  "footer_y": 688,
+  "gap": 24,
+  "grid_top": 228,
+  "grid_bottom": 650,
+  "cover_split": 800
+ }
+}

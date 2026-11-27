@@ -264,6 +264,77 @@
       <text v-if="ctxTokens > 0" class="ctx-menu__s">已用 {{ ctxTokens }} tokens</text>
     </view>
 
+    <view v-if="showTemplateMenu" class="model-mask" @click="showTemplateMenu = false"></view>
+    <view v-if="showTemplateMenu" class="skill-menu skill-menu--tpl">
+      <view class="skill-menu__head">
+        <text class="skill-menu__title">模板库</text>
+        <text class="skill-menu__hint">共 {{ templates.length }} 套 · 不选则自动排版</text>
+        <text class="skill-menu__upload" @click="goNewTemplate">+ 新增模板</text>
+      </view>
+      <input v-model="templateQuery" class="skill-menu__search" placeholder="搜索编号…" />
+      <scroll-view scroll-y class="skill-menu__body">
+        <view class="tpl-gallery">
+        <view
+          v-for="t in templateList"
+          :key="t.code"
+          class="tpl-card"
+          :class="{ 'tpl-card--on': pickedTemplate && pickedTemplate.code === t.code }"
+          @click="pickTemplate(t)"
+        >
+          <view v-if="t.colors" class="tpl-card__img tpl-card__img--swatch"
+                :style="{ background: t.colors.bg }">
+            <view class="tpl-swatch__bar" :style="{ background: t.colors.ink }"></view>
+            <view class="tpl-swatch__bar" :style="{ background: t.colors.blue }"></view>
+            <view class="tpl-swatch__bar" :style="{ background: t.colors.yellow }"></view>
+          </view>
+          <view v-else class="tpl-card__img" :style="{ backgroundImage: 'url(' + coverUrl(t.cover) + ')' }"></view>
+          <view class="tpl-card__foot">
+            <text class="tpl-card__code">{{ t.name || ('模板 ' + t.code) }}</text>
+            <text class="tpl-card__preview" @click.stop="previewTemplate(t)">预览</text>
+            <text v-if="pickedTemplate && pickedTemplate.code === t.code" class="tpl-card__ok">✓</text>
+          </view>
+        </view>
+        <view v-if="!templateList.length" class="skill-menu__empty">没有匹配的模板</view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <view v-if="showSkillMenu" class="model-mask" @click="showSkillMenu = false"></view>
+    <view v-if="showSkillMenu" class="skill-menu">
+      <view class="skill-menu__head">
+        <text class="skill-menu__title">选择技能</text>
+        <text class="skill-menu__hint">不选则由智能体自行判断</text>
+      </view>
+      <input v-model="skillQuery" class="skill-menu__search" placeholder="搜索技能…" />
+      <scroll-view scroll-y class="skill-menu__body">
+        <template v-if="quickSkills.length">
+          <view class="skill-menu__group">快速功能</view>
+          <view class="skill-quick">
+            <view
+              v-for="s in quickSkills"
+              :key="'q-' + s.code"
+              class="skill-quick__chip"
+              :class="{ 'skill-quick__chip--on': pickedSkill && pickedSkill.code === s.code }"
+              @click="pickSkill(s)"
+            >
+              <text class="skill-quick__ico">{{ (s.title || '?').slice(0, 1) }}</text>
+              <text class="skill-quick__t">{{ s.title }}</text>
+            </view>
+          </view>
+        </template>
+        <view class="skill-menu__group">全部技能（{{ skills.length }}）</view>
+        <view v-for="s in skillList" :key="s.code" class="skill-item" @click="pickSkill(s)">
+          <view class="skill-item__ico">{{ (s.title || '?').slice(0, 1) }}</view>
+          <view class="skill-item__main">
+            <text class="skill-item__t">{{ s.title }}</text>
+            <text v-if="s.when" class="skill-item__d">{{ s.when }}</text>
+          </view>
+          <text v-if="pickedSkill && pickedSkill.code === s.code" class="skill-item__ok">✓</text>
+        </view>
+        <view v-if="!skillList.length" class="skill-menu__empty">没有匹配的技能</view>
+      </scroll-view>
+    </view>
+
     <view v-if="showModelMenu" class="model-mask" @click="showModelMenu = false"></view>
     <view v-if="showModelMenu" class="model-menu">
       <view
@@ -330,9 +401,25 @@
         <text class="quote-bar__txt">{{ quotedText }}</text>
         <text class="quote-bar__x" @click="quotedText = ''">×</text>
       </view>
+      <view v-if="pickedTemplate && canPickTemplate" class="skill-bar">
+        <text class="skill-bar__k">模板</text>
+        <text class="skill-bar__n">{{ pickedTemplate.name }}</text>
+        <text class="skill-bar__x" @click="pickedTemplate = null">×</text>
+      </view>
+      <view v-if="pickedSkill" class="skill-bar">
+        <text class="skill-bar__k">技能</text>
+        <text class="skill-bar__n">{{ pickedSkill.title }}</text>
+        <text class="skill-bar__x" @click="pickedSkill = null">×</text>
+      </view>
       <input v-model="goal" class="composer__input" placeholder="发消息，或点击 + 上传图片/文档" :disabled="running" />
       <view class="composer__row">
         <view class="composer__plus" @click="onPickFiles">＋</view>
+        <view class="composer__skill" :class="{ 'composer__skill--on': !!pickedSkill }" @click="onToggleSkillMenu">
+          <text class="composer__skill-t">{{ pickedSkill ? pickedSkill.title : '技能' }}</text>
+        </view>
+        <view v-if="canPickTemplate" class="composer__skill" :class="{ 'composer__skill--on': !!pickedTemplate }" @click="onToggleTemplateMenu">
+          <text class="composer__skill-t">{{ pickedTemplate ? '模板 ' + pickedTemplate.name : '模板' }}</text>
+        </view>
         <view class="composer__gap"></view>
         <view class="composer__ring" @click="showCtxMenu = !showCtxMenu">
           <svg class="composer__ctx-ring" viewBox="0 0 24 24">
@@ -365,6 +452,8 @@ import MarkdownView from '@/components/MarkdownView.vue'
 import { agentRun, uploadAgentFile, cancelAgentRun, listAgentSessions, createAgentSession, listAgentMessages, deleteAgentSession } from '@/api/agent'
 import { STORAGE_KEYS } from '@/utils/auth'
 import { listUserAiModels } from '@/api/aiModel'
+import { listSkills } from '@/api/skill'
+import { listPptStyles, listMyPptTemplates, importPptTemplate, templateCoverUrl } from '@/api/pptTemplate'
 import { pickFiles } from '@/utils/filePicker'
 import { copyRaw } from '@/utils/clipboard'
 import { downloadOutput, outputKindOf } from '@/utils/fileAction'
@@ -584,6 +673,104 @@ const isAdminUser = computed(() => {
   }
 })
 const modelCodes = ref([''])
+
+/* ---------- 技能选择：用户可指定，不指定则由智能体自行判断 ---------- */
+const skills = ref([])
+const showSkillMenu = ref(false)
+const skillQuery = ref('')
+const pickedSkill = ref(null)
+/** 本轮真正随请求发出的技能（发送后 chip 清空，但要留给重新生成） */
+const turnSkill = ref(null)
+/** 快速功能：优先这几个技能，缺哪个就按列表顺序补 */
+const QUICK_SKILL_CODES = ['pptx-generate', 'doc-generate', 'xlsx-fill', 'pdf-ops', 'docx-edit']
+const quickSkills = computed(() => {
+  if (skillQuery.value.trim()) return []
+  const byCode = {}
+  skills.value.forEach(s => { byCode[s.code] = s })
+  const picked = QUICK_SKILL_CODES.map(c => byCode[c]).filter(Boolean)
+  return picked.length ? picked : skills.value.slice(0, 5)
+})
+const skillList = computed(() => {
+  const q = skillQuery.value.trim().toLowerCase()
+  if (!q) return skills.value
+  return skills.value.filter(s =>
+    String(s.title || '').toLowerCase().includes(q) ||
+    String(s.code || '').toLowerCase().includes(q) ||
+    String(s.when || '').toLowerCase().includes(q)
+  )
+})
+const loadSkills = async () => {
+  try {
+    const res = await listSkills()
+    skills.value = res.data || []
+  } catch (e) {
+    skills.value = []
+  }
+}
+const onToggleSkillMenu = () => {
+  showSkillMenu.value = !showSkillMenu.value
+  if (showSkillMenu.value) showTemplateMenu.value = false
+  if (showSkillMenu.value && !skills.value.length) loadSkills()
+}
+/* ---------- 模板库：用户选定后整份 deck 用该模板 ---------- */
+const templates = ref([])
+const showTemplateMenu = ref(false)
+const templateQuery = ref('')
+const pickedTemplate = ref(null)
+const turnTemplate = ref(null)
+// 只有「生成演示文稿」技能需要选模板；选别的技能时不出现这个入口
+const PPT_SKILL = 'pptx-generate'
+const canPickTemplate = computed(() => isAdminUser.value && !!pickedSkill.value && pickedSkill.value.code === PPT_SKILL)
+watch(canPickTemplate, (ok) => {
+  if (!ok) {
+    pickedTemplate.value = null
+    showTemplateMenu.value = false
+  }
+})
+const coverUrl = (c) => templateCoverUrl(c)
+const templateList = computed(() => {
+  const q = templateQuery.value.trim()
+  if (!q) return templates.value
+  return templates.value.filter(t => String(t.code).includes(q))
+})
+const importing = ref(false)
+const loadTemplates = async () => {
+  const styles = await listPptStyles().then(r => r.data || []).catch(() => [])
+  const mine = await listMyPptTemplates().then(r => r.data || []).catch(() => [])
+  templates.value = [...mine, ...styles]
+}
+// 新增模板走独立页面（个人界面同一个入口），这里只负责跳过去
+const goNewTemplate = () => {
+  showTemplateMenu.value = false
+  uni.navigateTo({ url: '/pages/ppt-templates?from=agent' })
+}
+const onToggleTemplateMenu = () => {
+  showTemplateMenu.value = !showTemplateMenu.value
+  if (showTemplateMenu.value) {
+    showSkillMenu.value = false
+    loadTemplates()
+  }
+}
+const previewTemplate = (t) => {
+  const url = templateCoverUrl(t.cover)
+  // #ifdef H5
+  window.open(url, '_blank')
+  // #endif
+  // #ifndef H5
+  uni.setClipboardData({ data: url })
+  // #endif
+}
+const pickTemplate = (t) => {
+  pickedTemplate.value = pickedTemplate.value && pickedTemplate.value.code === t.code ? null : t
+  showTemplateMenu.value = false
+  templateQuery.value = ''
+}
+
+const pickSkill = (s) => {
+  pickedSkill.value = pickedSkill.value && pickedSkill.value.code === s.code ? null : s
+  showSkillMenu.value = false
+  skillQuery.value = ''
+}
 
 const goHistory = () => {
   uni.navigateTo({ url: '/pages/agent-history' })
@@ -865,6 +1052,9 @@ const onStart = async () => {
     : typed
   // 记下本轮附件：气泡要展示，重新生成也要用
   turnFiles.value = attachments.value.slice()
+  turnSkill.value = pickedSkill.value
+  pickedSkill.value = null
+  turnTemplate.value = pickedTemplate.value
   regenMode.value = false
   goal.value = ''
   quotedText.value = ''
@@ -916,6 +1106,8 @@ const runAgent = async () => {
         sessionId: sessionId.value || undefined,
         goal: sentGoal.value,
         modelCode: modelCodes[modelIndex.value] || '',
+        skillCode: turnSkill.value ? turnSkill.value.code : undefined,
+        templateCode: turnTemplate.value ? turnTemplate.value.code : undefined,
         regenerate: regenMode.value,
         files: regenMode.value ? [] : attachments.value.map(a => ({ name: a.name, url: a.url }))
       },
@@ -1491,7 +1683,126 @@ $ref-sub: var(--text-secondary);
   height: 30rpx;
   flex-shrink: 0;
 }
+.composer__skill {
+  display: flex; align-items: center;
+  height: 52rpx; padding: 0 18rpx; margin-left: 12rpx;
+  border-radius: 26rpx;
+  background: var(--bg-gray);
+  max-width: 240rpx;
+}
+.composer__skill--on { background: rgba(255, 122, 51, .12); }
+.composer__skill-t {
+  font-size: 24rpx; color: $ref-sub;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.composer__skill--on .composer__skill-t { color: $ref-orange; }
 .composer__gap { flex: 1; }
+
+/* ---------- 技能选择浮层 ---------- */
+.skill-bar {
+  display: flex; align-items: center; gap: 10rpx;
+  margin-bottom: 12rpx; padding: 10rpx 16rpx;
+  border-radius: 12rpx;
+  background: rgba(255, 122, 51, .1);
+}
+.skill-bar__k { font-size: 20rpx; color: $ref-orange; letter-spacing: 1rpx; }
+.skill-bar__n { flex: 1; font-size: 23rpx; color: $ref-ink; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.skill-bar__x { font-size: 26rpx; color: $ref-sub; padding: 0 4rpx; }
+
+.skill-menu {
+  position: absolute; left: 24rpx; right: 24rpx; bottom: 200rpx;
+  z-index: 21;
+  max-height: 62vh;
+  display: flex; flex-direction: column;
+  background: var(--bg-card);
+  border-radius: 24rpx;
+  box-shadow: 0 10rpx 32rpx rgba(0, 0, 0, .14);
+  overflow: hidden;
+}
+.skill-menu--tpl { max-height: 58vh; }
+.tpl-gallery { display: flex; flex-wrap: wrap; gap: 16rpx; padding: 8rpx 20rpx 20rpx; }
+.tpl-card {
+  width: calc(33.33% - 12rpx); box-sizing: border-box;
+  border-radius: 14rpx; overflow: hidden;
+  border: 2rpx solid var(--border-color);
+  background: var(--bg-card);
+}
+.tpl-card--on { border-color: $ref-orange; box-shadow: 0 0 0 2rpx rgba(255,122,51,.35); }
+.tpl-card__img {
+  width: 100%; aspect-ratio: 16 / 9; height: auto;
+  background-color: var(--bg-gray);
+  background-size: cover; background-position: center top; background-repeat: no-repeat;
+}
+.tpl-card__foot { display: flex; align-items: center; justify-content: space-between; padding: 8rpx 12rpx; }
+.tpl-card__img--swatch { display: flex; flex-direction: column; align-items: flex-start;
+  justify-content: flex-end; gap: 6rpx; padding: 12rpx 14rpx; box-sizing: border-box; }
+.tpl-swatch__bar { height: 10rpx; border-radius: 2rpx; }
+.tpl-swatch__bar:nth-child(1) { width: 60%; }
+.tpl-swatch__bar:nth-child(2) { width: 38%; }
+.tpl-swatch__bar:nth-child(3) { width: 22%; }
+.skill-menu__upload { margin-left: auto; font-size: 24rpx; color: var(--brand-primary);
+  padding: 4rpx 10rpx; border: 1rpx solid var(--brand-primary); border-radius: 8rpx; }
+.tpl-card__code { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap;
+  text-overflow: ellipsis; font-size: 22rpx; color: $ref-ink; font-family: Consolas, monospace; }
+.tpl-card__ok { font-size: 22rpx; color: $ref-orange; }
+.tpl-card__preview { font-size: 20rpx; color: var(--text-tertiary); padding: 0 8rpx; }
+.theme-item {
+  display: flex; align-items: center; gap: 14rpx;
+  padding: 14rpx 24rpx;
+}
+.theme-item--on { background: rgba(255, 122, 51, .08); }
+.theme-item:active { background: var(--bg-gray); }
+.theme-item__dots { display: flex; gap: 6rpx; flex-shrink: 0; }
+.theme-dot { width: 26rpx; height: 26rpx; border-radius: 50%; }
+.theme-item__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2rpx; }
+.theme-item__t { font-size: 25rpx; color: $ref-ink; }
+.theme-item__d { font-size: 20rpx; color: var(--text-tertiary); }
+.skill-menu__head { display: flex; align-items: baseline; gap: 12rpx; padding: 22rpx 24rpx 8rpx; }
+.skill-menu__title { font-size: 27rpx; font-weight: 600; color: $ref-ink; }
+.skill-menu__hint { font-size: 21rpx; color: var(--text-tertiary); }
+.skill-menu__search {
+  margin: 8rpx 20rpx 12rpx; height: 64rpx; padding: 0 18rpx;
+  font-size: 25rpx; color: $ref-ink;
+  background: var(--bg-gray); border-radius: 14rpx;
+}
+.skill-menu__body { flex: 1; min-height: 0; max-height: 44vh; }
+.skill-quick { display: flex; flex-wrap: wrap; gap: 12rpx; padding: 4rpx 24rpx 14rpx; }
+.skill-quick__chip {
+  display: flex; align-items: center; gap: 10rpx;
+  padding: 12rpx 18rpx; border-radius: 16rpx;
+  background: var(--bg-gray);
+}
+.skill-quick__chip--on { background: rgba(255, 122, 51, .14); }
+.skill-quick__ico {
+  width: 36rpx; height: 36rpx; border-radius: 10rpx;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 19rpx; color: $ref-orange; background: rgba(255, 122, 51, .12);
+}
+.skill-quick__meta { display: none; }
+.skill-quick__t { font-size: 23rpx; color: $ref-ink; }
+.skill-menu__group {
+  padding: 14rpx 24rpx 6rpx;
+  font-size: 21rpx; color: var(--text-tertiary);
+}
+.skill-item {
+  display: flex; align-items: center; gap: 14rpx;
+  padding: 14rpx 24rpx;
+}
+.skill-item:active { background: var(--bg-gray); }
+.skill-item__ico {
+  width: 52rpx; height: 52rpx; border-radius: 14rpx; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24rpx; color: $ref-orange;
+  background: rgba(255, 122, 51, .1);
+}
+.skill-item__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2rpx; }
+.skill-item__t { font-size: 25rpx; color: $ref-ink; }
+.skill-item__d {
+  font-size: 21rpx; color: var(--text-tertiary);
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+}
+.skill-item__ok { font-size: 24rpx; color: $ref-orange; }
+.skill-menu__empty { padding: 28rpx 24rpx; font-size: 23rpx; color: var(--text-tertiary); text-align: center; }
 .composer__model {
   display: flex;
   align-items: center;

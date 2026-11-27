@@ -60,6 +60,11 @@ public class Constants {
             "/api/prompt/system/format"
     );
 
+    /** 公开的静态前缀（不含用户数据）：PPT 模板库封面与模板文件 */
+    public static final java.util.Set<String> PUBLIC_STATIC_PREFIXES = java.util.Set.of(
+            "/ppt-style/"
+    );
+
     /** 单文件大小上限（字节）：20MB（与 spring.servlet.multipart.max-file-size 保持一致） */
     public static final long BATCH_SINGLE_FILE_MAX_SIZE = 20L * 1024 * 1024;
 

@@ -49,6 +49,13 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
 
+        // PPT 模板库（封面/模板 HTML）：不含用户数据，公开
+        for (String prefix : Constants.PUBLIC_STATIC_PREFIXES) {
+            if (path.startsWith(prefix)) {
+                return true;
+            }
+        }
+
         // 公开的本地静态资源（工具产物）：放行
         // 必须先归一化再判断：静态资源映射会在服务端把 ../ 折叠掉，
         // 而 requestURI 保留了原始的 ../，直接用原始串做前缀匹配会被

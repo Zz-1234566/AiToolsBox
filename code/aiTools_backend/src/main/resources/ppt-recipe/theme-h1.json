@@ -1,0 +1,44 @@
+{
+ "id": "h1",
+ "name": "模板 1",
+ "colors": {
+  "bg": "#2BF08A",
+  "ink": "#111111",
+  "cream": "#000000",
+  "panel": "#FFFFFF",
+  "blue": "#2A46D6",
+  "yellow": "#111111",
+  "white": "#FFFFFF",
+  "onblock": "#F2F2F0"
+ },
+ "fonts": {
+  "display": "Helvetica Neue",
+  "display_cjk": "Microsoft YaHei",
+  "body": "Microsoft YaHei",
+  "mono": "Consolas"
+ },
+ "type": {
+  "h1": 52,
+  "h2": 32,
+  "h3": 22,
+  "body": 16,
+  "small": 14,
+  "label": 12
+ },
+ "layout": {
+  "margin_x": 83,
+  "margin_y": 56,
+  "footer_y": 690,
+  "gap": 24,
+  "grid_top": 222,
+  "grid_bottom": 652,
+  "cover_split": 820
+ },
+ "style": {
+  "border": 2.0,
+  "radius": 0,
+  "shadow": false,
+  "hairline": true
+ },
+ "tpl": "1"
+}

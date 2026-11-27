@@ -1,0 +1,176 @@
+{
+ "cover": {
+  "family": "cover",
+  "capacity": {
+   "max": 1
+  },
+  "regions": [
+   "title",
+   "sub",
+   "stats",
+   "meta"
+  ]
+ },
+ "cards_1": {
+  "family": "cards",
+  "capacity": {
+   "max": 1
+  },
+  "cols": 1,
+  "max_chars": {
+   "title": 14,
+   "desc": 26
+  }
+ },
+ "cards_2": {
+  "family": "cards",
+  "capacity": {
+   "max": 2
+  },
+  "cols": 2,
+  "max_chars": {
+   "title": 14,
+   "desc": 26
+  }
+ },
+ "cards_3": {
+  "family": "cards",
+  "capacity": {
+   "max": 3
+  },
+  "cols": 3,
+  "max_chars": {
+   "title": 12,
+   "desc": 22
+  }
+ },
+ "cards_4": {
+  "family": "cards",
+  "capacity": {
+   "max": 4
+  },
+  "cols": 2,
+  "max_chars": {
+   "title": 12,
+   "desc": 22
+  }
+ },
+ "cards_6": {
+  "family": "cards",
+  "capacity": {
+   "max": 6
+  },
+  "cols": 3,
+  "max_chars": {
+   "title": 12,
+   "desc": 20
+  }
+ },
+ "cards_9": {
+  "family": "cards",
+  "capacity": {
+   "max": 9
+  },
+  "cols": 3,
+  "max_chars": {
+   "title": 10,
+   "desc": 16
+  }
+ },
+ "list_7": {
+  "family": "list",
+  "capacity": {
+   "max": 7
+  },
+  "max_chars": {
+   "title": 16,
+   "desc": 24
+  }
+ },
+ "layers_5": {
+  "family": "layers",
+  "capacity": {
+   "max": 5
+  },
+  "max_chars": {
+   "title": 18,
+   "desc": 30
+  }
+ },
+ "closing": {
+  "family": "closing",
+  "capacity": {
+   "max": 1
+  }
+ },
+ "compare_2": {
+  "family": "compare",
+  "capacity": {
+   "max": 2
+  },
+  "max_chars": {
+   "title": 12,
+   "desc": 30,
+   "point": 22
+  }
+ },
+ "compare_3": {
+  "family": "compare",
+  "capacity": {
+   "max": 3
+  },
+  "max_chars": {
+   "title": 12,
+   "desc": 30,
+   "point": 20
+  }
+ },
+ "timeline_h": {
+  "family": "timeline",
+  "capacity": {
+   "max": 6
+  },
+  "max_chars": {
+   "label": 10,
+   "desc": 22
+  }
+ },
+ "timeline_v": {
+  "family": "timeline",
+  "capacity": {
+   "max": 9
+  },
+  "max_chars": {
+   "label": 12,
+   "desc": 26
+  }
+ },
+ "table_8": {
+  "family": "table",
+  "capacity": {
+   "max": 8
+  },
+  "max_chars": {
+   "cell": 22
+  }
+ },
+ "data_4": {
+  "family": "data",
+  "capacity": {
+   "max": 4
+  },
+  "max_chars": {
+   "label": 8,
+   "note": 26
+  }
+ },
+ "quote": {
+  "family": "quote",
+  "capacity": {
+   "max": 1
+  },
+  "max_chars": {
+   "text": 60
+  }
+ }
+}

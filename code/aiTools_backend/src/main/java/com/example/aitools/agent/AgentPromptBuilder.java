@@ -45,6 +45,19 @@ public class AgentPromptBuilder {
                                      List<AgentAttachment> attachments,
                                      String profileText,
                                      String skillIndex) {
+        return buildSystemPrompt(tools, attachments, profileText, skillIndex, null);
+    }
+
+    /**
+     * 构造 system 提示词（带用户指定技能）。
+     *
+     * @param preferredSkill 用户本轮手动选择的技能编码；为空则完全由模型自行判断
+     */
+    public String buildSystemPrompt(List<AgentToolCatalog.AgentTool> tools,
+                                     List<AgentAttachment> attachments,
+                                     String profileText,
+                                     String skillIndex,
+                                     String preferredSkill) {
         StringBuilder sb = new StringBuilder();
         if (profileText != null && !profileText.isBlank()) {
             sb.append("【用户长期偏好（仅作表达风格参考，与本会话内容无关）】\n");
@@ -115,6 +128,14 @@ public class AgentPromptBuilder {
         sb.append(skillIndex == null || skillIndex.isBlank() ? "（暂无技能）\n" : skillIndex);
         sb.append('\n');
 
+        // 用户手动选了技能：软指定 —— 优先用它，明显不匹配时才允许换
+        if (preferredSkill != null && !preferredSkill.isBlank()) {
+            sb.append("\n【本轮用户指定技能】\n");
+            sb.append("用户在本轮手动选择了技能「").append(preferredSkill.trim()).append("」。\n");
+            sb.append("请优先按它执行：先 read-skill 读它的正文，再照它写的流程与规范做。\n");
+            sb.append("只有当你判断它和用户目标明显不匹配时，才可以改用其他技能，并在 thought 里说明换的理由。\n");
+        }
+
         sb.append("""
 
                 【示例 1：需要调用工具】
@@ -148,6 +169,10 @@ public class AgentPromptBuilder {
      * 某个工具的参数提示（喂给模型的 args 说明）。
      */
     private String paramHint(AgentToolCatalog.AgentTool t) {
+        // read-skill 的参数不是「要处理的文字」，而是技能编码
+        if (AgentToolCatalog.TOOL_READ_SKILL.equals(t.getCode())) {
+            return "{\"skill\":\"技能编码\"}";
+        }
         boolean needsFile = t.needsFile();
         boolean process = t.getPipeline().contains(AgentToolCatalog.STEP_PROCESS);
         if (needsFile && process) {

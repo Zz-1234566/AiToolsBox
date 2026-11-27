@@ -158,7 +158,13 @@ public class SkillRegistry {
                     e.setDr(0);
                     skillMapper.insert(e);
                     inserted++;
-                } else if (!java.util.Objects.equals(exist.getBodyHash(), hash) && !isManaged(exist)) {
+                } else if (!isManaged(exist) && (
+                        !java.util.Objects.equals(exist.getBodyHash(), hash)
+                                || isPublishStale(exist, hash))) {
+                    // 线上正文（read-skill 实际读的那份）落后于文件时也要补上：
+                    // 只写 body 会出现「库里正文是新的、模型读到的是旧的」。
+                    boolean untouchedPublish = exist.getPublishedHash() == null
+                            || java.util.Objects.equals(exist.getPublishedHash(), exist.getBodyHash());
                     exist.setTitle(s.getTitle());
                     exist.setIcon(s.getIcon());
                     exist.setTriggerDesc(s.getWhen());
@@ -167,6 +173,14 @@ public class SkillRegistry {
                     exist.setVersion(s.getVersion());
                     exist.setBody(s.getBody());
                     exist.setBodyHash(hash);
+                    if (untouchedPublish) {
+                        exist.setDraftBody(s.getBody());
+                        exist.setDraftHash(hash);
+                        exist.setPublishedBody(s.getBody());
+                        exist.setPublishedHash(hash);
+                        exist.setPublishedAt(java.time.LocalDateTime.now());
+                        exist.setDraftUpdatedAt(java.time.LocalDateTime.now());
+                    }
                     skillMapper.updateById(exist);
                     updated++;
                 }
@@ -189,6 +203,15 @@ public class SkillRegistry {
         String draft = e.getDraftHash();
         String pub = e.getPublishedHash();
         return draft != null && !draft.equals(pub);
+    }
+
+    /** 线上正文为空或与文件正文不一致（运营单独发布过的不算，那条走 isManaged 之外的判断） */
+    private boolean isPublishStale(com.example.aitools.entity.Skill e, String fileHash) {
+        String pub = e.getPublishedBody();
+        if (pub == null || pub.isBlank()) {
+            return true;
+        }
+        return !md5(pub).equals(fileHash);
     }
 
     /** 记录一次技能被读取 */

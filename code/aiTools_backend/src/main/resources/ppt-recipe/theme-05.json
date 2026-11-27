@@ -1,0 +1,36 @@
+{
+ "id": "05",
+ "name": "靛蓝科技",
+ "colors": {
+  "bg": "#111A2E",
+  "ink": "#05080F",
+  "cream": "#E9EEF8",
+  "paper": "#F7F9FC",
+  "blue": "#22D3EE",
+  "yellow": "#F2B705",
+  "white": "#FFFFFF"
+ },
+ "fonts": {
+  "display": "Arial",
+  "body": "Microsoft YaHei",
+  "mono": "Consolas",
+  "display_cjk": "Microsoft YaHei"
+ },
+ "type": {
+  "h1": 54,
+  "h2": 33,
+  "h3": 22,
+  "body": 15,
+  "small": 14,
+  "label": 11
+ },
+ "layout": {
+  "margin_x": 88,
+  "margin_y": 56,
+  "footer_y": 690,
+  "gap": 22,
+  "grid_top": 220,
+  "grid_bottom": 650,
+  "cover_split": 880
+ }
+}

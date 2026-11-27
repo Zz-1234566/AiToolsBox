@@ -1,0 +1,36 @@
+{
+ "id": "07",
+ "name": "炭黑极简",
+ "colors": {
+  "bg": "#141414",
+  "ink": "#000000",
+  "cream": "#F2F2F0",
+  "paper": "#FFFFFF",
+  "blue": "#D8FF3E",
+  "yellow": "#D8FF3E",
+  "white": "#FFFFFF"
+ },
+ "fonts": {
+  "display": "Arial Black",
+  "body": "Microsoft YaHei",
+  "mono": "Consolas",
+  "display_cjk": "Microsoft YaHei"
+ },
+ "type": {
+  "h1": 62,
+  "h2": 34,
+  "h3": 22,
+  "body": 15,
+  "small": 14,
+  "label": 11
+ },
+ "layout": {
+  "margin_x": 80,
+  "margin_y": 54,
+  "footer_y": 692,
+  "gap": 28,
+  "grid_top": 222,
+  "grid_bottom": 654,
+  "cover_split": 820
+ }
+}

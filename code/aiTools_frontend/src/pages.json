@@ -253,6 +253,14 @@
       }
     },
     {
+      "path": "pages/ppt-templates",
+      "style": {
+        "navigationBarTitleText": "我的 PPT 模板",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
       "path": "pages/agent-history",
       "style": {
         "navigationBarTitleText": "智能体记录",
