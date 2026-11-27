@@ -130,6 +130,7 @@
 
 <script setup>
 import { themeStyle } from '@/utils/theme'
+import { showModal } from '@/utils/dialog'
 import { ref, reactive, computed, watch, onUnmounted } from 'vue'
 import { onLoad, onBackPress } from '@dcloudio/uni-app'
 import { realizedToolListApi, systemPromptListApi, promptListApi } from '@/api/prompt'
@@ -493,7 +494,7 @@ onBackPress(() => {
   if (!isDirty.value) {
     return false   // 没有改动 → 不拦
   }
-  uni.showModal({
+  showModal({
     title: '确认离开？',
     content: '有未保存的修改，离开后将会丢失',
     confirmText: '离开',

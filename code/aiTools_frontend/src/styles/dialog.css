@@ -1,0 +1,103 @@
+/**
+ * 统一弹窗样式（配合 utils/dialog.js）。
+ *
+ * 颜色全部取主题变量 —— 浅色/深色自动跟随；
+ * 黑白橙在主题样式表里另行覆盖（黑框直角 + 硬阴影）。
+ * 这里用 px：H5 固定尺寸控件，不随 rpx 缩放。
+ */
+.app-dialog-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  padding: 0 28px;
+  box-sizing: border-box;
+}
+.app-dialog {
+  width: 100%;
+  max-width: 320px;
+  background: var(--bg-card, #fff);
+  border-radius: 14px;
+  padding: 20px 18px 14px;
+  box-sizing: border-box;
+  color: var(--text-primary, #17171A);
+}
+.app-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.app-dialog__title {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.app-dialog__close {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text-tertiary, #86868F);
+  padding: 0 2px;
+}
+.app-dialog__body {
+  margin-top: 11px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-secondary, #5C5C66);
+  word-break: break-word;
+}
+.app-dialog__actions {
+  margin-top: 18px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.app-dialog__btn {
+  padding: 9px 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-dialog__btn--cancel {
+  background: var(--bg-gray, #F2F2F7);
+  color: var(--text-secondary, #5C5C66);
+}
+.app-dialog__btn--ok {
+  background: var(--brand-primary, #F5671D);
+  color: #FFFFFF;
+}
+
+/* 黑白橙：黑框直角 + 硬阴影，按钮方块 */
+[data-page-theme='brutal'] .app-dialog {
+  border: 2px solid #111111;
+  border-radius: 0;
+  box-shadow: 6px 6px 0 #111111;
+  background: #FFFFFF;
+}
+[data-page-theme='brutal'] .app-dialog__title {
+  font-weight: 800;
+  color: #111111;
+}
+[data-page-theme='brutal'] .app-dialog__body {
+  border-top: 2px solid #111111;
+  padding-top: 10px;
+  color: #3A3A3A;
+}
+[data-page-theme='brutal'] .app-dialog__close { color: #111; font-weight: 800; }
+[data-page-theme='brutal'] .app-dialog__btn {
+  border-radius: 0;
+  border: 2px solid #111111;
+  font-weight: 800;
+  box-shadow: 3px 3px 0 #111111;
+}
+[data-page-theme='brutal'] .app-dialog__btn--cancel { background: #FFFFFF; color: #111111; }
+[data-page-theme='brutal'] .app-dialog__btn--ok { background: #F5671D; color: #FFFFFF; }
+[data-page-theme='brutal'] .app-dialog__btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #111;
+}
+[data-page-theme='brutal'] .app-dialog-mask { background: rgba(17, 17, 17, .55); }

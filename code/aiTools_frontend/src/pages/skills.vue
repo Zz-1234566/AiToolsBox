@@ -66,6 +66,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import { showModal } from '@/utils/dialog'
 import { onLoad } from '@dcloudio/uni-app'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { listSkills, getSkill, saveSkillDraft, publishSkill, reimportSkill, discardSkill, trySkillDraft } from '@/api/skill'
@@ -109,7 +110,7 @@ const saveDraft = async () => {
 }
 
 const doPublish = () => {
-  uni.showModal({
+  showModal({
     title: '发布技能',
     content: '发布后智能体立即使用新内容，确定？',
     success: async (r) => {
@@ -133,7 +134,7 @@ const doTry = async () => {
   try {
     await saveSkillDraft(detail.value.code, draft.value)
   } catch (e) { /* 保存失败也允许用已存草稿继续 */ }
-  uni.showModal({
+  showModal({
     title: '试用草稿',
     editable: true,
     placeholderText: '输入一句任务，例如：写一份项目介绍书',
@@ -154,7 +155,7 @@ const doTry = async () => {
 }
 
 const doDiscard = () => {
-  uni.showModal({
+  showModal({
     title: '放弃修改',
     content: '草稿将回滚为线上版本，未发布的修改会丢失。',
     success: async (r) => {
@@ -172,7 +173,7 @@ const doDiscard = () => {
 }
 
 const doReimport = () => {
-  uni.showModal({
+  showModal({
     title: '从文件重新导入',
     content: '将用代码仓库里的 SKILL.md 覆盖当前草稿，确定？',
     success: async (r) => {

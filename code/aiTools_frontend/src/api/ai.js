@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from '@/utils/auth'
+import { showModal } from '@/utils/dialog'
 import { uploadFile, uploadWithFormData, request } from './request'
 import { BASE_URL } from '../config/env'
 
@@ -171,7 +172,7 @@ const batchCreate = (url, files, fields = {}) => {
     //   待小程序端真正启用时，按上述「分片追加」方案统一实现，
     //   App / H5 端不受影响（已用 files 数组 / FormData 一次传全）。
     // ─────────────────────────────────────────────────────────────
-    uni.showModal({
+    showModal({
       title: '小程序端暂未开通',
       content: '当前小程序端尚未开通文件上传能力，请使用 App 端或 H5 端。',
       showCancel: false,

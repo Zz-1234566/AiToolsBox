@@ -46,6 +46,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import { showModal } from '@/utils/dialog'
 import { onShow } from '@dcloudio/uni-app'
 import { listPptStyles, listMyPptTemplates, importPptTemplate, deletePptTemplate, templateCoverUrl } from '@/api/pptTemplate'
 import { pickFiles } from '@/utils/filePicker'
@@ -87,7 +88,7 @@ const onImport = async () => {
 }
 
 const onDelete = (t) => {
-  uni.showModal({
+  showModal({
     title: '删除模板',
     content: `删除「${t.name}」？已用它生成的稿子不受影响。`,
     success: async (r) => {

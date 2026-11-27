@@ -77,6 +77,7 @@
 
 <script setup>
 import { refreshTabBarStyle } from '@/utils/theme'
+import { showModal } from '@/utils/dialog'
 import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { favoriteListApi, favoriteRemoveApi } from '@/api/favorite'
@@ -146,7 +147,7 @@ const openTool = (item) => {
 
 /** 取消收藏工具 */
 const onCancelTool = (item) => {
-  uni.showModal({
+  showModal({
     title: '取消收藏',
     content: `确定取消收藏「${item.toolName || '该工具'}」吗？`,
     success: async (res) => {
@@ -162,7 +163,7 @@ const onCancelTool = (item) => {
 
 /** 取消收藏提示词 */
 const onCancel = (item) => {
-  uni.showModal({
+  showModal({
     title: '取消收藏',
     content: `确定取消收藏「${item.promptName || '该提示词'}」吗？`,
     success: async (res) => {

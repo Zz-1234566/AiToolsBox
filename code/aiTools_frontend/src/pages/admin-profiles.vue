@@ -67,6 +67,7 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
+import { showModal } from '@/utils/dialog'
 import { onLoad } from '@dcloudio/uni-app'
 import { listAdminProfiles, updateAdminProfile } from '@/api/admin'
 import { isAdmin } from '@/utils/auth'
@@ -132,7 +133,7 @@ const addChip = (u) => {
 
 const preview = (u) => {
   const prefs = (edit[u.userId] ? edit[u.userId].list : []).filter((c) => c.v).map((c) => labelOf(c.k) + '：' + c.v).join('；')
-  uni.showModal({ title: '画像预览', content: prefs || '暂无属性', showCancel: false })
+  showModal({ title: '画像预览', content: prefs || '暂无属性', showCancel: false })
 }
 
 const save = async (u) => {

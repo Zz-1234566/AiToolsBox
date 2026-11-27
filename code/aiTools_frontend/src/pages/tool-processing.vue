@@ -78,6 +78,7 @@
 
 <script setup>
 import { themeStyle } from '@/utils/theme'
+import { showModal } from '@/utils/dialog'
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { safeBack } from '@/utils/pageTransition'
@@ -111,7 +112,7 @@ const toggleFav = () => {
 const goBack = () => safeBack('/pages/index')
 
 const cancelProcess = () => {
-  uni.showModal({
+  showModal({
     title: '取消处理',
     content: '确定要取消当前任务吗？已处理的进度将不会保留。',
     success: (res) => {

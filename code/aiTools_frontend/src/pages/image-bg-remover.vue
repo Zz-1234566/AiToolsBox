@@ -282,6 +282,7 @@
 
 <script>
 import { imageBgRemover, pollBatchCompleted } from '@/api/image-bg-remover'
+import { showModal } from '@/utils/dialog'
 import { pickFiles } from '@/utils/filePicker'
 import { safeBack } from '@/utils/pageTransition'
 import { downloadOutput, saveLocalImageToAlbum, downloadToLocalPath } from '@/utils/fileAction'
@@ -537,7 +538,7 @@ export default {
     if (this.state !== 'B') {
       return false   // 不拦截，走默认返回
     }
-    uni.showModal({
+    showModal({
       title: '确认离开？',
       content: '正在去背景，离开后本次处理会中断',
       confirmText: '离开',
@@ -784,7 +785,7 @@ export default {
       const msg = (err && err.message) || ''
 
       if (code === 90001) {
-        uni.showModal({ title: '未登录', content: '请重新登录后再试', showCancel: false })
+        showModal({ title: '未登录', content: '请重新登录后再试', showCancel: false })
         return
       }
       if (code === 90004) {
@@ -1304,7 +1305,7 @@ export default {
           // 关键：catch 不能静默调用 _fallbackDownload 下载 transparentPng，
           // 否则用户拿到的是「去背景后的透明 PNG」而非「合成后的工作图」，
           // 与本次需求直接冲突。改为提示后由用户决定是否保存原图。
-          uni.showModal({
+          showModal({
             title: '合成失败',
             content: '图片合成失败：' + ((err && err.message) || '未知错误') + '。是否仍下载原透明 PNG？',
             confirmText: '下载原图',

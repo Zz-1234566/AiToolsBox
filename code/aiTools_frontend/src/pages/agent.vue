@@ -481,6 +481,7 @@
 
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
+import { showModal } from '@/utils/dialog'
 import { onShow } from '@dcloudio/uni-app'
 import { refreshTabBarStyle, isDarkMode } from '@/utils/theme'
 import MarkdownView from '@/components/MarkdownView.vue'
@@ -1002,7 +1003,7 @@ const loadSessions = async () => {
 
 const confirmDelSession = (s) => {
   if (!s || !s.sessionId) return
-  uni.showModal({
+  showModal({
     title: '删除对话',
     content: '删除后无法恢复，确定删除「' + (s.title || '这条对话') + '」吗？',
     confirmText: '删除',

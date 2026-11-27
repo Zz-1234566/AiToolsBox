@@ -86,6 +86,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { showModal } from '@/utils/dialog'
 import { onShow, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
 import { historyListApi, historyDeleteApi, historyClearAllApi } from '@/api/history'
 import { requireLogin } from '@/utils/auth'
@@ -265,7 +266,7 @@ const onItemClick = (item) => {
 const goBack = () => safeBack('/pages/my')
 
 const onDelete = (item) => {
-  uni.showModal({
+  showModal({
     title: '删除记录',
     content: '确定要删除这条历史记录吗？',
     confirmColor: 'var(--text-primary)',
@@ -283,7 +284,7 @@ const onDelete = (item) => {
 }
 
 const onClearAll = () => {
-  uni.showModal({
+  showModal({
     title: '清空历史记录',
     content: '确定要清空全部历史记录吗？清空后不可恢复。',
     confirmText: '清空',

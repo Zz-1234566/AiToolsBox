@@ -45,6 +45,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { showModal } from '@/utils/dialog'
 import PageHeader from '@/components/PageHeader.vue'
 import { getAgentProfile, saveAgentProfile } from '@/api/agent'
 
@@ -88,7 +89,7 @@ const addChip = () => {
 }
 
 const editChip = (k) => {
-  uni.showModal({
+  showModal({
     title: labelOf(k),
     editable: true,
     placeholderText: '输入新的内容',

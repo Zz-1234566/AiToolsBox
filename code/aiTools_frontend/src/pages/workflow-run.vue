@@ -289,6 +289,7 @@
 
 <script setup>
 import { themeStyle } from '@/utils/theme'
+import { showModal } from '@/utils/dialog'
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import MarkdownView from '@/components/MarkdownView.vue'
@@ -401,7 +402,7 @@ const onResumeNode = (n) => {
     uni.showToast({ title: '还没有可重跑的运行记录，请先运行一次', icon: 'none' })
     return
   }
-  uni.showModal({
+  showModal({
     title: '重跑该节点？',
     content: `将沿用上一轮「${n.name || n.nodeId}」之前节点的产物，重新执行本节点及其下游`,
     confirmText: '重跑',

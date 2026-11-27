@@ -6,6 +6,8 @@
       <view class="wf-help" @click="showHelp"><text>?</text></view>
     </view>
 
+
+
     <!-- 主操作：设计稿是整行大按钮，不再挤在标题栏里 -->
     <view class="wf-cta" @click="goCreate">
       <text>＋ 创建工作流</text>
@@ -224,6 +226,7 @@
 
 <script setup>
 import { themeStyle, refreshTabBarStyle } from '@/utils/theme'
+import { showModal } from '@/utils/dialog'
 import { pickFiles } from '@/utils/filePicker'
 import { ref, reactive, computed, nextTick } from 'vue'
 import { onShow, onHide, onUnload, onPageScroll } from '@dcloudio/uni-app'
@@ -293,13 +296,12 @@ const chainOf = (wf) => (wf.nodes || [])
   .filter(Boolean)
   .slice(0, 4)
 
-const showHelp = () => uni.showModal({
+const showHelp = () => showModal({
   title: '工作流',
   content: '把多个工具串成一条流水线：上游节点的输出会成为下游节点的输入，一次运行跑完整条链。',
   showCancel: false,
   confirmText: '知道了'
 })
-
 const firstNode = (wf) => (wf.nodes && wf.nodes[0]) || null
 const iconTypeOf = (code) => {
   const c = code || ''
@@ -431,7 +433,7 @@ const goEdit = (wf) => {
 }
 
 const remove = (wf) => {
-  uni.showModal({
+  showModal({
     title: '删除工作流',
     content: `确定删除「${wf.name}」？`,
     success: async (r) => {
