@@ -219,8 +219,17 @@ public class NodeExecutor {
             case "audio":
                 return transcribeService.transcribe(toMultipartFile(input, "audio.mp3")).getText();
             case "document":
-            case "file":
+            case "file": {
+                // 上游节点产物是正文（不是路径/URL）时，不能再当文件解析：
+                //   1) 当路径判断会报「文件不存在」；2) 写成临时 .txt 再 parse 只是把原文回吐，工具根本没跑。
+                // 这类节点（重点提取/周报生成等）本质是「吃文本的加工工具」，直接走 AI 文本加工。
+                boolean isFileInput = input.startsWith("data:") || input.startsWith("http://")
+                        || input.startsWith("https://") || new java.io.File(input).isFile();
+                if (!isFileInput) {
+                    return aiText(toolCode, input, params);
+                }
                 return documentParser.parse(toMultipartFile(input, fileNameOf(input)));
+            }
             case "image":
                 return ocrService.recognizeText(toMultipartFile(input, fileNameOf(input)));
             case "text":
@@ -394,6 +403,7 @@ public class NodeExecutor {
     }
 
     /** 复用 BatchFilePayload 已有的内存版 MultipartFile 适配（避免重复实现） */
+
     private org.springframework.web.multipart.MultipartFile payloadToMultipart(BatchFilePayload payload) {
         return payload.toMultipartFile();
     }
