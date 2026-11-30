@@ -74,6 +74,36 @@ class ZipArchiveServiceTest {
         assertTrue(text.contains("未读"), "读完要提示还有多少没读");
     }
 
+    /** zip 里的 xlsx 也要能读：走 DocumentParser 的 xlsx 分支 */
+    @Test
+    void readsXlsxInsideZip() throws Exception {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        try (ZipOutputStream zos = new ZipOutputStream(bos)) {
+            zos.putNextEntry(new ZipEntry("data/季度统计.xlsx"));
+            zos.write(buildXlsx());
+            zos.closeEntry();
+        }
+        var archive = zipArchiveService.open(new ZipArchiveService.ByteMultipartFile("a.zip", bos.toByteArray()));
+        zipArchiveService.fillSummaries(archive, documentParser);
+        String manifest = zipArchiveService.manifest(archive, "a.zip");
+        assertTrue(manifest.contains("季度统计.xlsx"));
+        String text = zipArchiveService.readEntries(archive, List.of("1"), documentParser);
+        assertTrue(text.contains("季度"), "xlsx 单元格内容应被读出：" + text);
+        assertTrue(text.contains("1200"), "数值单元格应被读出：" + text);
+    }
+
+    private byte[] buildXlsx() throws Exception {
+        try (org.apache.poi.xssf.usermodel.XSSFWorkbook wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook()) {
+            var sheet = wb.createSheet("汇总");
+            var row = sheet.createRow(0);
+            row.createCell(0).setCellValue("季度");
+            row.createCell(1).setCellValue("1200");
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            wb.write(out);
+            return out.toByteArray();
+        }
+    }
+
     @Test
     void rejectsTooManyEntriesInOneRead() throws Exception {
         var file = new ZipArchiveService.ByteMultipartFile("a.zip", sampleZip());

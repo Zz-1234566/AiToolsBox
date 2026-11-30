@@ -317,8 +317,8 @@ public class Constants {
     // ==================== 智能体（Agent） ====================
     // 为什么要有上限：智能体是「LLM 自己决定下一步」的循环，
     // 没有硬上限就可能无限调工具（烧 token + 占线程）。
-    /** 单次运行最大步数（工具调用次数） */
-    public static final int AGENT_MAX_STEPS = 8;
+    /** 单次运行最大步数（工具调用次数）。压缩包场景要多次 zip-read，调到 20 */
+    public static final int AGENT_MAX_STEPS = 20;
     /** 模型输出无法解析时的重试次数（把错误回灌给模型让它自己纠正） */
     public static final int AGENT_PARSE_RETRY = 1;
     /** 连续工具失败多少次后终止本轮 */

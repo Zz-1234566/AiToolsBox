@@ -60,7 +60,8 @@ public class ZipArchiveService {
 
     /** 需要走文本解析的扩展名（其余标记为「跳过」） */
     private static final Set<String> PARSEABLE = Set.of(
-            "txt", "md", "markdown", "csv", "json", "log", "xml", "html", "htm", "docx", "pdf");
+            "txt", "md", "markdown", "csv", "json", "log", "xml", "html", "htm",
+            "docx", "pdf", "xlsx", "xls", "pptx");
 
     /** 纯文本类扩展名（直接按编码读，不走 POI/PDFBox） */
     private static final Set<String> PLAIN_TEXT = Set.of(
@@ -143,6 +144,8 @@ public class ZipArchiveService {
             throw new BusinessException(ResultCode.DOC_PARSE_FAILED.getCode(), "压缩包解压失败");
         }
         Archive archive = new Archive(entries, bytes.length);
+        // 必须记住解压目录：zip-read 直接跟在新解压之后时要靠它定位条目文件
+        archive.dir = dir;
         writeManifest(metaFile, archive);
         return archive;
     }

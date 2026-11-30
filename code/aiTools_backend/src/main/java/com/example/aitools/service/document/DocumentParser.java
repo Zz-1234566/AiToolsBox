@@ -7,6 +7,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.xslf.usermodel.XMLSlideShow;
+import org.apache.poi.xslf.usermodel.XSLFShape;
+import org.apache.poi.xslf.usermodel.XSLFSlide;
+import org.apache.poi.xslf.usermodel.XSLFTextShape;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.apache.poi.xwpf.usermodel.XWPFTableCell;
@@ -51,6 +60,12 @@ public class DocumentParser {
                     break;
                 case "docx":
                     text = parseDocx(file);
+                    break;
+                case "xlsx":
+                    text = parseXlsx(file);
+                    break;
+                case "pptx":
+                    text = parsePptx(file);
                     break;
                 case "zip":
                     // 压缩包不解成正文，先给清单（路径/类型/体量/摘要），由模型决定读哪几个条目
@@ -126,6 +141,70 @@ public class DocumentParser {
                         if (t != null && !t.isBlank()) sb.append(t).append("\t");
                     }
                     sb.append("\n");
+                }
+            }
+            return sb.toString();
+        }
+    }
+
+    /** Excel：逐 sheet 逐行拼「单元格 \t」，空行跳过；只取前 200 行/表，防止超长 */
+    private String parseXlsx(MultipartFile file) throws IOException {
+        try (Workbook wb = new XSSFWorkbook(file.getInputStream())) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < wb.getNumberOfSheets(); i++) {
+                Sheet sheet = wb.getSheetAt(i);
+                sb.append("## ").append(sheet.getSheetName()).append('\n');
+                int rows = 0;
+                for (Row row : sheet) {
+                    if (++rows > 200) {
+                        sb.append("…（工作表过长，仅取前 200 行）\n");
+                        break;
+                    }
+                    StringBuilder line = new StringBuilder();
+                    for (Cell cell : row) {
+                        line.append(cellText(cell)).append('\t');
+                    }
+                    if (!line.toString().isBlank()) {
+                        sb.append(line.toString().trim()).append('\n');
+                    }
+                }
+            }
+            return sb.toString();
+        }
+    }
+
+    private String cellText(Cell cell) {
+        switch (cell.getCellType()) {
+            case STRING: return cell.getStringCellValue();
+            case NUMERIC:
+                if (org.apache.poi.ss.usermodel.DateUtil.isCellDateFormatted(cell)) {
+                    return String.valueOf(cell.getLocalDateTimeCellValue());
+                }
+                return String.valueOf(cell.getNumericCellValue()).replaceAll("\\.0$", "");
+            case BOOLEAN: return String.valueOf(cell.getBooleanCellValue());
+            case FORMULA: return cell.getCellFormula();
+            default: return "";
+        }
+    }
+
+    /** PPT：逐页取文本框内容，页间加分隔；只取前 100 页 */
+    private String parsePptx(MultipartFile file) throws IOException {
+        try (XMLSlideShow ppt = new XMLSlideShow(file.getInputStream())) {
+            StringBuilder sb = new StringBuilder();
+            int pages = 0;
+            for (XSLFSlide slide : ppt.getSlides()) {
+                if (++pages > 100) {
+                    sb.append("…（页数过多，仅取前 100 页）\n");
+                    break;
+                }
+                sb.append("## 第 ").append(pages).append(" 页\n");
+                for (XSLFShape shape : slide.getShapes()) {
+                    if (shape instanceof XSLFTextShape ts) {
+                        String t = ts.getText();
+                        if (t != null && !t.isBlank()) {
+                            sb.append(t.trim()).append('\n');
+                        }
+                    }
                 }
             }
             return sb.toString();
