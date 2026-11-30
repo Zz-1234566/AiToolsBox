@@ -151,3 +151,9 @@ html[data-page-theme='brutal'] .uni-page-head .uni-page-head__title {
     min-height: 100vh !important;
   }
 }
+
+/* 附件条与输入框共用外层留白：composer 的 margin 已被清零，附件条不能再自带 24rpx */
+html[data-page-theme='brutal'] .attach-bar {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}

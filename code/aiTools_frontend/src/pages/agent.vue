@@ -197,20 +197,20 @@
               </svg>
               <text class="tl__empty-t">正在思考…</text>
             </view>
-            <view v-show="!planCollapsed" v-for="(st,i) in steps" :key="i" class="tl" :class="{ 'tl--run': isRunningStep(i), 'tl--wait': !isRunningStep(i) && !isDoneStep(i) }">
+            <view v-for="row in renderedSteps" :key="row.i" class="tl" :class="{ 'tl--run': isRunningStep(row.i), 'tl--wait': !isRunningStep(row.i) && !isDoneStep(row.i) }">
               <view class="tl__dot">
-                <svg v-if="isDoneStep(i)" class="tl__ico" viewBox="0 0 24 24">
+                <svg v-if="isDoneStep(row.i)" class="tl__ico" viewBox="0 0 24 24">
                   <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3"
                         stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <svg v-else-if="isRunningStep(i)" class="tl__ring" viewBox="0 0 24 24">
+                <svg v-else-if="isRunningStep(row.i)" class="tl__ring" viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="9" fill="none" stroke="#F5671D" stroke-width="3"
                           stroke-linecap="round" stroke-dasharray="42 15"/>
                 </svg>
               </view>
               <view class="tl__body">
-                <text class="tl__t" :class="{ 'tl__t--live': isRunningStep(i) }">{{ st.title || st.text || '处理中' }}</text>
-                <text class="tl__s">{{ stepStatusText(st) }}</text>
+                <text class="tl__t" :class="{ 'tl__t--live': isRunningStep(row.i) }">{{ row.st.title || row.st.text || '处理中' }}</text>
+                <text class="tl__s">{{ stepStatusText(row.st) }}</text>
               </view>
             </view>
           </view>
@@ -945,7 +945,19 @@ const onModelChange = (e) => {
 let chunkTarget = 'answer'
 
 /** 任务规划是否折叠：运行中展开，完成后自动收起，避免长思考链把答案顶到很下面 */
-const planCollapsed = ref(false)
+const planCollapsed = ref(true)
+/*
+ * 步骤展示：默认折叠。展开=全部；折叠=只给「正在跑的那一轮」，
+ * 避免一次跑 8 步时把整屏刷满（用户看的是进展，不是流水账）。
+ */
+const renderedSteps = computed(() => {
+  const all = steps.value.map((st, i) => ({ st, i }))
+  if (!planCollapsed.value) return all
+  if (!running.value) return []
+  const live = all.filter((x) => isRunningStep(x.i))
+  return live.length ? [live[live.length - 1]] : all.slice(-1)
+})
+
 
 /** 实时计时用的心跳（只有运行中才走，避免无谓渲染） */
 const nowTick = ref(Date.now())
@@ -1444,7 +1456,8 @@ $ref-sub: var(--text-secondary);
   display: flex;
   flex-wrap: wrap;
   gap: 12rpx;
-  padding: 0 32rpx 14rpx;
+  /* 与输入框外框同一条左边线（composer 的 margin 是 24rpx），否则附件会缩进一截 */
+  padding: 0 24rpx 14rpx;
   flex-shrink: 0;
 }
 .attach-chip {
