@@ -75,7 +75,7 @@ public class PptxRecipeService {
     }
 
     /** 渲染结果：文件字节 + 实际页数（分页/续页后可能与 deck 页数不同，交付文案要用这个） */
-    public record RenderResult(byte[] bytes, int pages) {}
+    public record RenderResult(byte[] bytes, int pages, java.util.List<String> fixes) {}
 
     public RenderResult renderWithMeta(String deckJson, String fileName, int slideLimit, String themeOverride) {
         ObjectNode deck;
@@ -160,10 +160,14 @@ public class PptxRecipeService {
             if (pm.find()) {
                 pages = Integer.parseInt(pm.group(1));
             }
+            java.util.List<String> fixes = parseFixes(output);
+            if (!fixes.isEmpty()) {
+                log.info("[ppt] 渲染前自动修正 {} 处：{}", fixes.size(), fixes);
+            }
             log.info("[ppt] 渲染完成 {} 页, {} 字节", pages, Files.size(out));
             // 成稿质检：不合格直接打回，不交付半成品
             assertQuality(work, out);
-            return new RenderResult(Files.readAllBytes(out), pages);
+            return new RenderResult(Files.readAllBytes(out), pages, fixes);
         } catch (IOException e) {
             throw new IllegalStateException("渲染失败：" + e.getMessage(), e);
         } catch (InterruptedException e) {
@@ -274,6 +278,34 @@ public class PptxRecipeService {
             }
         }
         return tail(output);
+    }
+
+    /** 解析 render.py 打印的 FIXES=[...]（渲染前自动修正的项），用于回灌给模型 */
+    private java.util.List<String> parseFixes(String output) {
+        java.util.List<String> fixes = new java.util.ArrayList<>();
+        if (output == null) {
+            return fixes;
+        }
+        for (String line : output.split("\\R")) {
+            String l = line.trim();
+            if (!l.startsWith("FIXES=")) {
+                continue;
+            }
+            try {
+                JsonNode arr = mapper.readTree(l.substring(6));
+                if (arr.isArray()) {
+                    for (JsonNode n : arr) {
+                        String v = n.asText("");
+                        if (!v.isBlank()) {
+                            fixes.add(v);
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("[ppt] FIXES 解析失败：{}", l);
+            }
+        }
+        return fixes;
     }
 
     private static String tail(String s) {

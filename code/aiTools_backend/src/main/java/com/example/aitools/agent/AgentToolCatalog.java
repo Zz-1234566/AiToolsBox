@@ -533,8 +533,17 @@ public class AgentToolCatalog {
         String fileName = title + (title.endsWith(".pptx") ? "" : ".pptx");
         com.example.aitools.dto.FileUploadResponse up = fileStorageService.store(pptx, fileName, null, "file");
         // 把真实页数带回给模型：回答里写「共 N 页」就不会和文件对不上
-        return ToolResult.files("演示文稿已生成：" + fileName + "（共 " + rendered.pages() + " 页，"
-                        + pptx.length + " 字节）；回答里写页数时必须用这个数。可直接下载：" + up.getFileUrl(),
+        StringBuilder msg = new StringBuilder("演示文稿已生成：" + fileName + "（共 " + rendered.pages() + " 页，"
+                + pptx.length + " 字节）；回答里写页数时必须用这个数。可直接下载：" + up.getFileUrl());
+        // 渲染前自动修过字段的，回灌给模型：下一轮就知道该按什么写，不用再猜
+        List<String> fixes = rendered.fixes();
+        if (fixes != null && !fixes.isEmpty()) {
+            msg.append("\n[已自动修正 ").append(fixes.size()).append(" 处，下次请直接按规范写]：");
+            for (String f : fixes) {
+                msg.append("\n- ").append(f);
+            }
+        }
+        return ToolResult.files(msg.toString(),
                 List.of(new ToolResult.FileArtifact(up.getFileUrl(), fileName, pptx.length)));
     }
 
