@@ -8,6 +8,7 @@ import com.example.aitools.service.AiPromptTemplateService;
 import com.example.aitools.service.OcrService;
 import com.example.aitools.service.TranscribeService;
 import com.example.aitools.service.document.DocumentParser;
+import com.example.aitools.service.document.ZipArchiveService;
 import com.example.aitools.workflow.engine.NodeExecutor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -68,6 +69,10 @@ public class AgentToolCatalog {
     public static final String TOOL_FILE_CONVERT = "file-convert";
     /** 内置工具：读取技能完整流程 */
     public static final String TOOL_READ_SKILL = "read-skill";
+    /** 内置工具：查看压缩包清单（不解正文） */
+    public static final String TOOL_ZIP_LIST = "zip-list";
+    /** 内置工具：读取压缩包内指定条目正文 */
+    public static final String TOOL_ZIP_READ = "zip-read";
     /** 内置工具：Markdown 渲染成 docx */
     public static final String TOOL_DOC_RENDER = "doc-render";
     /** 内置工具：受控 JSON 渲染成原生 pptx（版式配方渲染器） */
@@ -77,6 +82,7 @@ public class AgentToolCatalog {
     private final AiPromptTemplateService promptTemplateService;
     private final NodeExecutor nodeExecutor;
     private final DocumentParser documentParser;
+    private final ZipArchiveService zipArchiveService;
     private final TranscribeService transcribeService;
     private final OcrService ocrService;
     private final com.example.aitools.service.HistoryService historyService;
@@ -175,6 +181,8 @@ public class AgentToolCatalog {
         tools.add(builtinBgRemoverTool());
         tools.add(builtinFileConvertTool());
         tools.add(builtinReadSkillTool());
+        tools.add(builtinZipListTool());
+        tools.add(builtinZipReadTool());
         tools.add(builtinDocRenderTool());
         tools.add(builtinPptxBuildTool());
         log.info("[agent] 可用工具 {} 个：{}", tools.size(),
@@ -200,6 +208,12 @@ public class AgentToolCatalog {
         }
         if (TOOL_READ_SKILL.equals(code.trim())) {
             return builtinReadSkillTool();
+        }
+        if (TOOL_ZIP_LIST.equals(code.trim())) {
+            return builtinZipListTool();
+        }
+        if (TOOL_ZIP_READ.equals(code.trim())) {
+            return builtinZipReadTool();
         }
         if (TOOL_DOC_RENDER.equals(code.trim())) {
             return builtinDocRenderTool();
@@ -310,6 +324,14 @@ public class AgentToolCatalog {
                 }
                 return ToolResult.text(text);
             }
+            // 压缩包：先清单，再按需读条目（不解成正文，避免整包塞进上下文）
+            if (TOOL_ZIP_LIST.equals(tool.getCode()) || TOOL_ZIP_READ.equals(tool.getCode())) {
+                String out = runZipTool(tool, input, params);
+                if (historyId != null) {
+                    historyService.completeHistory(historyId, brief(out), (int) (System.currentTimeMillis() - start));
+                }
+                return ToolResult.text(out);
+            }
             // 渲染 PPT：受控 JSON → 原生 pptx → COS
             if (TOOL_PPTX_BUILD.equals(tool.getCode())) {
                 ToolResult r = runPptxBuild(input, params);
@@ -415,6 +437,43 @@ public class AgentToolCatalog {
                 "按名称读取某个技能的完整流程与规范。写整份文档前必须先读对应技能。"
                         + "args: {\"skill\":\"doc-generate\"}",
                 "text", "text", List.of());
+    }
+
+    /** 内置：查看压缩包清单（只给目录，不给正文） */
+    private AgentTool builtinZipListTool() {
+        return new AgentTool(null, TOOL_ZIP_LIST, "查看压缩包清单",
+                "列出 ZIP 压缩包里的条目（序号 / 路径 / 类型 / 体量 / 首段摘要），不含正文。"
+                        + "附件是 .zip 时先用它看结构，再决定读哪几个条目。args: {\"file\":\"file_1\"}",
+                "file", "text", List.of());
+    }
+
+    /** 内置：读取压缩包内指定条目正文 */
+    private AgentTool builtinZipReadTool() {
+        return new AgentTool(null, TOOL_ZIP_READ, "读取压缩包内文件",
+                "读取 ZIP 里指定条目的正文。args: {\"file\":\"file_1\",\"entries\":[\"1\",\"3\"]}，"
+                        + "条目用清单里的序号或路径，一次最多 5 个；会回报还有多少条目没读。",
+                "file", "text", List.of());
+    }
+
+    /** 压缩包工具执行：zip-list 给清单，zip-read 给指定条目正文 */
+    private String runZipTool(AgentTool tool, String input, Map<String, String> params) {
+        ZipArchiveService.Archive archive = zipArchiveService.open(nodeExecutor.toMultipartFile(input, "input.zip"));
+        if (TOOL_ZIP_LIST.equals(tool.getCode())) {
+            zipArchiveService.fillSummaries(archive, documentParser);
+            return zipArchiveService.manifest(archive, params == null ? null : params.get("fileName"));
+        }
+        List<String> refs = new ArrayList<>();
+        String raw = params == null ? null : params.get("entries");
+        if (raw != null && !raw.isBlank()) {
+            // 模型可能给 1 / "1" / ["1","2"] / 1,2 —— 统一洗成纯序号或路径
+            String cleaned = raw.replaceAll("[\\[\\]\"']", "");
+            for (String part : cleaned.split("[,，\\s]+")) {
+                if (!part.isBlank()) {
+                    refs.add(part.trim());
+                }
+            }
+        }
+        return zipArchiveService.readEntries(archive, refs, documentParser);
     }
 
     /** 内置：Markdown 渲染成 docx 并落 COS，返回可下载文件 */

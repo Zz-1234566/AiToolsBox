@@ -101,7 +101,7 @@ public class Constants {
     /** 支持的文件扩展名（图片 + 文档 + 音频） */
     public static final java.util.Set<String> ALLOWED_FILE_EXTENSIONS =
             java.util.Set.of("jpg", "jpeg", "png", "gif", "webp", "pdf", "doc", "docx", "txt",
-                    "mp3", "wav", "m4a", "aac", "flac", "ogg", "amr");
+                    "zip", "mp3", "wav", "m4a", "aac", "flac", "ogg", "amr");
 
     // ==================== 图片扩展名（各工具支持范围不同，勿随意合并） ====================
 
@@ -143,7 +143,7 @@ public class Constants {
      */
     public static final java.util.Set<String> ALLOWED_DOC_EXTENSIONS =
             java.util.stream.Stream.concat(
-                            java.util.stream.Stream.of("pdf", "docx", "txt"),
+                            java.util.stream.Stream.of("pdf", "docx", "txt", "zip"),
                             IMAGE_EXTS.stream())
                     .collect(java.util.stream.Collectors.toUnmodifiableSet());
 

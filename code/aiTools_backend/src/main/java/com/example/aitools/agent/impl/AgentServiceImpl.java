@@ -366,6 +366,16 @@ public class AgentServiceImpl implements AgentService {
                 if (q != null && !String.valueOf(q).isBlank()) {
                     toolParams.put("question", String.valueOf(q));
                 }
+                // zip-read 需要条目列表（模型可能给数组，也可能给逗号串）
+                Object entriesArg = action.getArgs() == null ? null : action.getArgs().get("entries");
+                if (entriesArg != null) {
+                    if (entriesArg instanceof java.util.Collection<?> col) {
+                        toolParams.put("entries", col.stream().map(String::valueOf)
+                                .collect(java.util.stream.Collectors.joining(",")));
+                    } else {
+                        toolParams.put("entries", String.valueOf(entriesArg));
+                    }
+                }
                 // 文件格式转换需要目标格式
                 Object tf = action.getArgs() == null ? null : action.getArgs().get("targetFormat");
                 if (tf != null && !String.valueOf(tf).isBlank()) {

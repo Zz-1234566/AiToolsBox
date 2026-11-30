@@ -2,6 +2,7 @@ package com.example.aitools.service.document;
 
 import com.example.aitools.common.ResultCode;
 import com.example.aitools.exception.BusinessException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -21,7 +22,11 @@ import java.util.Locale;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class DocumentParser {
+
+    /** ZIP 压缩包：解压 + 清单，正文按需读（避免整包塞进上下文） */
+    private final ZipArchiveService zipArchiveService;
 
     /** 提取文本上限（字符数），防止超长文档撑爆 prompt。取值统一由 Constants.AI_INPUT_MAX_LENGTH 管理 */
     private static final int MAX_TEXT_LENGTH = com.example.aitools.common.Constants.AI_INPUT_MAX_LENGTH;
@@ -46,6 +51,12 @@ public class DocumentParser {
                     break;
                 case "docx":
                     text = parseDocx(file);
+                    break;
+                case "zip":
+                    // 压缩包不解成正文，先给清单（路径/类型/体量/摘要），由模型决定读哪几个条目
+                    ZipArchiveService.Archive archive = zipArchiveService.open(file);
+                    zipArchiveService.fillSummaries(archive, this);
+                    text = zipArchiveService.manifest(archive, originalFilename);
                     break;
                 default:
                     throw new BusinessException(ResultCode.DOC_UNSUPPORTED.getCode(), "暂不支持该文件类型，仅支持 txt/pdf/docx");
