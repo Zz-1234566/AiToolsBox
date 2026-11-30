@@ -298,7 +298,7 @@
     </view>
 
     <view v-if="showTemplateMenu" class="model-mask" @click="showTemplateMenu = false"></view>
-    <view v-if="showTemplateMenu" class="skill-menu skill-menu--tpl">
+    <view v-if="showTemplateMenu" class="skill-menu skill-menu--tpl" :style="{ bottom: sheetBottom }">
       <view class="skill-menu__head">
         <text class="skill-menu__title">模板库</text>
         <text class="skill-menu__hint">共 {{ templates.length }} 套 · 不选则自动排版</text>
@@ -341,7 +341,7 @@
     />
 
     <view v-if="showSkillMenu" class="model-mask" @click="showSkillMenu = false"></view>
-    <view v-if="showSkillMenu" class="skill-menu">
+    <view v-if="showSkillMenu" class="skill-menu" :style="{ bottom: sheetBottom }">
       <view class="skill-menu__head">
         <text class="skill-menu__title">选择技能</text>
         <text class="skill-menu__hint">不选则由智能体自行判断</text>
@@ -680,6 +680,30 @@ const ROBOT_HEAD = '/static/ref/robot-head.png'
 const STATE_CLASSES = ['is-thinking', 'is-idea']
 const stateIdx = ref(0)
 let stateTimer = null
+/*
+ * 浮层的底部偏移跟着输入条走：输入条高度会随附件/技能 chip 变化，
+ * 写死 200rpx 时模板浮层会被输入条压住（最后一行看不见）。
+ */
+const sheetBottom = ref('200rpx')
+const syncSheetBottom = () => {
+  // 底部这块不止 .composer：上面还可能有已选技能条（.skill-bar），
+  // 取两者里最靠上的那条边，浮层才会真的停在它们上方。
+  uni.createSelectorQuery()
+    .select('.composer')
+    .boundingClientRect()
+    .select('.skill-bar')
+    .boundingClientRect()
+    .exec((res) => {
+      const tops = (res || []).filter(Boolean).map((r) => r.top)
+      if (!tops.length) return
+      const topMost = Math.min(...tops)
+      const vh = (typeof window !== 'undefined' && window.innerHeight)
+        ? window.innerHeight
+        : uni.getSystemInfoSync().windowHeight
+      sheetBottom.value = Math.max(12, Math.round(vh - topMost + 12)) + 'px'
+    })
+}
+
 const robotStateClass = computed(() => (running.value ? STATE_CLASSES[stateIdx.value] : ''))
 const STATE_BADGES = ['question', 'bulb']
 const stateBadge = computed(() => (running.value ? STATE_BADGES[stateIdx.value] : ''))
@@ -755,8 +779,13 @@ const onToggleSkillMenu = () => {
 /* ---------- 模板库：用户选定后整份 deck 用该模板 ---------- */
 const templates = ref([])
 const showTemplateMenu = ref(false)
+
+watch([showSkillMenu, showTemplateMenu], ([a, b]) => { if (a || b) nextTick(syncSheetBottom) })
 const templateQuery = ref('')
 const pickedTemplate = ref(null)
+
+// 输入条会随已选技能/模板/附件变高，浮层底部要跟着重算，否则会被压住
+watch([pickedSkill, pickedTemplate], () => { if (showSkillMenu.value || showTemplateMenu.value) nextTick(syncSheetBottom) })
 const turnTemplate = ref(null)
 // 只有「生成演示文稿」技能需要选模板；选别的技能时不出现这个入口
 const PPT_SKILL = 'pptx-generate'
@@ -1777,17 +1806,24 @@ $ref-sub: var(--text-secondary);
 .skill-bar__n { flex: 1; font-size: 23rpx; color: $ref-ink; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .skill-bar__x { font-size: 26rpx; color: $ref-sub; padding: 0 4rpx; }
 
+/* 浮层贴视口底部定位：
+   absolute 是相对滚动容器算的，页面一滚动 bottom 就不准，会压到输入条上。
+   用 fixed + 限宽居中，桌面端也落在 750 的内容框里。 */
 .skill-menu {
-  position: absolute; left: 24rpx; right: 24rpx; bottom: 200rpx;
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 48rpx), 702px);
+  bottom: 200rpx;
   z-index: 21;
-  max-height: 62vh;
+  max-height: 72vh;
   display: flex; flex-direction: column;
   background: var(--bg-card);
   border-radius: 24rpx;
   box-shadow: 0 10rpx 32rpx rgba(0, 0, 0, .14);
   overflow: hidden;
 }
-.skill-menu--tpl { max-height: 58vh; }
+.skill-menu--tpl { max-height: 66vh; }
 .tpl-gallery { display: flex; flex-wrap: wrap; gap: 16rpx; padding: 8rpx 20rpx 20rpx; }
 .tpl-card {
   width: calc(33.33% - 12rpx); box-sizing: border-box;
@@ -1833,7 +1869,10 @@ $ref-sub: var(--text-secondary);
   font-size: 25rpx; color: $ref-ink;
   background: var(--bg-gray); border-radius: 14rpx;
 }
-.skill-menu__body { flex: 1; min-height: 0; max-height: 44vh; }
+/* 列表区给确定高度：uni 的 scroll-view 内层 height:100% 需要宿主有确定高度，
+   否则内容溢出被浮层裁掉（之前 5 个技能只能看到 4 个） */
+/* 必须给确定高度，uni 的 scroll-view 内层才会跟着约束；否则内容会溢出浮层被裁剪 */
+.skill-menu__body { flex: 1 1 auto; min-height: 0; height: 56vh; }
 .skill-quick { display: flex; flex-wrap: wrap; gap: 12rpx; padding: 4rpx 24rpx 14rpx; }
 .skill-quick__chip {
   display: flex; align-items: center; gap: 10rpx;

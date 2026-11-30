@@ -72,16 +72,10 @@
 [data-page-theme='brutal'] .run-stats { gap: 14rpx !important; }
 [data-page-theme='brutal'] .wf-stat { box-shadow: 2px 2px 0 #111111 !important; }
 
-/* 输入条加高后，浮层原来的 bottom:200rpx 会压到输入框上：
-   统一抬到输入框上方，并压低最大高度，避免顶到标题 */
-[data-page-theme='brutal'] .skill-menu,
-[data-page-theme='brutal'] .ctx-menu,
-[data-page-theme='brutal'] .model-menu {
-  /* 贴住输入框上沿留 10px：340rpx 会让矮浮层飘得太远 */
-  bottom: 264rpx !important;
-}
-[data-page-theme='brutal'] .skill-menu { max-height: 46vh !important; }
-[data-page-theme='brutal'] .skill-menu--tpl { max-height: 44vh !important; }
+/* 浮层的 bottom 现在由 JS 按输入条实际高度算（见 agent.vue 的 sheetBottom），
+   这里不能再写死 !important，否则会盖掉内联值、压到输入条上。 */
+[data-page-theme='brutal'] .skill-menu { max-height: 72vh !important; }
+[data-page-theme='brutal'] .skill-menu--tpl { max-height: 66vh !important; }
 
 /* 工作流输入弹层：选择文件 / 文件名 / 开始运行 三者对齐 */
 [data-page-theme='brutal'] .file-pick {

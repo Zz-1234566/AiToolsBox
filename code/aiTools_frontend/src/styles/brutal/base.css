@@ -4,3 +4,9 @@
 .marquee .uni-scroll-view-content {
   width: max-content;
 }
+
+/* uni scroll-view 的内层需要确定高度才会产生滚动条（flex 里 height:auto 时不会） */
+.skill-menu__body .uni-scroll-view,
+.skill-menu__body .uni-scroll-view-scrollbar-hidden {
+  height: 100% !important;
+}
