@@ -18,7 +18,7 @@
         <!-- 上传卡片 -->
         <view v-if="!uploadedImage" class="upload-card" @click="onPickImage">
           <view class="upload-card__icon">
-            <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>
           </view>
           <text class="upload-card__title">点击上传图片</text>
           <text class="upload-card__desc">支持 JPG、PNG 格式</text>

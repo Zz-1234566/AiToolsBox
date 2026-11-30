@@ -8,7 +8,7 @@
       </view>
       <view class="me-hero__info">
         <text class="me-hero__name">{{ userInfo ? (userInfo.username || '用户') : '未登录，点击登录' }}</text>
-        <text class="me-hero__sub">{{ userInfo ? '@' + userInfo.account : '@guest' }}</text>
+        <text class="me-hero__sub">{{ userInfo ? '@' + (userInfo.account || userInfo.username || 'guest') : '@guest' }}</text>
       </view>
     </section>
 

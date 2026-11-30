@@ -65,3 +65,22 @@
   background: #ffffff !important;
 }
 
+
+/* 一屏橙色收敛：卡片的「运行」降为次操作（白底黑框），只保留顶部「创建」是橙色主操作 */
+html[data-page-theme='brutal'] .wf-act--primary {
+  background: #FFFFFF !important;
+  color: #111111 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .wf-act--primary:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 0 0 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .wf-cta {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  font-weight: 800 !important;
+}

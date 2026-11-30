@@ -97,3 +97,57 @@ html[data-page-theme='brutal'] .result-item {
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
+
+/* ================= 页头统一（P3-1） =================
+   规范：米白底（与内容同色）+ 2px 黑底边 + 标题 40rpx/800 左对齐。
+   原来各页用的是 .page-header / .hist-head / .pl-head / .topbar / .wf-head … 各写一套。 */
+html[data-page-theme='brutal'] .page-header,
+html[data-page-theme='brutal'] .hist-head,
+html[data-page-theme='brutal'] .pl-head,
+html[data-page-theme='brutal'] .wf-head,
+html[data-page-theme='brutal'] .wfe-topbar,
+html[data-page-theme='brutal'] .wfr-topbar,
+html[data-page-theme='brutal'] .topbar {
+  background: #F3F1EC !important;
+  border-bottom: 2px solid #111111 !important;
+  box-sizing: border-box !important;
+}
+html[data-page-theme='brutal'] .page-header__title,
+html[data-page-theme='brutal'] .hist-head__title,
+html[data-page-theme='brutal'] .pl-head__title,
+html[data-page-theme='brutal'] .wf-head__title,
+html[data-page-theme='brutal'] .wfe-topbar__title,
+html[data-page-theme='brutal'] .wfr-topbar__title {
+  font-size: 40rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+  letter-spacing: 0 !important;
+}
+
+/* 原生导航栏（PPT 模板页等用的 uni 默认头）也跟随，避免白底断开 */
+html[data-page-theme='brutal'] .uni-page-head,
+html[data-page-theme='brutal'] .uni-page-head .uni-page-head-bd {
+  background: #F3F1EC !important;
+  border-bottom: 2px solid #111111 !important;
+  box-sizing: border-box !important;
+}
+html[data-page-theme='brutal'] .uni-page-head .uni-page-head__title {
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+
+/* ================= H5 桌面端收口（P2-3） =================
+   移动端布局在 1440 视口下会被等比拉宽（卡片 1424px），这里限宽居中。 */
+@media (min-width: 1024px) {
+  html[data-page-theme='brutal'] body {
+    background: #E7E3DA !important;
+  }
+  html[data-page-theme='brutal'] uni-app,
+  html[data-page-theme='brutal'] #app {
+    max-width: 750px !important;
+    margin: 0 auto !important;
+    background: #F3F1EC !important;
+    box-shadow: 0 0 0 2px #111111, 12px 12px 0 rgba(17, 17, 17, .12) !important;
+    min-height: 100vh !important;
+  }
+}

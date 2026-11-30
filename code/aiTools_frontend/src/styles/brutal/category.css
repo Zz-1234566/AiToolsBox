@@ -154,3 +154,11 @@ html[data-page-theme='brutal'] .img-cell__n {
   font-weight: 700 !important;
   color: #111111 !important;
 }
+
+/* 选中芯片：比 profile.css 的 .chip 规则更高优先级，否则橙底会被白底盖掉只剩白字 */
+html[data-page-theme='brutal'] .chips .chip.chip--on {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+  border-color: #111111 !important;
+  font-weight: 800 !important;
+}

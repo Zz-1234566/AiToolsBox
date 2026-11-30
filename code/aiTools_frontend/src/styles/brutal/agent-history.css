@@ -26,11 +26,14 @@
   background: #F5671D !important;
   color: #ffffff !important;
 }
+/* 输入框本身不再加边框：外层 .stbar__box / .fav-search 已经有 2px 黑框 + 硬阴影，
+   里外各一圈就是「框中框」。这里只保留透明底与字色。 */
 [data-page-theme='brutal'] .stbar__input,
 [data-page-theme='brutal'] .fav-search__input {
-  border: 2px solid #111111 !important;
+  border: 0 !important;
   border-radius: 0 !important;
-  background: #ffffff !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 [data-page-theme='brutal'] .hot-list,
 [data-page-theme='brutal'] .fav-grid { background: transparent !important; border-radius: 0 !important; box-shadow: none !important; }

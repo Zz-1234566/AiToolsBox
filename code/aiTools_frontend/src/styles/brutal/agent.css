@@ -245,3 +245,15 @@ html[data-page-theme='brutal'] .topbar__avatar .ai-avatar__svg {
   width: 78% !important;
   height: 78% !important;
 }
+
+/* 技能/模板浮层：之前漏了选择器，只有 model-menu / ctx-menu 套了黑框 */
+[data-page-theme='brutal'] .skill-menu,
+[data-page-theme='brutal'] .skill-menu--tpl {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  background: #ffffff !important;
+}
+[data-page-theme='brutal'] .skill-menu * {
+  border-radius: 0 !important;
+}

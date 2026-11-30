@@ -94,6 +94,7 @@ html[data-page-theme='brutal'] .pl-toolchip {
   border-radius: 0 !important;
   box-shadow: 2px 2px 0 #111111 !important;
 }
+html[data-page-theme='brutal'] .pl-toolchip--on,
 html[data-page-theme='brutal'] .pl-toolchip.selected {
   background: #F5671D !important;
   color: #FFFFFF !important;
@@ -323,4 +324,13 @@ html[data-page-theme='brutal'] .pl-subtabs {
 }
 html[data-page-theme='brutal'] .redesign-empty {
   margin-top: 16rpx !important;
+}
+
+/* 选中工具 chip：优先级高于基础态，橙底白字 */
+html[data-page-theme='brutal'] .pl-toolbar .pl-toolchip--on {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+  border-color: #111111 !important;
+  font-weight: 800 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
 }

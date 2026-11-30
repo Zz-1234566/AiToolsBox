@@ -193,3 +193,13 @@ html[data-page-theme='brutal'] .topbar__desc {
   overflow: hidden !important;
   text-overflow: ellipsis !important;
 }
+
+/* 副标题独立成行（之前是 nowrap + ellipsis，注释与实现相反） */
+html[data-page-theme='brutal'] .topbar__desc {
+  display: block !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  margin-top: 6rpx !important;
+  line-height: 1.4 !important;
+}
