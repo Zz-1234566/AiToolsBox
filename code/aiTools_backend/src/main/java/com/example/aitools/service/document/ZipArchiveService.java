@@ -102,7 +102,16 @@ public class ZipArchiveService {
                     continue;
                 }
                 if (entries.size() >= MAX_ENTRIES) {
-                    entries.add(Entry.skipped(++index, rawName, "超过条目上限 " + MAX_ENTRIES + "，后续条目未解析"));
+                    // 把剩下的条目数点清（只计数不读内容），模型才知道「总共有多少、少解析了多少」
+                    int rest = 0;
+                    ZipEntry e2;
+                    while ((e2 = zis.getNextEntry()) != null) {
+                        if (!e2.isDirectory()) {
+                            rest++;
+                        }
+                    }
+                    entries.add(Entry.skipped(0, "…", "本包共 " + (MAX_ENTRIES + rest) + " 个条目，"
+                            + "超过条目上限 " + MAX_ENTRIES + "，其余 " + rest + " 个未解析"));
                     break;
                 }
                 String safePath = safePath(rawName);
@@ -176,8 +185,16 @@ public class ZipArchiveService {
         int shown = 0;
         for (Entry e : archive.entries) {
             if (++shown > 60) {
-                sb.append("… 其余 ").append(archive.entries.size() - 60)
+                shown--;
+                sb.append("… 其余 ").append(archive.entries.size() - shown)
                   .append(" 条未列出（可用序号直接读取，序号按上传顺序递增）\n");
+                // 未列出的条目里如果有「被跳过」的原因（尤其是超条目上限），也要让模型知道
+                for (Entry rest : archive.entries.subList(shown, archive.entries.size())) {
+                    if (rest.note != null && !rest.note.isBlank()) {
+                        sb.append("  跳过 ").append(rest.index).append(" ").append(rest.path)
+                          .append("：").append(rest.note).append('\n');
+                    }
+                }
                 break;
             }
             sb.append(e.index).append("  ").append(e.path)
