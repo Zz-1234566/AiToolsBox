@@ -261,6 +261,10 @@ public class PptxRecipeService {
                 if (l.startsWith(prefix)) {
                     String msg = l.substring(prefix.length()).trim();
                     if (!msg.isEmpty()) {
+                        // KeyError 的原文只有字段名（'type'），补一句人话
+                        if (prefix.startsWith("KeyError")) {
+                            return "缺少字段 " + msg;
+                        }
                         return msg;
                     }
                 }

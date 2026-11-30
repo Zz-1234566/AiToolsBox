@@ -658,10 +658,33 @@ class Deck:
             raise RuntimeError(f"第 {page} 页（{kind}）数据格式不对（{type(e).__name__}），请按该版式要求补齐字段") from None
 
     def render(self, deck):
+        # 先做一遍结构兜底：plan() 会按 type 拆页，字段缺失会在那一步就炸
+        for sl in deck.get('slides') or []:
+            if isinstance(sl, dict) and str(sl.get('type') or '').strip() not in {
+                    'cover', 'closing', 'cards', 'list', 'layers', 'compare',
+                    'timeline', 'table', 'data', 'quote'}:
+                normalize_slide(sl)
+                if sl.get('headers') or sl.get('rows'):
+                    sl['type'] = 'table'
+                elif sl.get('items'):
+                    sl['type'] = 'list'
+                else:
+                    sl['type'] = 'quote'
         pages = self.plan(deck['slides'])
         total = len(pages)
         for i, sl in enumerate(pages, 1):
             normalize_slide(sl)
+            # type 缺失或写了不认识的版式：按内容推断一个，别让 KeyError('type') 把整份打死
+            allowed = {'cover', 'closing', 'cards', 'list', 'layers', 'compare',
+                       'timeline', 'table', 'data', 'quote'}
+            if str(sl.get('type') or '').strip() not in allowed:
+                has_items = bool(sl.get('items'))
+                if sl.get('headers') or sl.get('rows'):
+                    sl['type'] = 'table'
+                elif has_items:
+                    sl['type'] = 'list'
+                else:
+                    sl['type'] = 'quote'
             # 内容页没有条目时不要直接崩：降级成一页大字引文，保证整份成稿能交付
             if sl['type'] in ('list', 'cards', 'table', 'data', 'layers', 'compare', 'timeline') and not sl.get('items'):
                 if not sl.get('text'):
