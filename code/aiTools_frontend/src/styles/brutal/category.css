@@ -58,3 +58,99 @@
   width: 6rpx; background: #F5671D;
 }
 
+
+/* 工具页：搜索框方化、分类 chip 选中白字、卡片右留白 */
+html[data-page-theme='brutal'] .page {
+  background: #F3F1EC !important;
+}
+html[data-page-theme='brutal'] .head__title {
+  font-size: 40rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .search {
+  margin: 8rpx 24rpx 0 !important;
+  height: 76rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12rpx !important;
+  padding: 0 18rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .search__ph {
+  font-size: 25rpx !important;
+  color: #9B9B9B !important;
+}
+html[data-page-theme='brutal'] .chips {
+  padding: 16rpx 24rpx !important;
+}
+html[data-page-theme='brutal'] .chip {
+  padding: 10rpx 22rpx !important;
+  font-size: 23rpx !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  white-space: nowrap !important;
+}
+html[data-page-theme='brutal'] .chip--on {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}
+html[data-page-theme='brutal'] .group {
+  padding: 0 24rpx !important;
+}
+html[data-page-theme='brutal'] .group__title {
+  font-size: 28rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+  border-left: 6rpx solid #F5671D !important;
+  padding-left: 16rpx !important;
+}
+html[data-page-theme='brutal'] .group__count {
+  font-size: 22rpx !important;
+  color: #6B6B6B !important;
+}
+html[data-page-theme='brutal'] .cell {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  margin-bottom: 6rpx !important;
+}
+html[data-page-theme='brutal'] .cell:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .cell__ico {
+  background: #F5671D !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  color: #FFFFFF !important;
+}
+html[data-page-theme='brutal'] .cell__n {
+  font-size: 26rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .cell__d {
+  font-size: 21rpx !important;
+  color: #6B6B6B !important;
+}
+html[data-page-theme='brutal'] .img-cell {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  overflow: hidden !important;
+}
+html[data-page-theme='brutal'] .img-cell__n {
+  font-size: 23rpx !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+}

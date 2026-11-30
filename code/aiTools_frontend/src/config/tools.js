@@ -384,3 +384,24 @@ export const validate = (toolId, inputType, ctx) => {
   }
   return null
 }
+
+/**
+ * 工具 ID → 统一图标名（Lucide，见 utils/icons.js）
+ * 每个工具一个不同图标，不要复用同一个「万能」图形
+ */
+export const TOOL_ICON_BY_ID = {
+  'work-summary': 'file-text',
+  'doc-keypoint-extract': 'wand-sparkles',
+  'weekly-report': 'layout-template',
+  'meeting-minutes': 'users',
+  'doc-to-text': 'file-type',
+  'audio-transcribe': 'mic',
+  'image-bg-remover': 'image-off',
+  'id-photo-bg-change': 'user',
+  'file-convert': 'refresh-cw'
+}
+
+/** 取工具的 Lucide 图标名；未知工具回退 box */
+export function getToolIcon(toolId) {
+  return TOOL_ICON_BY_ID[toolId] || (TOOLS[toolId] ? 'file-text' : 'box')
+}

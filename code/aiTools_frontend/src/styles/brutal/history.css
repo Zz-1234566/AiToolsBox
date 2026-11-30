@@ -17,3 +17,60 @@
 }
 [data-page-theme='brutal'] .hist-card__del { color: #C0392B !important; font-weight: 700 !important; }
 
+
+/* 历史页：返回/删除按钮方化、tab 白字、卡片留白 */
+html[data-page-theme='brutal'] .hist-page {
+  background: #F3F1EC !important;
+}
+html[data-page-theme='brutal'] .hist-head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16rpx !important;
+  padding: 16rpx 24rpx !important;
+  background: #F3F1EC !important;
+  border-bottom: 2px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .hist-back,
+html[data-page-theme='brutal'] .hist-head__icon {
+  width: 64rpx !important;
+  height: 64rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .hist-back__icon,
+html[data-page-theme='brutal'] .hist-trash {
+  width: 32rpx !important;
+  height: 32rpx !important;
+  stroke: #111111 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .hist-head__title {
+  flex: 1 !important;
+  font-size: 34rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .hist-tabs {
+  padding: 16rpx 24rpx 0 !important;
+  background: #F3F1EC !important;
+}
+html[data-page-theme='brutal'] .hist-tab {
+  padding: 10rpx 24rpx !important;
+  font-size: 24rpx !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .hist-tab--active {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}

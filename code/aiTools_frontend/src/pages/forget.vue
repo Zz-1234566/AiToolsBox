@@ -8,6 +8,7 @@
       <!-- 标题 -->
       <!-- 品牌 LOGO -->
       <image class="auth-logo-img" :class="{ 'auth-logo-img--dark': isDarkMode }" src="/static/ref/logo.png" mode="widthFix" />
+    <brand-logo class="auth-logo-brutal" size="112rpx" />
       <view class="title-section">
         <text class="title">智汇工具箱</text>
         <text class="subtitle">找回账号</text>
@@ -50,6 +51,7 @@
 
 <script setup>
 import { STORAGE_KEYS } from '@/utils/auth'
+import BrandLogo from '@/components/BrandLogo.vue'
 import { ref, nextTick } from 'vue'
 import { findAccountApi } from '@/api/user'
 import { safeBack } from '@/utils/pageTransition'

@@ -28,6 +28,7 @@
 
       <view v-for="u in rows" :key="u.userId" class="ap-card">
         <view class="ap-card__head" @click="toggle(u.userId)">
+          <view class="ap-card__ava"><app-icon name="user" size="32rpx" /></view>
           <view class="ap-card__who">
             <text class="ap-card__name">{{ u.username || '未命名' }}</text>
             <text class="ap-card__acc">@{{ u.account }}</text>
@@ -67,6 +68,7 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { showModal } from '@/utils/dialog'
 import { onLoad } from '@dcloudio/uni-app'
 import { listAdminProfiles, updateAdminProfile } from '@/api/admin'

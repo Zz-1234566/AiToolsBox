@@ -1,0 +1,130 @@
+/* 关于页（about.vue）+ 占位页（forum.vue）—— 黑白橙主题 */
+
+/* ---- 关于：品牌区 ---- */
+html[data-page-theme='brutal'] .brand {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  padding: 40rpx 0 32rpx !important;
+}
+html[data-page-theme='brutal'] .brand-logo {
+  width: 128rpx !important;
+  height: 128rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #F5671D !important;
+}
+html[data-page-theme='brutal'] .brand-logo__img {
+  width: 88rpx !important;
+  height: 88rpx !important;
+}
+html[data-page-theme='brutal'] .brand-name {
+  margin-top: 22rpx !important;
+  font-size: 38rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+  letter-spacing: 1rpx !important;
+}
+html[data-page-theme='brutal'] .brand-sub {
+  margin-top: 6rpx !important;
+  font-size: 22rpx !important;
+  color: #6B6B6B !important;
+  letter-spacing: 2rpx !important;
+  text-transform: uppercase !important;
+}
+html[data-page-theme='brutal'] .brand-version {
+  margin-top: 12rpx !important;
+  padding: 4rpx 14rpx !important;
+  font-size: 20rpx !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+  background: #F3F1EC !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+
+/* ---- 关于：卡片 ---- */
+html[data-page-theme='brutal'] .page-content {
+  padding: 0 24rpx 32rpx !important;
+}
+html[data-page-theme='brutal'] .brand ~ .card {
+  margin-top: 24rpx !important;
+  padding: 24rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .card__title {
+  display: block !important;
+  margin-bottom: 14rpx !important;
+  padding-left: 16rpx !important;
+  font-size: 28rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+  border-left: 6rpx solid #F5671D !important;
+  line-height: 1.2 !important;
+}
+html[data-page-theme='brutal'] .card__text {
+  display: block !important;
+  font-size: 25rpx !important;
+  line-height: 1.7 !important;
+  color: #3A3A3A !important;
+}
+html[data-page-theme='brutal'] .kv {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  gap: 16rpx !important;
+  padding: 14rpx 0 !important;
+  border-bottom: 1px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .kv:last-child {
+  border-bottom: none !important;
+}
+html[data-page-theme='brutal'] .kv__k {
+  flex-shrink: 0 !important;
+  font-size: 24rpx !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .kv__v {
+  flex: 1 !important;
+  text-align: right !important;
+  font-size: 24rpx !important;
+  color: #6B6B6B !important;
+  word-break: break-word !important;
+}
+html[data-page-theme='brutal'] .card__copyright {
+  display: block !important;
+  margin-top: 16rpx !important;
+  font-size: 21rpx !important;
+  color: #9B9B9B !important;
+}
+
+/* ---- 占位页（论坛建设中） ---- */
+html[data-page-theme='brutal'] .placeholder-icon {
+  width: 160rpx !important;
+  height: 160rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .placeholder-icon .icon {
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .placeholder-text {
+  font-size: 26rpx !important;
+  font-weight: 600 !important;
+  color: #6B6B6B !important;
+  letter-spacing: 1rpx !important;
+}

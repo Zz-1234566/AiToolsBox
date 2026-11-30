@@ -459,3 +459,51 @@ html[data-page-theme='brutal'] .code-btn {
 /* 注册页的「获取验证码」在输入框内部：去掉它自己的外阴影，避免和字段边框重叠 */
 html[data-page-theme='brutal'] .af-code { box-shadow: none !important; margin-right: 4rpx !important; }
 
+
+/* 顶部栏：返回按钮与标题不要贴在一起；标题单行省略，避免换行顶出栏 */
+html[data-page-theme='brutal'] .topbar:has(> .topbar__back) {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16rpx !important;
+}
+html[data-page-theme='brutal'] .topbar__title {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.25 !important;
+}
+html[data-page-theme='brutal'] .topbar__back + .topbar__title {
+  margin-left: 12rpx !important;
+}
+html[data-page-theme='brutal'] .topbar__act {
+  flex-shrink: 0 !important;
+  width: 60rpx !important;
+  height: 60rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  color: #111111 !important;
+}
+
+/* 工具图标（ToolIcon / WfIcon 组件）：彩色渐变块 → 白底黑框，和主题统一 */
+html[data-page-theme='brutal'] .tool-icon,
+html[data-page-theme='brutal'] .wf-icon {
+  background: #F3F1EC !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .tool-icon svg,
+html[data-page-theme='brutal'] .wf-icon svg {
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .tool-icon__emoji {
+  font-family: "Segoe UI Emoji", "Noto Color Emoji", sans-serif !important;
+}

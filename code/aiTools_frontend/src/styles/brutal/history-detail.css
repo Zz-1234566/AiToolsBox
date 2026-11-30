@@ -1,0 +1,391 @@
+/* 记录详情（history-detail.vue）—— 黑白橙主题 */
+
+html[data-page-theme='brutal'] .hd-page {
+  background: #F3F1EC !important;
+  min-height: 100vh;
+  padding: 0 24rpx 40rpx !important;
+}
+
+/* ---- 头部 ---- */
+html[data-page-theme='brutal'] .hd-head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16rpx !important;
+  padding: 20rpx 0 16rpx !important;
+  border-bottom: 2px solid #111111 !important;
+  background: transparent !important;
+}
+html[data-page-theme='brutal'] .hd-back {
+  width: 56rpx !important;
+  height: 56rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .hd-back__icon {
+  width: 32rpx !important;
+  height: 32rpx !important;
+  color: #111111 !important;
+  stroke: #111111 !important;
+}
+html[data-page-theme='brutal'] .hd-head__title {
+  font-size: 32rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+
+/* ---- 空状态 ---- */
+html[data-page-theme='brutal'] .redesign-empty {
+  margin-top: 24rpx !important;
+  padding: 56rpx 24rpx !important;
+  background: #FFFFFF !important;
+  border: 2px dashed #111111 !important;
+  border-radius: 0 !important;
+}
+html[data-page-theme='brutal'] .redesign-empty__text {
+  color: #6B6B6B !important;
+  font-size: 26rpx !important;
+}
+
+/* ---- 概览卡 ---- */
+html[data-page-theme='brutal'] .hd-hero {
+  display: flex !important;
+  align-items: center !important;
+  gap: 20rpx !important;
+  margin-top: 24rpx !important;
+  padding: 22rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .tool-avatar {
+  width: 88rpx !important;
+  height: 88rpx !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #111111 !important;
+  box-shadow: 2px 2px 0 #F5671D !important;
+}
+html[data-page-theme='brutal'] .tool-avatar .ta-svg {
+  width: 40rpx !important;
+  height: 40rpx !important;
+}
+html[data-page-theme='brutal'] .hd-hero__info {
+  flex: 1 !important;
+  min-width: 0 !important;
+}
+html[data-page-theme='brutal'] .hd-hero__name {
+  display: block !important;
+  font-size: 30rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+  line-height: 1.3 !important;
+}
+html[data-page-theme='brutal'] .hd-hero__meta {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12rpx !important;
+  margin-top: 10rpx !important;
+}
+html[data-page-theme='brutal'] .hd-hero__time {
+  font-size: 22rpx !important;
+  color: #6B6B6B !important;
+}
+
+/* 状态徽标：只用描边 + 文字色 */
+html[data-page-theme='brutal'] .hist-badge {
+  padding: 4rpx 12rpx !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  font-size: 20rpx !important;
+  font-weight: 700 !important;
+  background: #FFFFFF !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .hist-badge--ok {
+  color: #1F7A3E !important;
+  border-color: #1F7A3E !important;
+  background: #EDF7F0 !important;
+}
+html[data-page-theme='brutal'] .hist-badge--fail {
+  color: #C0392B !important;
+  border-color: #C0392B !important;
+  background: #FBE7E4 !important;
+}
+
+/* ---- 元信息行 ---- */
+html[data-page-theme='brutal'] .hd-row {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  margin-top: 16rpx !important;
+  padding: 16rpx 20rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .hd-row__k {
+  font-size: 24rpx !important;
+  color: #6B6B6B !important;
+}
+html[data-page-theme='brutal'] .hd-row__v {
+  font-size: 26rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+
+/* ---- 区块 ---- */
+html[data-page-theme='brutal'] .hd-block {
+  margin-top: 32rpx !important;
+}
+html[data-page-theme='brutal'] .hd-block__title {
+  display: block !important;
+  margin-bottom: 14rpx !important;
+  padding-left: 16rpx !important;
+  font-size: 28rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+  border-left: 6rpx solid #F5671D !important;
+  line-height: 1.2 !important;
+}
+
+/* ---- 内容盒 ---- */
+html[data-page-theme='brutal'] .hd-box {
+  padding: 20rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .hd-box__empty {
+  font-size: 24rpx !important;
+  color: #9B9B9B !important;
+}
+html[data-page-theme='brutal'] .hd-box__scroll {
+  max-height: 620rpx !important;
+}
+html[data-page-theme='brutal'] .hd-box__text {
+  font-size: 26rpx !important;
+  line-height: 1.7 !important;
+  color: #111111 !important;
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+}
+html[data-page-theme='brutal'] .hd-box--error {
+  background: #FBE7E4 !important;
+  border-color: #C0392B !important;
+  box-shadow: 4px 4px 0 #C0392B !important;
+}
+html[data-page-theme='brutal'] .hd-box__text--error {
+  color: #C0392B !important;
+}
+
+/* ---- 输入文件行 ---- */
+html[data-page-theme='brutal'] .hd-inputfile {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16rpx !important;
+  padding: 16rpx !important;
+  background: #F3F1EC !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .hd-inputfile--hover {
+  background: #FFE9DA !important;
+}
+html[data-page-theme='brutal'] .hd-inputfile__icon {
+  font-size: 30rpx !important;
+}
+html[data-page-theme='brutal'] .hd-inputfile__name {
+  flex: 1 !important;
+  min-width: 0 !important;
+  font-size: 26rpx !important;
+  color: #111111 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+html[data-page-theme='brutal'] .hd-inputfile__base {
+  font-weight: 700 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .hd-inputfile__ext {
+  color: #6B6B6B !important;
+}
+html[data-page-theme='brutal'] .hd-inputfile__action {
+  font-size: 22rpx !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+  padding: 6rpx 14rpx !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+
+/* ---- 可视产物（图/音/视频） ---- */
+html[data-page-theme='brutal'] .hd-visual__media {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  background: #F3F1EC !important;
+}
+html[data-page-theme='brutal'] .hd-visual__img,
+html[data-page-theme='brutal'] .hd-visual__video {
+  border-radius: 0 !important;
+  display: block !important;
+  width: 100% !important;
+}
+html[data-page-theme='brutal'] .hd-visual__foot {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12rpx !important;
+  margin-top: 14rpx !important;
+}
+html[data-page-theme='brutal'] .hd-visual__name {
+  flex: 1 !important;
+  min-width: 0 !important;
+  font-size: 22rpx !important;
+  color: #6B6B6B !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* ---- Markdown 结果 ---- */
+html[data-page-theme='brutal'] .hd-md {
+  font-size: 26rpx !important;
+  line-height: 1.7 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .hd-md h1,
+html[data-page-theme='brutal'] .hd-md h2,
+html[data-page-theme='brutal'] .hd-md h3 {
+  color: #111111 !important;
+  font-weight: 800 !important;
+}
+html[data-page-theme='brutal'] .hd-md a {
+  color: #111111 !important;
+  text-decoration: underline !important;
+  text-decoration-thickness: 2px !important;
+}
+html[data-page-theme='brutal'] .hd-md code,
+html[data-page-theme='brutal'] .hd-md pre {
+  background: #F3F1EC !important;
+  border: 1px solid #111111 !important;
+  border-radius: 0 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .hd-md table {
+  border: 2px solid #111111 !important;
+  border-collapse: collapse !important;
+}
+html[data-page-theme='brutal'] .hd-md th,
+html[data-page-theme='brutal'] .hd-md td {
+  border: 1px solid #111111 !important;
+  padding: 8rpx 12rpx !important;
+}
+html[data-page-theme='brutal'] .hd-md th {
+  background: #F3F1EC !important;
+  font-weight: 800 !important;
+}
+
+/* ---- 提示词块 ---- */
+html[data-page-theme='brutal'] .hd-prompt {
+  margin-top: 14rpx !important;
+  padding: 16rpx 18rpx !important;
+  background: #F3F1EC !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .hd-prompt__label {
+  display: block !important;
+  margin-bottom: 8rpx !important;
+  font-size: 20rpx !important;
+  font-weight: 800 !important;
+  color: #6B6B6B !important;
+  letter-spacing: 1rpx !important;
+}
+html[data-page-theme='brutal'] .hd-prompt__scroll {
+  max-height: 420rpx !important;
+}
+html[data-page-theme='brutal'] .hd-prompt__text {
+  font-size: 23rpx !important;
+  line-height: 1.6 !important;
+  color: #3A3A3A !important;
+  white-space: pre-wrap !important;
+}
+
+/* ---- 产物文件行 ---- */
+html[data-page-theme='brutal'] .hd-file {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16rpx !important;
+  padding: 16rpx !important;
+  background: #F3F1EC !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .hd-file__icon {
+  font-size: 30rpx !important;
+}
+html[data-page-theme='brutal'] .hd-file__name {
+  flex: 1 !important;
+  min-width: 0 !important;
+  font-size: 25rpx !important;
+  color: #111111 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+html[data-page-theme='brutal'] .hd-file__action {
+  font-size: 22rpx !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+  padding: 6rpx 14rpx !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+
+/* ---- 底部操作 ---- */
+html[data-page-theme='brutal'] .hd-actions {
+  display: flex !important;
+  gap: 16rpx !important;
+  margin-top: 36rpx !important;
+}
+html[data-page-theme='brutal'] .hd-btn {
+  flex: 1 !important;
+  text-align: center !important;
+  padding: 20rpx 0 !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  font-size: 27rpx !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .hd-btn--primary {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .hd-btn:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0 #111111 !important;
+}

@@ -69,8 +69,9 @@ html[data-page-theme='brutal'] .proc-step__icon {
   color: #1F7A3E !important;
 }
 html[data-page-theme='brutal'] .proc-step__icon svg { stroke: #1F7A3E !important; }
-/* 3) 「取消处理」是危险次操作：白底红框红字 */
-html[data-page-theme='brutal'] .bottom-action .btn {
+/* 3) 「取消处理」是危险次操作：白底红框红字
+   注意：选择器必须限到 .btn--secondary，否则会漏到文件转换页的主按钮上 */
+html[data-page-theme='brutal'] .bottom-action .btn--secondary {
   background: #FFFFFF !important;
   color: #C0392B !important;
   border: 2px solid #C0392B !important;
@@ -88,3 +89,11 @@ html[data-page-theme='brutal'] .proc-step--done .proc-step__icon {
 }
 html[data-page-theme='brutal'] .proc-step--done .proc-step__icon svg { stroke: #1F7A3E !important; }
 
+
+/* 取消处理：单一红框（原来黑框 + 红框叠成双线） */
+html[data-page-theme='brutal'] .bottom-action .btn--secondary {
+  border: 2px solid #C0392B !important;
+  box-shadow: 4px 4px 0 #C0392B !important;
+  background: #FFFFFF !important;
+  color: #C0392B !important;
+}

@@ -6,6 +6,7 @@
     </view>
 
     <image class="auth-logo-img" :class="{ 'auth-logo-img--dark': isDarkMode }" src="/static/ref/logo.png" mode="widthFix" />
+    <brand-logo class="auth-logo-brutal" size="112rpx" />
     <text class="auth-brand">AI Tools Box</text>
 
     <text class="auth-title">创建账号</text>
@@ -86,6 +87,7 @@
 
 <script setup>
 import { STORAGE_KEYS } from '@/utils/auth'
+import BrandLogo from '@/components/BrandLogo.vue'
 import { ref, nextTick, onBeforeUnmount } from 'vue'
 import { safeBack } from '@/utils/pageTransition'
 import { request } from '../api/request'

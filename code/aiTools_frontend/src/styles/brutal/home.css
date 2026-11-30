@@ -67,3 +67,171 @@
 }
 [data-page-theme='brutal'] .sec__more { color: #111 !important; font-weight: 700 !important; }
 
+
+/* 首页收尾：CTA 文字、头像按钮、全部链接 */
+[data-page-theme='brutal'] .hero__cta {
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .hero__cta:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .sec__more {
+  color: #111111 !important;
+  font-weight: 700 !important;
+}
+[data-page-theme='brutal'] .wide__go {
+  border-radius: 0 !important;
+  background: #111111 !important;
+  color: #FFFFFF !important;
+}
+[data-page-theme='brutal'] .wide__dot {
+  border-radius: 0 !important;
+}
+[data-page-theme='brutal'] .recent__chev {
+  color: #111111 !important;
+}
+
+/* 头像按钮：黑底白字 + 橙偏移阴影；最近使用图标方化 */
+[data-page-theme='brutal'] .avatar-letter {
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  font-size: 26rpx !important;
+}
+[data-page-theme='brutal'] .recent__ico {
+  width: 72rpx !important;
+  height: 72rpx !important;
+  border-radius: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #F3F1EC !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  color: #F5671D !important;
+}
+
+/* 顶栏图标按钮：提高特异度，避免被 scoped 样式 / 后注入样式表覆盖 */
+html[data-page-theme='brutal'] .brandbar .brandbar__acts .ibtn {
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .brandbar .brandbar__acts .ibtn--avatar {
+  background: #111111 !important;
+  color: #FFFFFF !important;
+  border-color: #111111 !important;
+}
+html[data-page-theme='brutal'] .brandbar .brandbar__acts .ibtn--avatar .avatar-letter {
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+}
+html[data-page-theme='brutal'] .brandbar .brandbar__acts .ibtn svg,
+html[data-page-theme='brutal'] .brandbar .brandbar__acts .ibtn svg path {
+  stroke: #111111 !important;
+  fill: none !important;
+}
+html[data-page-theme='brutal'] .brandbar .brandbar__acts .ibtn--avatar svg path {
+  stroke: #FFFFFF !important;
+}
+
+/* 宽卡（轮播推荐）：图标方化、去掉竖线、指示点归位 */
+[data-page-theme='brutal'] .wide {
+  padding: 20rpx !important;
+  gap: 20rpx !important;
+}
+[data-page-theme='brutal'] .wide__thumb {
+  width: 72rpx !important;
+  height: 72rpx !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #F3F1EC !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  overflow: hidden !important;
+}
+[data-page-theme='brutal'] .wide__thumb img,
+[data-page-theme='brutal'] .wide__thumb .wide__thumb-img {
+  width: 52rpx !important;
+  height: 52rpx !important;
+  object-fit: contain !important;
+}
+[data-page-theme='brutal'] .wide__emoji {
+  font-size: 32rpx !important;
+  line-height: 1 !important;
+}
+[data-page-theme='brutal'] .wide__body {
+  border-left: none !important;
+  padding-left: 0 !important;
+}
+[data-page-theme='brutal'] .wide__dots {
+  right: 16rpx !important;
+  bottom: 14rpx !important;
+  gap: 6rpx !important;
+  display: flex !important;
+  align-items: center !important;
+}
+[data-page-theme='brutal'] .wide__dot {
+  width: 8rpx !important;
+  height: 8rpx !important;
+  border-radius: 0 !important;
+  background: #C9C5BB !important;
+}
+[data-page-theme='brutal'] .wide__dot--on {
+  background: #F5671D !important;
+  width: 20rpx !important;
+}
+
+/* 横向滚动区两侧淡出，避免卡片被硬裁成半个 */
+
+/* 指示点：贴卡片右下角（父级 position: relative 保持），不参与文档流 */
+[data-page-theme='brutal'] .wide__dots {
+  position: absolute !important;
+  left: auto !important;
+  right: 20rpx !important;
+  bottom: 16rpx !important;
+  margin: 0 !important;
+  z-index: 2 !important;
+}
+
+/* 宽卡图标居中 */
+[data-page-theme='brutal'] .wide__thumb .app-icon {
+  color: #111111 !important;
+}
+
+/* 轮播指示点位置不稳（卡片内绝对定位会压到右侧箭头），主题内先隐藏，靠自动轮播表达 */
+[data-page-theme='brutal'] .wide__dots {
+  display: none !important;
+}
+
+/* 品牌标：其他主题隐藏，brutal 下替换原 logo 图 */
+[data-page-theme='brutal'] .brandbar__mark-brutal {
+  display: none;
+}
+[data-page-theme='brutal'] .brandbar__mark .brandbar__mark-brutal {
+  display: inline-flex !important;
+}
+[data-page-theme='brutal'] .brandbar__mark .logo-img {
+  display: none !important;
+}
+[data-page-theme='brutal'] .brandbar__mark {
+  display: flex !important;
+  align-items: center !important;
+}
+[data-page-theme='brutal'] .brandbar__name {
+  font-weight: 800 !important;
+  color: #111111 !important;
+  letter-spacing: 0.5rpx !important;
+}
+
+/* 非 brutal 主题：品牌标不出现（这条不带主题前缀，全局生效） */
+.brandbar__mark-brutal {
+  display: none !important;
+}

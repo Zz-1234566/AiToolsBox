@@ -19,7 +19,7 @@
       <!-- 图片预览 -->
       <view class="proc-preview">
         <view class="proc-preview__inner">
-          <text class="proc-preview__emoji">👟</text>
+          <app-icon name="image" size="64rpx" />
         </view>
       </view>
 
@@ -78,6 +78,7 @@
 
 <script setup>
 import { themeStyle } from '@/utils/theme'
+import AppIcon from '@/components/AppIcon.vue'
 import { showModal } from '@/utils/dialog'
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'

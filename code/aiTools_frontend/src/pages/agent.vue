@@ -17,20 +17,18 @@
       <view class="topbar__avatar">
         <view class="ai-avatar-wrap" :class="robotStateClass">
           <view class="ai-avatar">
+            <!-- 浅色/深色：真实机器人贴图；黑白橙主题：下方线性 SVG（见 agent.css 的显隐规则） -->
+            <image class="ai-avatar__img" src="/static/ref/robot-typing-head.png" mode="aspectFit" />
+            <!-- 颜色走 CSS 变量，随主题切换（见 styles/brutal/agent.css 与下方默认值） -->
             <svg class="ai-avatar__svg" viewBox="0 0 48 48" fill="none">
-              <!-- 天线：橙色圆钮，和原机器人头顶那个一致 -->
-              <path d="M24 10.5V6" stroke="#111111" stroke-width="2.4" stroke-linecap="round"/>
-              <circle cx="24" cy="4.6" r="3.1" fill="#F5671D" stroke="#111111" stroke-width="1.6"/>
-              <!-- 两侧耳钮：橙色，画在头部之前，压在轮廓下 -->
-              <circle cx="7.4" cy="26.5" r="4.8" fill="#F5671D" stroke="#111111" stroke-width="2"/>
-              <circle cx="40.6" cy="26.5" r="4.8" fill="#F5671D" stroke="#111111" stroke-width="2"/>
-              <!-- 头：白色圆角方，黑轮廓 -->
-              <rect x="7.4" y="10.6" width="33.2" height="27.4" rx="9.2"
-                    fill="#FFFFFF" stroke="#111111" stroke-width="2.4"/>
-              <!-- 面罩：大面积深色，两枚圆眼留白（原图标的核心特征） -->
-              <rect x="11.4" y="15.6" width="25.2" height="17" rx="7.2" fill="#111111"/>
-              <circle cx="19.2" cy="24.1" r="2.9" fill="#FFFFFF"/>
-              <circle cx="28.8" cy="24.1" r="2.9" fill="#FFFFFF"/>
+              <path class="ai-av-line" d="M24 10.5V6" stroke-width="2.4" stroke-linecap="round"/>
+              <circle class="ai-av-accent" cx="24" cy="4.6" r="3.1" stroke-width="1.6"/>
+              <circle class="ai-av-accent" cx="7.4" cy="26.5" r="4.8" stroke-width="2"/>
+              <circle class="ai-av-accent" cx="40.6" cy="26.5" r="4.8" stroke-width="2"/>
+              <rect class="ai-av-face" x="7.4" y="10.6" width="33.2" height="27.4" rx="9.2" stroke-width="2.4"/>
+              <rect class="ai-av-mask" x="11.4" y="15.6" width="25.2" height="17" rx="7.2"/>
+              <circle class="ai-av-eye" cx="19.2" cy="24.1" r="2.9"/>
+              <circle class="ai-av-eye" cx="28.8" cy="24.1" r="2.9"/>
             </svg>
           </view>
           <view v-if="stateBadge" class="ai-badge">
@@ -1483,7 +1481,13 @@ $ref-sub: var(--text-secondary);
   justify-content: center;
   box-sizing: border-box;
 }
-.ai-avatar__svg { width: 68%; height: 68%; display: block; }
+.ai-avatar__img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+}
+.ai-avatar__svg { width: 68%; height: 68%; display: none; }
 .ai-badge {
   position: absolute;
   right: -4rpx;
@@ -2049,4 +2053,19 @@ $ref-sub: var(--text-secondary);
 .file-card-out__tip { display: block; margin-top: 4rpx; font-size: 21rpx; color: var(--text-tertiary); }
 .file-card-out__dl { width: 56rpx; height: 56rpx; color: var(--brand-primary); flex-shrink: 0; }
 .file-card-out__dl svg { width: 100%; height: 100%; }
+
+/* 机器人配色：默认跟随当前主题的品牌色 */
+.ai-avatar {
+  --ai-line: var(--text-primary);
+  --ai-accent: var(--brand-primary);
+  --ai-face: var(--bg-card, #FFFFFF);
+  --ai-mask: var(--text-primary);
+  --ai-eye: var(--bg-card, #FFFFFF);
+}
+.ai-avatar__svg .ai-av-line { stroke: var(--ai-line); }
+.ai-avatar__svg .ai-av-accent { fill: var(--ai-accent); stroke: var(--ai-line); }
+.ai-avatar__svg .ai-av-face { fill: var(--ai-face); stroke: var(--ai-line); }
+.ai-avatar__svg .ai-av-mask { fill: var(--ai-mask); }
+.ai-avatar__svg .ai-av-eye { fill: var(--ai-eye); }
+
 </style>

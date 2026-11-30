@@ -19,3 +19,90 @@
 }
 [data-page-theme='brutal'] .me-item__label { font-weight: 600 !important; color: #111 !important; }
 
+
+/* 我的：列表卡与行方化 */
+[data-page-theme='brutal'] .me-list {
+  margin: 20rpx 24rpx 0 !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  overflow: hidden !important;
+}
+[data-page-theme='brutal'] .me-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 18rpx !important;
+  padding: 26rpx 24rpx !important;
+  border-bottom: 1px solid #111111 !important;
+}
+[data-page-theme='brutal'] .me-item:last-child {
+  border-bottom: none !important;
+}
+[data-page-theme='brutal'] .me-item:active {
+  background: #FFE9DA !important;
+}
+[data-page-theme='brutal'] .me-item__icon {
+  width: 56rpx !important;
+  height: 56rpx !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+[data-page-theme='brutal'] .me-item__icon svg,
+[data-page-theme='brutal'] .me-item__icon svg path {
+  fill: #111111 !important;
+}
+[data-page-theme='brutal'] .me-item__label {
+  flex: 1 !important;
+  font-size: 27rpx !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+}
+[data-page-theme='brutal'] .me-item__chev {
+  color: #111111 !important;
+  font-size: 30rpx !important;
+}
+
+/* 快捷两格 */
+[data-page-theme='brutal'] .stats {
+  margin: 20rpx 24rpx 0 !important;
+  display: flex !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+[data-page-theme='brutal'] .stat-item {
+  flex: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 10rpx !important;
+  padding: 28rpx 0 !important;
+  border-right: 1px solid #111111 !important;
+}
+[data-page-theme='brutal'] .stat-item:last-child {
+  border-right: none !important;
+}
+[data-page-theme='brutal'] .stat-item:active {
+  background: #FFE9DA !important;
+}
+[data-page-theme='brutal'] .stat-item__icon svg,
+[data-page-theme='brutal'] .stat-item__icon svg path {
+  fill: #111111 !important;
+}
+[data-page-theme='brutal'] .stat-item__label {
+  font-size: 23rpx !important;
+  font-weight: 600 !important;
+  color: #111111 !important;
+}
+[data-page-theme='brutal'] .me-hero {
+  padding: 32rpx 24rpx 20rpx !important;
+}
+[data-page-theme='brutal'] .avatar--xl {
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+}

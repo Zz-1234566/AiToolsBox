@@ -1,0 +1,162 @@
+/* 自定义工具（tool-custom.vue）—— 黑白橙主题 */
+
+html[data-page-theme='brutal'] .page-container {
+  background: #F3F1EC !important;
+}
+html[data-page-theme='brutal'] .page-content {
+  padding: 24rpx !important;
+}
+
+/* ---- 配置卡 ---- */
+html[data-page-theme='brutal'] .config-card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  padding: 24rpx !important;
+}
+html[data-page-theme='brutal'] .form-item {
+  padding: 18rpx 0 !important;
+  border-bottom: 1px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .form-item.no-border {
+  border-bottom: none !important;
+}
+html[data-page-theme='brutal'] .form-label {
+  display: block !important;
+  margin-bottom: 12rpx !important;
+  font-size: 24rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+  letter-spacing: 0.5rpx !important;
+}
+
+/* ---- 输入框：白底 + 2px 黑框 + 3px 位移阴影 ---- */
+html[data-page-theme='brutal'] .form-input,
+html[data-page-theme='brutal'] .form-textarea,
+html[data-page-theme='brutal'] .tool-textarea {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  padding: 16rpx 18rpx !important;
+  font-size: 26rpx !important;
+  color: #111111 !important;
+  line-height: 1.5 !important;
+}
+html[data-page-theme='brutal'] .form-input {
+  height: 80rpx !important;
+}
+html[data-page-theme='brutal'] .form-textarea {
+  min-height: 220rpx !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+html[data-page-theme='brutal'] .tool-textarea {
+  min-height: 320rpx !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+html[data-page-theme='brutal'] .input-placeholder,
+html[data-page-theme='brutal'] .textarea-placeholder {
+  color: #9B9B9B !important;
+}
+html[data-page-theme='brutal'] .form-input:focus,
+html[data-page-theme='brutal'] .form-textarea:focus,
+html[data-page-theme='brutal'] .tool-textarea:focus {
+  border-color: #111111 !important;
+  box-shadow: 3px 3px 0 #111111, 0 0 0 2px #F5671D !important;
+}
+
+/* ---- 输入方式：分段按钮 ---- */
+html[data-page-theme='brutal'] .input-type-group {
+  display: flex !important;
+  gap: 12rpx !important;
+  margin-top: 4rpx !important;
+}
+html[data-page-theme='brutal'] .type-option {
+  flex: 1 !important;
+  text-align: center !important;
+  padding: 16rpx 0 !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  font-size: 26rpx !important;
+  font-weight: 600 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .type-option.active {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+
+/* ---- 输入区卡片 ---- */
+html[data-page-theme='brutal'] .input-section {
+  margin-top: 24rpx !important;
+}
+html[data-page-theme='brutal'] .input-card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  padding: 20rpx !important;
+}
+
+/* ---- 运行按钮 ---- */
+html[data-page-theme='brutal'] .action-section {
+  margin-top: 24rpx !important;
+}
+html[data-page-theme='brutal'] .primary-btn {
+  width: 100% !important;
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+  font-size: 30rpx !important;
+  font-weight: 800 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  padding: 20rpx 0 !important;
+  transition: transform .08s ease-out, box-shadow .08s ease-out;
+}
+html[data-page-theme='brutal'] .primary-btn:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .primary-btn[disabled] {
+  background: #E6E2DA !important;
+  color: #8A8A8A !important;
+  border-color: #8A8A8A !important;
+  box-shadow: 3px 3px 0 #8A8A8A !important;
+  transform: none !important;
+}
+
+/* ---- 结果区 ---- */
+html[data-page-theme='brutal'] .result-section {
+  margin-top: 24rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  padding: 20rpx !important;
+}
+
+/* 结果区：方化（原为 16px 圆角 + 柔光） */
+html[data-page-theme='brutal'] .result-area {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  padding: 20rpx !important;
+}
+html[data-page-theme='brutal'] .result-content {
+  border-radius: 0 !important;
+  background: #F3F1EC !important;
+  border: 2px solid #111111 !important;
+  padding: 16rpx !important;
+  font-size: 25rpx !important;
+  color: #111111 !important;
+  line-height: 1.6 !important;
+}

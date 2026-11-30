@@ -8,6 +8,7 @@
       <!-- 标题 -->
       <!-- 品牌 LOGO -->
       <image class="auth-logo-img" :class="{ 'auth-logo-img--dark': isDarkMode }" src="/static/ref/logo.png" mode="widthFix" />
+    <brand-logo class="auth-logo-brutal" size="112rpx" />
       <view class="title-section">
         <text class="title">智汇工具箱</text>
         <text class="subtitle">重置密码</text>
@@ -95,6 +96,7 @@
 
 <script setup>
 import { ref, nextTick, onBeforeUnmount } from 'vue'
+import BrandLogo from '@/components/BrandLogo.vue'
 import { sendCodeApi, resetPasswordApi } from '@/api/user'
 import { safeBack } from '@/utils/pageTransition'
 import { isDarkMode } from '@/utils/theme'

@@ -116,3 +116,112 @@
 [data-page-theme='brutal'] .empty { border-color: #111111 !important; }
 [data-page-theme='brutal'] .empty__title { font-weight: 800 !important; color: #111 !important; }
 
+/* 运行记录卡：左右对称留白（阴影不贴边），卡片间距 18rpx */
+html[data-page-theme='brutal'] .run-card {
+  margin: 0 24rpx 18rpx !important;
+  padding: 20rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .run-card:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .run-card__status {
+  padding: 2rpx 12rpx !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  font-size: 20rpx !important;
+  font-weight: 700 !important;
+  background: #FFFFFF !important;
+  color: #111111 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .run-card__status--success,
+html[data-page-theme='brutal'] .run-card__status--ok {
+  color: #1F7A3E !important;
+  border-color: #1F7A3E !important;
+  background: #EDF7F0 !important;
+  box-shadow: 2px 2px 0 #1F7A3E !important;
+}
+html[data-page-theme='brutal'] .run-card__status--fail,
+html[data-page-theme='brutal'] .run-card__status--error {
+  color: #C0392B !important;
+  border-color: #C0392B !important;
+  background: #FBE7E4 !important;
+  box-shadow: 2px 2px 0 #C0392B !important;
+}
+html[data-page-theme='brutal'] .run-card__time,
+html[data-page-theme='brutal'] .run-card__meta-item {
+  font-size: 21rpx !important;
+  color: #6B6B6B !important;
+}
+html[data-page-theme='brutal'] .run-card__goal {
+  display: block !important;
+  margin-top: 12rpx !important;
+  font-size: 26rpx !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+  line-height: 1.5 !important;
+}
+html[data-page-theme='brutal'] .run-card__meta {
+  margin-top: 10rpx !important;
+  display: flex !important;
+  gap: 16rpx !important;
+}
+
+/* 状态是数字：1=运行中 2=成功 3=失败（此前只写了 --success/--ok，实际不匹配） */
+html[data-page-theme='brutal'] .run-card__status--2 {
+  color: #1F7A3E !important;
+  border-color: #1F7A3E !important;
+  background: #EDF7F0 !important;
+  box-shadow: 2px 2px 0 #1F7A3E !important;
+}
+html[data-page-theme='brutal'] .run-card__status--3,
+html[data-page-theme='brutal'] .run-card__status--4 {
+  color: #C0392B !important;
+  border-color: #C0392B !important;
+  background: #FBE7E4 !important;
+  box-shadow: 2px 2px 0 #C0392B !important;
+}
+html[data-page-theme='brutal'] .run-card__status--1 {
+  color: #111111 !important;
+  border-color: #111111 !important;
+  background: #FFE9DA !important;
+}
+
+/* 状态徽标内边距（原来上下只有 1px，文字贴框） */
+html[data-page-theme='brutal'] .run-card__status {
+  padding: 6rpx 16rpx !important;
+  line-height: 1.4 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+/* 记录卡状态图标 */
+html[data-page-theme='brutal'] .run-card__ico {
+  width: 48rpx !important;
+  height: 48rpx !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  color: #111111 !important;
+  margin-right: 12rpx !important;
+}
+html[data-page-theme='brutal'] .run-card__ico--2 { color: #1F7A3E !important; border-color: #1F7A3E !important; }
+html[data-page-theme='brutal'] .run-card__ico--3,
+html[data-page-theme='brutal'] .run-card__ico--4 { color: #C0392B !important; border-color: #C0392B !important; }
+html[data-page-theme='brutal'] .run-card__head {
+  display: flex !important;
+  align-items: center !important;
+}
+html[data-page-theme='brutal'] .run-card__time {
+  margin-left: auto !important;
+}

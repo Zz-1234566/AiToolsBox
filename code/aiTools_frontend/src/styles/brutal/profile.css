@@ -63,3 +63,149 @@ html[data-page-theme='brutal'] .ap-card__chev span {
   font-weight: 700 !important;
 }
 
+
+/* 个人资料页：整页方化 */
+html[data-page-theme='brutal'] .page-container {
+  background: #F3F1EC !important;
+  padding: 0 24rpx 32rpx !important;
+}
+html[data-page-theme='brutal'] .profile-card {
+  margin-top: 20rpx !important;
+  padding: 24rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .avatar-section {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  padding: 8rpx 0 20rpx !important;
+  border-bottom: 2px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .avatar {
+  width: 128rpx !important;
+  height: 128rpx !important;
+  border-radius: 0 !important;
+  background: #F5671D !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #FFFFFF !important;
+}
+html[data-page-theme='brutal'] .avatar-img {
+  border-radius: 0 !important;
+}
+html[data-page-theme='brutal'] .avatar-icon {
+  color: #FFFFFF !important;
+}
+html[data-page-theme='brutal'] .avatar-tip {
+  margin-top: 12rpx !important;
+  font-size: 21rpx !important;
+  color: #6B6B6B !important;
+}
+html[data-page-theme='brutal'] .info-row {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding: 18rpx 0 !important;
+  border-bottom: 1px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .info-label {
+  font-size: 24rpx !important;
+  color: #6B6B6B !important;
+}
+html[data-page-theme='brutal'] .info-value {
+  font-size: 26rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .input-group {
+  margin-top: 20rpx !important;
+}
+html[data-page-theme='brutal'] .input-label {
+  display: block !important;
+  margin-bottom: 10rpx !important;
+  font-size: 24rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .input-field {
+  height: 84rpx !important;
+  padding: 0 18rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  font-size: 26rpx !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .btn-primary {
+  margin-top: 24rpx !important;
+  height: 88rpx !important;
+  background: #F5671D !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+  color: #FFFFFF !important;
+  font-size: 28rpx !important;
+  font-weight: 800 !important;
+}
+html[data-page-theme='brutal'] .btn-primary:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0 #111111 !important;
+}
+
+/* 我的模型页：表单标签与输入框留出间距，刷新按钮成按钮 */
+html[data-page-theme='brutal'] .form-row__label {
+  display: block !important;
+  margin-bottom: 10rpx !important;
+  font-size: 23rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .form-row {
+  margin-bottom: 20rpx !important;
+}
+html[data-page-theme='brutal'] .form-row__input,
+html[data-page-theme='brutal'] .form-row__picker {
+  height: 80rpx !important;
+  padding: 0 18rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  font-size: 25rpx !important;
+  color: #111111 !important;
+  box-sizing: border-box !important;
+}
+html[data-page-theme='brutal'] .section-title__action {
+  padding: 6rpx 18rpx !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  font-size: 22rpx !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .notice {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+
+/* 刷新按钮内边距；BYOK 卡阴影不裁 */
+html[data-page-theme='brutal'] .section-title__action {
+  padding: 10rpx 24rpx !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .content {
+  padding: 0 28rpx 32rpx !important;
+}

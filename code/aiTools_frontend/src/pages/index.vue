@@ -4,6 +4,7 @@
     <view class="brandbar">
       <view class="brandbar__mark">
         <image class="logo-img" :class="{ 'logo-img--dark': isDarkMode }" src="/static/ref/logo.png" mode="heightFix" />
+        <brand-logo class="brandbar__mark-brutal" size="88rpx" />
       </view>
       <text class="brandbar__name">AI Tools Box</text>
       <view class="brandbar__acts">
@@ -35,32 +36,24 @@
       <text class="sec__t">热门工具</text>
       <text class="sec__more" @click="goToCategory">全部 ›</text>
     </view>
-    <view class="marquee">
+    <scroll-view
+      scroll-x
+      class="marquee"
+      :show-scrollbar="false"
+      :scroll-left="marqueeScroll"
+      :scroll-with-animation="false"
+      @scroll="onMarqueeScroll"
+      @touchstart="onMarqueePause"
+      @touchend="onMarqueeResume"
+      @touchcancel="onMarqueeResume"
+      @mousedown="onMarqueePause"
+      @mouseup="onMarqueeResume"
+      @mouseleave="onMarqueeResume"
+    >
       <view class="marquee__track">
       <view v-for="(tool, i) in hotTools" :key="tool.id" class="tcell" @click="goToTool(tool.id)">
         <view class="tcell__ico" :class="{ 'tcell__ico--dark': i === 1 }">
-          <svg v-if="tool.iconType === 'doc'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-            <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>
-          </svg>
-          <svg v-else-if="tool.iconType === 'text'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-            <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M9 12h6M9 16h6"/>
-          </svg>
-          <svg v-else-if="tool.iconType === 'code'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-            <rect x="4" y="4" width="12" height="16" rx="2"/><path d="M16 8h2a2 2 0 012 2v8a2 2 0 01-2 2"/><path d="M8 9h4M8 13h4"/>
-          </svg>
-          <svg v-else-if="tool.iconType === 'video'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-            <rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4"/><path d="M9 13l2.5 1.8L9 16.5z"/>
-          </svg>
-          <svg v-else-if="tool.iconType === 'ocr'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
-            <path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2"/>
-            <path d="M8 12h8"/>
-          </svg>
-          <svg v-else-if="tool.iconType === 'audio'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-            <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0"/><path d="M12 18v3"/>
-          </svg>
-          <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-            <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/>
-          </svg>
+          <app-icon :name="getToolIcon(tool.id)" size="40rpx" />
         </view>
         <text class="tcell__n">{{ tool.name }}</text>
         <text class="tcell__d">{{ tool.desc }}</text>
@@ -68,39 +61,18 @@
     
       <view v-for="(tool, i) in hotTools" :key="'dup' + tool.id" class="tcell" @click="goToTool(tool.id)">
         <view class="tcell__ico" :class="{ 'tcell__ico--dark': i === 1 }">
-          <svg v-if="tool.iconType === 'doc'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-            <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>
-          </svg>
-          <svg v-else-if="tool.iconType === 'text'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-            <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M9 12h6M9 16h6"/>
-          </svg>
-          <svg v-else-if="tool.iconType === 'code'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-            <rect x="4" y="4" width="12" height="16" rx="2"/><path d="M16 8h2a2 2 0 012 2v8a2 2 0 01-2 2"/><path d="M8 9h4M8 13h4"/>
-          </svg>
-          <svg v-else-if="tool.iconType === 'video'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-            <rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4"/><path d="M9 13l2.5 1.8L9 16.5z"/>
-          </svg>
-          <svg v-else-if="tool.iconType === 'ocr'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
-            <path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2"/>
-            <path d="M8 12h8"/>
-          </svg>
-          <svg v-else-if="tool.iconType === 'audio'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-            <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0"/><path d="M12 18v3"/>
-          </svg>
-          <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-            <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/>
-          </svg>
+          <app-icon :name="getToolIcon(tool.id)" size="40rpx" />
         </view>
         <text class="tcell__n">{{ tool.name }}</text>
         <text class="tcell__d">{{ tool.desc }}</text>
       </view>
       </view>
-    </view>
+    </scroll-view>
 
     <!-- 轮播推荐：与热门工具同一批数据，定时轮换 -->
     <view class="wide" :key="bannerTool.id" @click="goToTool(bannerTool.id)">
       <view class="wide__thumb" :class="'wide__thumb--' + (bannerTool.iconType || 'image')">
-        <text class="wide__emoji">{{ bannerTool.emoji || '✨' }}</text>
+        <app-icon :name="getToolIcon(bannerTool.id)" size="40rpx" />
       </view>
       <view class="wide__body">
         <text class="wide__t">{{ bannerTool.name }}</text>
@@ -142,9 +114,11 @@
 
 <script setup>
 import { themeStyle, refreshTabBarStyle, isDarkMode } from '@/utils/theme'
+import BrandLogo from '@/components/BrandLogo.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { TOOLS, REALIZED_TOOLS, toolDetailUrl, getToolGradient, getToolCategoryTag, TOOL_SHORT_DESC } from '@/config/tools'
+import { TOOLS, REALIZED_TOOLS, toolDetailUrl, getToolGradient, getToolCategoryTag, TOOL_SHORT_DESC, getToolIcon } from '@/config/tools'
 import { favoriteListApi, favoriteAddApi, favoriteRemoveApi } from '@/api/favorite'
 import { switchTab } from '@/utils/pageTransition'
 import { STORAGE_KEYS } from '@/utils/auth'
@@ -172,13 +146,68 @@ const bannerTools = computed(() => hotTools.value.slice(0, 4))
 const bannerIndex = ref(0)
 const bannerTool = computed(() => bannerTools.value[bannerIndex.value] || hotTools.value[0] || {})
 let bannerTimer = null
+/*
+ * 热门工具横滑：匀速滚动 + 可手滑（手滑优先）。
+ * 轨道是两份列表拼接，滚动超过一份宽度就无动画地减掉一份，视觉上无缝。
+ */
+const marqueeScroll = ref(0)
+const marqueeAnimated = ref(false)
+let marqueeCur = 0
+let marqueeHalf = 0
+let marqueePaused = false
+let marqueeTimer = null
+let marqueeResumeTimer = null
+
+const measureMarquee = () => {
+  const q = uni.createSelectorQuery()
+  q.select('.marquee__track').boundingClientRect((r) => {
+    if (!r || !r.width) return
+    marqueeHalf = r.width / 2
+  }).exec()
+}
+
+const onMarqueeScroll = (e) => {
+  // 用户手滑后从这里继续，避免跳回自动位置
+  if (marqueePaused) marqueeCur = (e.detail && e.detail.scrollLeft) || 0
+}
+const onMarqueePause = () => {
+  marqueePaused = true
+  if (marqueeResumeTimer) { clearTimeout(marqueeResumeTimer); marqueeResumeTimer = null }
+}
+const onMarqueeResume = () => {
+  if (marqueeResumeTimer) clearTimeout(marqueeResumeTimer)
+  marqueeResumeTimer = setTimeout(() => { marqueePaused = false }, 2500)
+}
+
+const startMarquee = () => {
+  if (marqueeTimer) clearInterval(marqueeTimer)
+  marqueeTimer = setInterval(() => {
+    if (marqueePaused || !marqueeHalf) return
+    marqueeCur += 0.9
+    if (marqueeCur >= marqueeHalf) {
+      marqueeCur -= marqueeHalf
+      marqueeAnimated.value = false
+      marqueeScroll.value = marqueeCur
+      setTimeout(() => { marqueeAnimated.value = false }, 0)
+      return
+    }
+    marqueeScroll.value = marqueeCur
+  }, 16)
+}
+
 onMounted(() => {
   bannerTimer = setInterval(() => {
     if (!bannerTools.value.length) return
     bannerIndex.value = (bannerIndex.value + 1) % bannerTools.value.length
   }, 4000)
+  setTimeout(measureMarquee, 300)
+  startMarquee()
 })
-onUnmounted(() => { if (bannerTimer) clearInterval(bannerTimer) })
+onUnmounted(() => {
+  if (bannerTimer) clearInterval(bannerTimer)
+  if (marqueeTimer) clearInterval(marqueeTimer)
+  if (marqueeResumeTimer) clearTimeout(marqueeResumeTimer)
+})
 
 const userInfo = ref(null)
 const initials = computed(() => {
@@ -503,15 +532,13 @@ $ref-bg: var(--bg-page);
 .recent__chev { font-size: 36rpx; color: #C4C4CC; }
 
 /* 热门工具：单行循环滚动（内容复制两份，位移 -50% 实现无缝） */
-.marquee { overflow: hidden; margin: 0 32rpx; }
-.marquee__track { display: flex; gap: 16rpx; width: max-content; animation: marquee-flow 26s linear infinite; }
+/* 框架拉满整屏：原来被页面内边距切窄，左右各空 24rpx，左侧看着就是一条缝 */
+.marquee { margin: 0 -24rpx; width: calc(100% + 48rpx); white-space: nowrap; }
+/* uni 的 scroll-view 内层默认 width:100%，把轨道撑不出横向滚动范围 */
+.marquee :deep(.uni-scroll-view-content) { width: max-content; }
+.marquee__track { display: flex; gap: 16rpx; width: max-content; animation: none; }
 .marquee__track .tcell { flex: 0 0 auto; width: 200rpx; }
-@keyframes marquee-flow {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
-/* 用户按住在看的时候暂停，避免点错 */
-.marquee:active .marquee__track { animation-play-state: paused; }
+/* 自动滚动改为 JS 驱动（可手滑，手滑优先），动画已停用 */
 
 /* 轮播推荐卡：切换时淡入；position:relative 让指示点相对卡片定位（否则会跑到页面右下角） */
 .wide { position: relative; animation: wide-fade .45s ease; }

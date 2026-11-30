@@ -46,12 +46,6 @@
   box-shadow: 3px 3px 0 #111111 !important;
   background: #ffffff !important;
 }
-[data-page-theme='brutal'] .ai-avatar {
-  border-radius: 16rpx !important;
-  border: 2px solid #111111 !important;
-  background: #FFFFFF !important;
-  box-shadow: 3px 3px 0 #111111 !important;
-}
 /* 徽标外层（圆形小圆点）改成白底黑框方块；
    注意 .ai-badge__ico 是 <svg> 本身，不能给它加背景/边框 —— 之前那一下把灯泡涂成了橙方块 */
 [data-page-theme='brutal'] .ai-badge {
@@ -128,3 +122,126 @@
   white-space: nowrap !important;
 }
 [data-page-theme='brutal'] .composer__send { flex: 0 0 auto !important; }
+
+/* 顶栏菜单键与模型选择器：和其它控件同一套方框语言 */
+html[data-page-theme='brutal'] .topbar__menu {
+  width: 60rpx !important;
+  height: 60rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .composer__model {
+  padding: 0 14rpx !important;
+  height: 56rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  color: #111111 !important;
+  font-size: 22rpx !important;
+  max-width: 240rpx !important;
+}
+
+/* 抽屉底部按钮区方角 */
+html[data-page-theme='brutal'] .drawer__foot {
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  border-top: 2px solid #111111 !important;
+}
+
+/* 上下文用量环：别做裸圆环，收进方框按钮 */
+html[data-page-theme='brutal'] .composer__ring {
+  width: 56rpx !important;
+  height: 56rpx !important;
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html[data-page-theme='brutal'] .composer__ctx-ring {
+  width: 30rpx !important;
+  height: 30rpx !important;
+}
+html[data-page-theme='brutal'] .composer__ctx-ring circle:first-child {
+  stroke: #C9C5BB !important;
+}
+html[data-page-theme='brutal'] .composer__ctx-ring circle:last-child {
+  stroke: #F5671D !important;
+}
+
+
+/* 输入行控件统一高度，消除参差 */
+html[data-page-theme='brutal'] .composer__row {
+  align-items: center !important;
+}
+html[data-page-theme='brutal'] .composer__plus,
+html[data-page-theme='brutal'] .composer__skill,
+html[data-page-theme='brutal'] .composer__ring,
+html[data-page-theme='brutal'] .composer__model,
+html[data-page-theme='brutal'] .composer__send {
+  height: 60rpx !important;
+  min-height: 60rpx !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html[data-page-theme='brutal'] .composer__plus,
+html[data-page-theme='brutal'] .composer__send {
+  width: 60rpx !important;
+  min-width: 60rpx !important;
+  padding: 0 !important;
+}
+html[data-page-theme='brutal'] .composer__model {
+  padding: 0 16rpx !important;
+}
+/* 展开箭头朝下 */
+html[data-page-theme='brutal'] .composer__model .composer__chev,
+html[data-page-theme='brutal'] .composer__model .composer__chev span {
+  display: inline-block !important;
+  transform: rotate(90deg) !important;
+}
+
+/* 智能体头像：只在黑白橙主题里换皮（方框 + 2px 墨线 + 橙色硬阴影），
+   浅色/深色主题保持原样 —— 不要写成全局选择器 */
+html[data-page-theme='brutal'] .topbar__avatar .ai-avatar-wrap .ai-avatar {
+  --ai-line: #111111;
+  --ai-accent: #F5671D;
+  --ai-face: #FFFFFF;
+  --ai-mask: #111111;
+  --ai-eye: #FFFFFF;
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  box-shadow: 4px 4px 0 #F5671D !important;
+  padding: 2rpx !important;
+}
+html[data-page-theme='brutal'] .topbar__avatar .ai-avatar-wrap {
+  border-radius: 0 !important;
+}
+html[data-page-theme='brutal'] .topbar__avatar .ai-avatar__svg {
+  width: 78% !important;
+  height: 78% !important;
+}
+
+/* 头像：黑白橙主题用线性 SVG，隐藏真实贴图；其他主题反之 */
+html[data-page-theme='brutal'] .topbar__avatar .ai-avatar__img {
+  display: none !important;
+}
+html[data-page-theme='brutal'] .topbar__avatar .ai-avatar__svg {
+  display: block !important;
+  width: 78% !important;
+  height: 78% !important;
+}

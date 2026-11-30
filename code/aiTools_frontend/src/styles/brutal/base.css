@@ -1,0 +1,6 @@
+
+/* 首页热门工具横滑：uni 的 scroll-view 内层 content 默认 width:100%，
+   导致 flex + max-content 的轨道撑不出横向滚动范围，这里放开 */
+.marquee .uni-scroll-view-content {
+  width: max-content;
+}

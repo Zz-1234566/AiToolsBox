@@ -15,3 +15,149 @@
   border-radius: 0 !important;
 }
 
+/* 收藏页：整体方化（卡片/按钮/tab 选中态） */
+html[data-page-theme='brutal'] .fav-page {
+  background: #F3F1EC !important;
+  padding: 0 24rpx 32rpx !important;
+}
+html[data-page-theme='brutal'] .fav-head__title {
+  font-size: 40rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .fav-tab {
+  padding: 10rpx 24rpx !important;
+  font-size: 24rpx !important;
+  font-weight: 700 !important;
+  color: #111111 !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .fav-tab--active {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+}
+html[data-page-theme='brutal'] .fav-search {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  padding: 0 18rpx !important;
+  height: 76rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12rpx !important;
+}
+html[data-page-theme='brutal'] .fav-search__input {
+  font-size: 25rpx !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .fav-section {
+  font-size: 24rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+  padding-left: 16rpx !important;
+  border-left: 6rpx solid #F5671D !important;
+  line-height: 1.2 !important;
+}
+html[data-page-theme='brutal'] .fav-item,
+html[data-page-theme='brutal'] .fav-card {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .fav-item__name,
+html[data-page-theme='brutal'] .fav-card__title {
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .fav-item__act,
+html[data-page-theme='brutal'] .fav-act,
+html[data-page-theme='brutal'] .fav-btn {
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  font-weight: 700 !important;
+}
+html[data-page-theme='brutal'] .fav-item__act--primary,
+html[data-page-theme='brutal'] .fav-act--primary,
+html[data-page-theme='brutal'] .fav-btn--primary {
+  background: #F5671D !important;
+  border-color: #111111 !important;
+  color: #FFFFFF !important;
+}
+
+/* 真实类名：fav-tool / fav-prompt */
+html[data-page-theme='brutal'] .fav-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 18rpx !important;
+}
+html[data-page-theme='brutal'] .fav-tool,
+html[data-page-theme='brutal'] .fav-prompt {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  padding: 18rpx 20rpx !important;
+}
+html[data-page-theme='brutal'] .fav-tool__name,
+html[data-page-theme='brutal'] .fav-prompt__name {
+  font-size: 27rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .fav-tool__desc {
+  font-size: 22rpx !important;
+  color: #6B6B6B !important;
+  line-height: 1.5 !important;
+}
+html[data-page-theme='brutal'] .fav-tool__acts {
+  display: flex !important;
+  gap: 14rpx !important;
+  margin-top: 14rpx !important;
+}
+html[data-page-theme='brutal'] .fav-tool__btn,
+html[data-page-theme='brutal'] .fav-tool__cancel,
+html[data-page-theme='brutal'] .fav-prompt__cancel {
+  flex: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 68rpx !important;
+  font-size: 24rpx !important;
+  font-weight: 700 !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  color: #111111 !important;
+  background: #FFFFFF !important;
+}
+html[data-page-theme='brutal'] .fav-tool__btn {
+  background: #F5671D !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+}
+html[data-page-theme='brutal'] .fav-tool__btn:active,
+html[data-page-theme='brutal'] .fav-tool__cancel:active,
+html[data-page-theme='brutal'] .fav-prompt__cancel:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .fav-tool .tool-avatar,
+html[data-page-theme='brutal'] .fav-prompt .tool-avatar {
+  background: #111111 !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #F5671D !important;
+}
+html[data-page-theme='brutal'] .redesign-tag {
+  border: 1px solid #111111 !important;
+  border-radius: 0 !important;
+  color: #111111 !important;
+  background: #F3F1EC !important;
+  font-size: 19rpx !important;
+}

@@ -1,0 +1,196 @@
+/* 设置页（settings.vue）—— 黑白橙主题
+   规范见 styles/theme-spec-brutal.md：零圆角、2px 黑描边、位移阴影、橙色只做「当前选中 + 主操作」 */
+
+html[data-page-theme='brutal'] .page-container {
+  background: #F3F1EC !important;
+}
+
+/* ---- 分组标题：左侧 6rpx 橙条 ---- */
+html[data-page-theme='brutal'] .settings-group {
+  margin-top: 32rpx !important;
+}
+html[data-page-theme='brutal'] .settings-group .group-title {
+  padding-left: 16rpx !important;
+  margin-bottom: 14rpx !important;
+  font-size: 28rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+  border-left: 6rpx solid #F5671D !important;
+  line-height: 1.2 !important;
+}
+
+/* ---- 分组卡片：白底 + 2px 黑框 + 4px 位移阴影 ---- */
+html[data-page-theme='brutal'] .settings-group .group-card {
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+  padding: 0 24rpx !important;
+}
+
+/* ---- 行 ---- */
+html[data-page-theme='brutal'] .setting-item {
+  height: 112rpx !important;
+  border-bottom: 1px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .setting-item:last-child {
+  border-bottom: none !important;
+}
+html[data-page-theme='brutal'] .setting-item:active {
+  background: #FFE9DA !important;
+}
+
+/* ---- 左侧图标：方块 + 2px 描边 ---- */
+html[data-page-theme='brutal'] .setting-item .item-icon {
+  border-radius: 0 !important;
+  background: #F3F1EC !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  margin-right: 20rpx !important;
+}
+html[data-page-theme='brutal'] .setting-item .item-icon .icon,
+html[data-page-theme='brutal'] .setting-item .item-icon svg {
+  color: #111111 !important;
+}
+
+/* ---- 文字 ---- */
+html[data-page-theme='brutal'] .setting-item .item-text {
+  color: #111111 !important;
+  font-weight: 600 !important;
+  font-size: 28rpx !important;
+}
+html[data-page-theme='brutal'] .setting-item .item-desc,
+html[data-page-theme='brutal'] .theme-desc {
+  color: #6B6B6B !important;
+  font-size: 22rpx !important;
+}
+html[data-page-theme='brutal'] .item-chevron,
+html[data-page-theme='brutal'] .arrow-icon {
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .item-extra {
+  color: #6B6B6B !important;
+}
+
+/* ---- 外观：三套主题卡片 ---- */
+html[data-page-theme='brutal'] .theme-row {
+  padding: 12rpx 0 !important;
+  height: auto !important;
+  min-height: 112rpx !important;
+}
+html[data-page-theme='brutal'] .theme-row:active {
+  background: #F3F1EC !important;
+}
+html[data-page-theme='brutal'] .theme-swatch {
+  width: 64rpx !important;
+  height: 64rpx !important;
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .theme-swatch--light { background: #FFFFFF !important; }
+html[data-page-theme='brutal'] .theme-swatch--dark  { background: #14130F !important; }
+html[data-page-theme='brutal'] .theme-swatch--brutal{ background: #F3F1EC !important; }
+html[data-page-theme='brutal'] .swatch-dot {
+  border-radius: 0 !important;
+  width: 14rpx !important;
+  height: 14rpx !important;
+}
+html[data-page-theme='brutal'] .swatch-dot--a { background: #F5671D !important; }
+html[data-page-theme='brutal'] .swatch-dot--b { background: #111111 !important; }
+
+/* 选中标记：方块 + 橙色实心（不用圆环） */
+html[data-page-theme='brutal'] .theme-radio {
+  width: 34rpx !important;
+  height: 34rpx !important;
+  border-radius: 0 !important;
+  border: 2px solid #111111 !important;
+  background: #FFFFFF !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  position: relative;
+}
+html[data-page-theme='brutal'] .theme-radio--on {
+  border: 2px solid #111111 !important;
+  background: #F5671D !important;
+}
+html[data-page-theme='brutal'] .theme-radio--on::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14rpx;
+  height: 8rpx;
+  border-left: 3rpx solid #FFFFFF;
+  border-bottom: 3rpx solid #FFFFFF;
+  transform: translate(-50%, -60%) rotate(-45deg);
+}
+
+/* ---- 语言开关：方块轨道 ---- */
+html[data-page-theme='brutal'] .lang-switch .switch-track {
+  border-radius: 0 !important;
+  width: 84rpx !important;
+  height: 44rpx !important;
+  background: #F3F1EC !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  padding: 0 !important;
+}
+html[data-page-theme='brutal'] .lang-switch .switch-track.active {
+  background: #F5671D !important;
+}
+html[data-page-theme='brutal'] .lang-switch .switch-thumb {
+  border-radius: 0 !important;
+  width: 34rpx !important;
+  height: 34rpx !important;
+  background: #111111 !important;
+  box-shadow: none !important;
+}
+html[data-page-theme='brutal'] .lang-switch .switch-track.active .switch-thumb {
+  background: #FFFFFF !important;
+}
+
+/* ---- 退出登录：只用红色描边 + 文字，不做大色块 ---- */
+html[data-page-theme='brutal'] .setting-item--logout {
+  border-bottom: none !important;
+}
+html[data-page-theme='brutal'] .setting-item--logout .item-text,
+html[data-page-theme='brutal'] .item-text--logout {
+  color: #C0392B !important;
+  font-weight: 800 !important;
+}
+html[data-page-theme='brutal'] .item-icon.logout-icon {
+  background: #FBE7E4 !important;
+  border-color: #C0392B !important;
+  color: #C0392B !important;
+}
+html[data-page-theme='brutal'] .item-icon.logout-icon svg {
+  color: #C0392B !important;
+}
+
+/* ---- 版本信息 ---- */
+html[data-page-theme='brutal'] .version-info,
+html[data-page-theme='brutal'] .version-text {
+  color: #6B6B6B !important;
+  font-size: 22rpx !important;
+  border: none !important;
+}
+
+/* 修正：主题名与描述在 uni 里是行内 text，会叠在一起 */
+html[data-page-theme='brutal'] .page-content {
+  padding: 0 24rpx 32rpx !important;
+}
+html[data-page-theme='brutal'] .theme-meta {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6rpx !important;
+  margin-left: 16rpx !important;
+}
+html[data-page-theme='brutal'] .theme-meta .item-text {
+  display: block !important;
+  line-height: 1.2 !important;
+}
+html[data-page-theme='brutal'] .theme-desc {
+  display: block !important;
+  line-height: 1.3 !important;
+  color: #6B6B6B !important;
+}

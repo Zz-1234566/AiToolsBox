@@ -127,3 +127,69 @@ html[data-page-theme='brutal'] .upload-card {
   background: #FFFFFF !important;
 }
 
+
+/* 图片去背景：标题单行、模型卡配色统一 */
+html[data-page-theme='brutal'] .topbar__title {
+  font-size: 30rpx !important;
+  white-space: nowrap !important;
+}
+html[data-page-theme='brutal'] .model-opt {
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .model-opt--on {
+  background: #FFE9DA !important;
+}
+
+/* 模型卡：单选标记方化 + 卡片内部对齐 */
+html[data-page-theme='brutal'] .model-opt {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16rpx !important;
+  padding: 18rpx 20rpx !important;
+  margin-bottom: 14rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .model-opt--on {
+  background: #FFE9DA !important;
+}
+html[data-page-theme='brutal'] .model-opt__radio {
+  width: 32rpx !important;
+  height: 32rpx !important;
+  flex-shrink: 0 !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+}
+html[data-page-theme='brutal'] .model-opt__radio--on {
+  background: #F5671D !important;
+}
+html[data-page-theme='brutal'] .model-opt__name {
+  font-size: 26rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .model-opt__desc {
+  font-size: 21rpx !important;
+  color: #6B6B6B !important;
+}
+html[data-page-theme='brutal'] .upload-card {
+  background: #FFFFFF !important;
+  border: 2px dashed #111111 !important;
+  border-radius: 0 !important;
+}
+
+/* 顶部副标题换行，别和标题挤一行 */
+html[data-page-theme='brutal'] .topbar__row + .topbar__desc,
+html[data-page-theme='brutal'] .topbar__desc {
+  display: block !important;
+  margin-top: 6rpx !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}

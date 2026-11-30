@@ -15,3 +15,171 @@
   color: #fff !important;
 }
 
+
+/* 搜索页：搜索栏方化 + 标题橙条 + 结果行 */
+html[data-page-theme='brutal'] .page-container {
+  background: #F3F1EC !important;
+}
+html[data-page-theme='brutal'] .stbar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12rpx !important;
+  padding: 16rpx 24rpx !important;
+  background: #F3F1EC !important;
+  border-bottom: 2px solid #111111 !important;
+}
+html[data-page-theme='brutal'] .stbar__back {
+  width: 64rpx !important;
+  height: 64rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  font-size: 32rpx !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .stbar__box {
+  flex: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12rpx !important;
+  height: 72rpx !important;
+  padding: 0 20rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .stbar__input {
+  flex: 1 !important;
+  font-size: 26rpx !important;
+  color: #111111 !important;
+  background: transparent !important;
+}
+html[data-page-theme='brutal'] .input-placeholder {
+  color: #9B9B9B !important;
+}
+html[data-page-theme='brutal'] .stbar__clear,
+html[data-page-theme='brutal'] .stbar__go {
+  color: #111111 !important;
+  font-weight: 700 !important;
+}
+html[data-page-theme='brutal'] .page-content {
+  padding: 20rpx 24rpx 32rpx !important;
+}
+html[data-page-theme='brutal'] .hot-title {
+  display: block !important;
+  margin: 8rpx 0 16rpx !important;
+  padding-left: 16rpx !important;
+  font-size: 28rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+  border-left: 6rpx solid #F5671D !important;
+  line-height: 1.2 !important;
+}
+html[data-page-theme='brutal'] .hot-item,
+html[data-page-theme='brutal'] .result-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 18rpx !important;
+  padding: 20rpx !important;
+  margin-bottom: 16rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .hot-item:active,
+html[data-page-theme='brutal'] .result-item:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .hot-icon,
+html[data-page-theme='brutal'] .result-icon {
+  width: 72rpx !important;
+  height: 72rpx !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #F5671D !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  color: #FFFFFF !important;
+}
+html[data-page-theme='brutal'] .hot-name,
+html[data-page-theme='brutal'] .result-name {
+  font-size: 28rpx !important;
+  font-weight: 800 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .hot-desc,
+html[data-page-theme='brutal'] .result-desc {
+  font-size: 22rpx !important;
+  color: #6B6B6B !important;
+  margin-top: 6rpx !important;
+}
+html[data-page-theme='brutal'] .arrow-icon {
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .empty-state,
+html[data-page-theme='brutal'] .empty-text {
+  color: #6B6B6B !important;
+  font-size: 24rpx !important;
+}
+
+/* 搜索栏不能溢出：box 允许收缩，页面两侧留白对称 */
+html[data-page-theme='brutal'] .stbar__box {
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+html[data-page-theme='brutal'] .stbar__back {
+  flex: 0 0 auto !important;
+  line-height: 1 !important;
+}
+html[data-page-theme='brutal'] .page-content {
+  padding-right: 28rpx !important;
+}
+html[data-page-theme='brutal'] .hot-item,
+html[data-page-theme='brutal'] .result-item {
+  margin-right: 2rpx !important;
+}
+
+/* 工具图标块：外层橙色方块已由 .hot-icon 提供，内层 ToolIcon 只保留白色线性图形 */
+html[data-page-theme='brutal'] .hot-item .tool-icon,
+html[data-page-theme='brutal'] .result-item .tool-icon,
+html[data-page-theme='brutal'] .empty-state .tool-icon {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  color: #FFFFFF !important;
+}
+html[data-page-theme='brutal'] .hot-item .tool-icon svg,
+html[data-page-theme='brutal'] .result-item .tool-icon svg,
+html[data-page-theme='brutal'] .empty-state .tool-icon svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+/* 搜索动作按钮收进方框语言 */
+html[data-page-theme='brutal'] .stbar__go {
+  width: 64rpx !important;
+  height: 64rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #F5671D !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  color: #FFFFFF !important;
+  flex-shrink: 0 !important;
+}
+html[data-page-theme='brutal'] .stbar__go svg,
+html[data-page-theme='brutal'] .stbar__go .app-icon {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}

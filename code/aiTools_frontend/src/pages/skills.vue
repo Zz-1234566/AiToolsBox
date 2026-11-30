@@ -15,7 +15,7 @@
       <!-- 列表 -->
       <block v-if="!detail">
         <view v-for="s in list" :key="s.code" class="card" @click="open(s.code)">
-          <view class="card__ico">📄</view>
+          <view class="card__ico"><app-icon :name="skillIcon(s.code)" size="40rpx" /></view>
           <view class="card__body">
             <text class="card__t">{{ s.title }}</text>
             <text class="card__s">v{{ s.version }} · {{ s.code }}</text>
@@ -69,6 +69,7 @@ import { ref } from 'vue'
 import { showModal } from '@/utils/dialog'
 import { onLoad } from '@dcloudio/uni-app'
 import MarkdownView from '@/components/MarkdownView.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { listSkills, getSkill, saveSkillDraft, publishSkill, reimportSkill, discardSkill, trySkillDraft } from '@/api/skill'
 import { downloadOutput, outputKindOf } from '@/utils/fileAction'
 import { isAdmin } from '@/utils/auth'
@@ -87,6 +88,18 @@ const load = async () => {
   } catch (e) {
     list.value = []
   }
+}
+
+// 技能码 → 统一图标（Lucide）
+const skillIcon = (code) => {
+  const map = {
+    'doc-generate': 'file-text',
+    'docx-edit': 'file-pen',
+    'pdf-ops': 'file-type',
+    'pptx-generate': 'presentation',
+    'xlsx-fill': 'table-2'
+  }
+  return map[code] || 'box'
 }
 
 const open = async (code) => {

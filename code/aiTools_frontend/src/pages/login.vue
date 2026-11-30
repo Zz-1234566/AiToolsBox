@@ -2,6 +2,7 @@
   <view class="auth-wrap">
     <!-- 顶部 LOGO -->
     <image class="auth-logo-img" :class="{ 'auth-logo-img--dark': isDarkMode }" src="/static/ref/logo.png" mode="widthFix" />
+    <brand-logo class="auth-logo-brutal" size="112rpx" />
     <text class="auth-brand">AI Tools Box</text>
 
     <text class="auth-title">欢迎回来</text>
@@ -54,6 +55,7 @@
 
 <script setup>
 import { STORAGE_KEYS } from '@/utils/auth'
+import BrandLogo from '@/components/BrandLogo.vue'
 import { ref, nextTick } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { request } from '../api/request'

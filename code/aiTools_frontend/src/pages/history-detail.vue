@@ -48,7 +48,7 @@
           <text v-if="!item.inputContent && !inputFile" class="hd-box__empty">（无输入）</text>
           <!-- 文件类输入：只显示文件名 + 下载入口，不把 COS 签名 URL 铺在页面上 -->
           <view v-else-if="inputFile" class="hd-inputfile" hover-class="hd-inputfile--hover" @click="onInputFileTap">
-            <text class="hd-inputfile__icon">{{ fileIcon(inputFile.ext) }}</text>
+            <app-icon class="hd-inputfile__icon" :name="fileIcon(inputFile.ext)" size="32rpx" />
             <view class="hd-inputfile__name">
               <text class="hd-inputfile__base">{{ inputFile.base }}</text><text class="hd-inputfile__ext">{{ inputFile.suffix }}</text>
             </view>
@@ -86,7 +86,7 @@
               hover-class="hd-inputfile--hover"
               @click="onVisualTap"
             >
-              <text class="hd-inputfile__icon">🎵</text>
+              <app-icon class="hd-inputfile__icon" name="music" size="32rpx" />
               <view class="hd-inputfile__name">
                 <text class="hd-inputfile__base">{{ visualResult.name }}</text>
               </view>
@@ -105,7 +105,7 @@
             </view>
             <!-- 通用文件（pdf 等）：给图标 + 文件名 + 打开入口 -->
             <view v-else class="hd-inputfile" hover-class="hd-inputfile--hover" @click="onVisualTap">
-              <text class="hd-inputfile__icon">{{ fileIcon(visualResult.ext) }}</text>
+              <app-icon class="hd-inputfile__icon" :name="fileIcon(visualResult.ext)" size="32rpx" />
               <view class="hd-inputfile__name">
                 <text class="hd-inputfile__base">{{ visualResult.name }}</text>
               </view>
@@ -160,7 +160,7 @@
       <view v-if="files.length" class="hd-block">
         <text class="hd-block__title">附件</text>
         <view v-for="f in files" :key="f.id" class="hd-file" @click="onOpenFile(f)">
-          <text class="hd-file__icon">📎</text>
+          <app-icon class="hd-file__icon" name="paperclip" size="32rpx" />
           <text class="hd-file__name">{{ f.fileName || '文件' }}</text>
           <text class="hd-file__action">下载</text>
         </view>
@@ -183,6 +183,7 @@
 
 <script setup>
 import { themeStyle } from '@/utils/theme'
+import AppIcon from '@/components/AppIcon.vue'
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { historyListByToolApi } from '@/api/history'
@@ -201,13 +202,13 @@ const statusOk = computed(() => !!item.value && item.value.status === 1)
 const files = computed(() => (item.value && item.value.files) || [])
 const hasPrompt = computed(() => !!item.value && (item.value.promptFormat || item.value.promptGenerate))
 
-/** 文件图标（按扩展名粗分，与详情页既有 emoji 风格一致） */
+/** 文件图标：按扩展名映射到统一的 Lucide 图标名（不再用 emoji，避免不同系统字形不一致） */
 const fileIcon = (ext) => {
-  if (isAudioExt(ext)) return '🎵'
-  if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].indexOf(ext) >= 0) return '🖼️'
-  if (ext === 'pdf') return '📕'
-  if (['doc', 'docx', 'txt', 'md'].indexOf(ext) >= 0) return '📄'
-  return '📎'
+  if (isAudioExt(ext)) return 'music'
+  if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].indexOf(ext) >= 0) return 'image'
+  if (ext === 'pdf') return 'file'
+  if (['doc', 'docx', 'txt', 'md'].indexOf(ext) >= 0) return 'file-text'
+  return 'paperclip'
 }
 
 /**

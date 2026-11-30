@@ -44,3 +44,108 @@ html[data-page-theme='brutal'] .ap-btn {
 }
 html[data-page-theme='brutal'] .ap-btn--primary { background: #F5671D !important; color: #FFFFFF !important; }
 
+
+/* 搜索栏 / 顶部按钮 / 列表留白 */
+html[data-page-theme='brutal'] .ap-search {
+  display: flex !important;
+  gap: 12rpx !important;
+  padding: 16rpx 24rpx 0 !important;
+}
+html[data-page-theme='brutal'] .ap-search__input {
+  flex: 1 !important;
+  height: 76rpx !important;
+  padding: 0 18rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  font-size: 25rpx !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .ap-search__btn {
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 76rpx !important;
+  padding: 0 28rpx !important;
+  background: #F5671D !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+  color: #FFFFFF !important;
+  font-size: 25rpx !important;
+  font-weight: 800 !important;
+}
+html[data-page-theme='brutal'] .ap-search__btn:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0 #111111 !important;
+}
+html[data-page-theme='brutal'] .ap-top__act {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 60rpx !important;
+  height: 60rpx !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  color: #111111 !important;
+}
+html[data-page-theme='brutal'] .ap-list {
+  padding: 16rpx 24rpx 32rpx !important;
+}
+html[data-page-theme='brutal'] .ap-card {
+  margin-bottom: 18rpx !important;
+}
+html[data-page-theme='brutal'] .ap-card__head {
+  padding: 18rpx 20rpx !important;
+}
+html[data-page-theme='brutal'] .ap-card__badge {
+  margin-left: 10rpx !important;
+  font-size: 19rpx !important;
+}
+html[data-page-theme='brutal'] .ap-card__chev {
+  color: #111111 !important;
+  font-weight: 700 !important;
+}
+html[data-page-theme='brutal'] .ap-empty {
+  padding: 48rpx 0 !important;
+  text-align: center !important;
+  color: #6B6B6B !important;
+  font-size: 24rpx !important;
+}
+
+/* 用户卡左侧图标块 */
+html[data-page-theme='brutal'] .ap-card__ava {
+  width: 56rpx !important;
+  height: 56rpx !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #111111 !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #F5671D !important;
+  color: #FFFFFF !important;
+  margin-right: 16rpx !important;
+}
+html[data-page-theme='brutal'] .ap-card__who {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10rpx !important;
+  flex-wrap: wrap !important;
+}
+
+/* 顶部时钟按钮：图标严格居中 */
+html[data-page-theme='brutal'] .ap-top__act {
+  line-height: 0 !important;
+}
+html[data-page-theme='brutal'] .ap-top__act svg {
+  display: block !important;
+  width: 34rpx !important;
+  height: 34rpx !important;
+  margin: auto !important;
+}

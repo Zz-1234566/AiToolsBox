@@ -146,7 +146,7 @@
               <view v-else class="run-files">
                 <view v-for="(f, fi) in runInputs[n.nodeId].files" :key="fi" class="run-file-item"
                       @click.stop="openFile(f)">
-                  <text class="run-file-item__icon">📎</text>
+                  <app-icon class="run-file-item__icon" name="paperclip" size="28rpx" />
                   <text class="run-file-item__name">{{ fileDisplayName(f) }}</text>
                 </view>
               </view>
@@ -226,6 +226,7 @@
 
 <script setup>
 import { themeStyle, refreshTabBarStyle } from '@/utils/theme'
+import AppIcon from '@/components/AppIcon.vue'
 import { showModal } from '@/utils/dialog'
 import { pickFiles } from '@/utils/filePicker'
 import { ref, reactive, computed, nextTick } from 'vue'

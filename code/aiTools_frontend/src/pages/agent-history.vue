@@ -23,6 +23,9 @@
       <!-- 列表 -->
       <view v-for="r in runs" :key="r.runId" class="run-card" @click="openDetail(r)">
         <view class="run-card__head">
+          <view class="run-card__ico" :class="'run-card__ico--' + r.status">
+            <app-icon :name="r.status === 2 ? 'circle-check' : (r.status === 1 ? 'loader' : 'circle-x')" size="30rpx" />
+          </view>
           <text class="run-card__status" :class="'run-card__status--' + r.status">{{ r.statusLabel }}</text>
           <text class="run-card__time">{{ r.createTime }}</text>
         </view>
@@ -69,6 +72,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { listAgentRuns, getAgentRun } from '@/api/agent'
 import { safeBack } from '@/utils/pageTransition'
