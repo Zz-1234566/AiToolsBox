@@ -80,6 +80,24 @@ def normalize_slide(sl):
             if len(parts) >= 2:
                 sl['items'] = [{'title': x} for x in parts]
                 items = sl['items']
+    if str(sl.get('type')) == 'table':
+        # 单元格可能是数字/None/嵌套列表，统一成字符串；条目本身也可能是 list 或标量
+        norm = []
+        for it in items:
+            if isinstance(it, dict):
+                cells = it.get('cells')
+                if not isinstance(cells, list) or not cells:
+                    cells = [v for k, v in it.items() if k != 'cells']
+                it['cells'] = ['' if c is None else str(c) for c in cells]
+                norm.append(it)
+            elif isinstance(it, (list, tuple)):
+                norm.append({'cells': ['' if c is None else str(c) for c in it]})
+            else:
+                norm.append({'cells': [str(it)]})
+        sl['items'] = norm
+        if sl.get('headers') is not None and not isinstance(sl['headers'], list):
+            sl['headers'] = [str(sl['headers'])]
+
     for it in items:
         if not isinstance(it, dict):
             continue
@@ -344,6 +362,21 @@ class Deck:
     def closing(self, sl, page, total):
         s = self.new()
         self.rect(s, 0, 0, 1280, 720, 'bg')
+        # 底色浅的主题上「米白字」读不清（对比度 3.5）：按背景亮度自动选文字色
+        def _lum(c):
+            def f(v):
+                v = v / 255
+                return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+            return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
+
+        def _ratio(a, b):
+            la, lb = _lum(a), _lum(b)
+            hi, lo = max(la, lb), min(la, lb)
+            return (hi + 0.05) / (lo + 0.05)
+
+        bg = self.C.get('bg')
+        # 直接比两种文字色的对比度，谁高用谁（浅底用墨色、深底用米白，红底这种取墨色更清楚）
+        fg = 'ink' if (bg is None or _ratio(self.C['ink'], bg) >= _ratio(self.C['cream'], bg)) else 'cream'
         self.circle(s, 1000, -160, 480, 'blue')
         if (self.STYLE.get('border', 0) or 0) == 0:
             self.rect(s, 0, 600, 1280, 120, 'ink')
@@ -355,10 +388,10 @@ class Deck:
         lines = math.ceil(len(title) / per_line)
         th = lines * pt * 1.32
         top = 300 - th / 2
-        self.box(s, 83, top, 1050, th + 20, title, pt, color='cream', bold=True, spacing=1.12)
-        self.box(s, 87, top + th + 18, 820, 34, sl.get('sub','恳请各位老师批评指正'), 22, color='cream', op=.92)
-        self.box(s, 83, self.L['footer_y'], 320, 14, "SIG · 智汇工具箱", 10, color='cream', op=.85, mono=True)
-        self.box(s, 1080, self.L['footer_y'], 117, 14, f"{page:02d} / {total:02d}", 10, color='cream', op=.85, mono=True, align=PP_ALIGN.RIGHT)
+        self.box(s, 83, top, 1050, th + 20, title, pt, color=fg, bold=True, spacing=1.12)
+        self.box(s, 87, top + th + 18, 820, 34, sl.get('sub','恳请各位老师批评指正'), 22, color=fg, op=1.0)
+        self.box(s, 83, self.L['footer_y'], 320, 14, "SIG · 智汇工具箱", 10, color=fg, op=.85, mono=True)
+        self.box(s, 1080, self.L['footer_y'], 117, 14, f"{page:02d} / {total:02d}", 10, color=fg, op=.85, mono=True, align=PP_ALIGN.RIGHT)
 
     def cards(self, sl, rc, page, total):
         s = self.new()
@@ -567,15 +600,19 @@ class Deck:
             self.rect(s, 83, top, 1120, row_h, 'ink', op=1.0)
             cw = 1120 / len(heads)
             for i, h in enumerate(heads):
-                self.box(s, 100+i*cw, top+row_h/2-9, cw-20, 18, h, self.T['label'], color='cream', mono=True, bold=True)
+                self.box(s, 100+i*cw, top+row_h/2-9, cw-20, 18, '' if h is None else str(h),
+                         self.T['label'], color='cream', mono=True, bold=True)
             top += row_h
-        cw = 1120 / max(len(items[0]['cells']) if items else 1, 1)
+        first_cells = items[0].get('cells') if items else None
+        cw = 1120 / max(len(first_cells) if isinstance(first_cells, list) and first_cells else 1, 1)
         for k, it in enumerate(items):
             y = top + k*row_h
             if k % 2 == 0: self.rect(s, 83, y, 1120, row_h, 'cream', op=.14)
-            for i, cell in enumerate(it['cells']):
+            cells = it.get('cells') if isinstance(it, dict) else None
+            for i, cell in enumerate(cells or []):
                 self.box(s, 100+i*cw, y+row_h/2-11, cw-24, 22,
-                         cell, self.T['small']+1.5, color='cream', bold=(i == 0), op=1 if i == 0 else .9)
+                         '' if cell is None else str(cell), self.T['small']+1.5, color='cream',
+                         bold=(i == 0), op=1 if i == 0 else .9)
             self.hr(s, 83, 1203, y+row_h, 'cream', 0.5, .35)
         self.header(s, sl.get('section',''), sl.get('section_right','DELIVERABLES'), page, total)
 
@@ -626,7 +663,7 @@ class Deck:
         for i, sl in enumerate(pages, 1):
             normalize_slide(sl)
             # 内容页没有条目时不要直接崩：降级成一页大字引文，保证整份成稿能交付
-            if sl['type'] in ('list', 'cards') and not sl.get('items'):
+            if sl['type'] in ('list', 'cards', 'table', 'data', 'layers', 'compare', 'timeline') and not sl.get('items'):
                 if not sl.get('text'):
                     sl['text'] = str(sl.get('desc') or sl.get('sub') or sl.get('title') or '')
                 sl['type'] = 'quote'

@@ -153,7 +153,7 @@ public class PptxRecipeService {
             }
             Path out = work.resolve("deck.pptx");
             if (p.exitValue() != 0 || !Files.exists(out)) {
-                throw new IllegalStateException("渲染失败：" + tail(output));
+                throw new IllegalStateException("渲染失败：" + humanize(output));
             }
             int pages = slides.size();
             java.util.regex.Matcher pm = java.util.regex.Pattern.compile("PAGES=(\\d+)").matcher(output);
@@ -243,6 +243,33 @@ public class PptxRecipeService {
         } catch (Exception e) {
             log.warn("[ppt] 质检执行失败，按通过处理：{}", e.getMessage());
         }
+    }
+
+    /**
+     * 从 Python 输出里挑出**给人看的那一句**：
+     * 之前把整段 traceback 拼进错误信息，前端直接糊一屏调用栈。
+     * 优先取最后一条 RuntimeError/ValueError 的内容，其次取我们自己的中文报错行。
+     */
+    private static String humanize(String output) {
+        if (output == null || output.isBlank()) {
+            return "未知错误";
+        }
+        String[] lines = output.split("\\R");
+        for (int i = lines.length - 1; i >= 0; i--) {
+            String l = lines[i].trim();
+            for (String prefix : new String[]{"RuntimeError:", "ValueError:", "KeyError:", "TypeError:", "IndexError:"}) {
+                if (l.startsWith(prefix)) {
+                    String msg = l.substring(prefix.length()).trim();
+                    if (!msg.isEmpty()) {
+                        return msg;
+                    }
+                }
+            }
+            if (l.contains("第 ") && l.contains(" 页")) {
+                return l;
+            }
+        }
+        return tail(output);
     }
 
     private static String tail(String s) {
