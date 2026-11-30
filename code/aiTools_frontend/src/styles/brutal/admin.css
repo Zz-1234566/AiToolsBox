@@ -149,3 +149,23 @@ html[data-page-theme='brutal'] .ap-top__act svg {
   height: 34rpx !important;
   margin: auto !important;
 }
+
+/* 用户名区左对齐（原来没有 flex:1，内容被推到中间） */
+html[data-page-theme='brutal'] .ap-card__who {
+  flex: 1 1 auto !important;
+  justify-content: flex-start !important;
+  min-width: 0 !important;
+}
+html[data-page-theme='brutal'] .ap-card__head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10rpx !important;
+}
+html[data-page-theme='brutal'] .ap-card__badge {
+  padding: 4rpx 14rpx !important;
+  line-height: 1.3 !important;
+}
+html[data-page-theme='brutal'] .ap-card__chev {
+  flex-shrink: 0 !important;
+  margin-left: auto !important;
+}

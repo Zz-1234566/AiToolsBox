@@ -28,3 +28,72 @@
 @import './about.css';
 @import './skills.css';
 @import './prompt-list.css';
+
+/* ---- 统一页面左右留白 ----
+   原来是 24rpx（390 宽下约 12.5px），组件离屏幕边缘空隙偏大；
+   全站统一收到 16rpx（约 8.3px）。所有页面共用这一条，别再各页各写。 */
+html[data-page-theme='brutal'] .page,
+html[data-page-theme='brutal'] .page-container,
+html[data-page-theme='brutal'] .page-content,
+html[data-page-theme='brutal'] .pl-page,
+html[data-page-theme='brutal'] .hd-page,
+html[data-page-theme='brutal'] .hist-page,
+html[data-page-theme='brutal'] .fav-page,
+html[data-page-theme='brutal'] .wf-page,
+html[data-page-theme='brutal'] .wfedit-page,
+html[data-page-theme='brutal'] .wfr-page,
+html[data-page-theme='brutal'] .auth-wrap,
+html[data-page-theme='brutal'] .content {
+  padding-left: 16rpx !important;
+  padding-right: 16rpx !important;
+}
+
+/* 首层卡片不要再叠内边距/外边距：外层容器已经给 16rpx，再叠就会出现 17/21/29/37 这种不一致的空隙 */
+html[data-page-theme='brutal'] .hero,
+html[data-page-theme='brutal'] .wide,
+html[data-page-theme='brutal'] .recent__item,
+html[data-page-theme='brutal'] .hist-card,
+html[data-page-theme='brutal'] .fav-tool,
+html[data-page-theme='brutal'] .fav-search,
+html[data-page-theme='brutal'] .hot-item,
+html[data-page-theme='brutal'] .result-item,
+html[data-page-theme='brutal'] .redesign-empty,
+html[data-page-theme='brutal'] .ap-card,
+html[data-page-theme='brutal'] .card,
+html[data-page-theme='brutal'] .config-card,
+html[data-page-theme='brutal'] .input-card,
+html[data-page-theme='brutal'] .result-section,
+html[data-page-theme='brutal'] .profile-card,
+html[data-page-theme='brutal'] .group-card,
+html[data-page-theme='brutal'] .composer,
+html[data-page-theme='brutal'] .search,
+html[data-page-theme='brutal'] .wide,
+html[data-page-theme='brutal'] .sug {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+html[data-page-theme='brutal'] .page-content,
+html[data-page-theme='brutal'] .sec,
+html[data-page-theme='brutal'] .chips,
+html[data-page-theme='brutal'] .group,
+html[data-page-theme='brutal'] .settings-group,
+html[data-page-theme='brutal'] .page > .content,
+html[data-page-theme='brutal'] .ap-list,
+html[data-page-theme='brutal'] .hist-tabs,
+html[data-page-theme='brutal'] .pl-toolbar,
+html[data-page-theme='brutal'] .pl-subtabs,
+html[data-page-theme='brutal'] .pt-head,
+html[data-page-theme='brutal'] .pt-section {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* 搜索页：内容区自己又加了左右内边距，和统一留白叠成了 25px */
+html[data-page-theme='brutal'] .hot-section,
+html[data-page-theme='brutal'] .result-list,
+html[data-page-theme='brutal'] .hot-list,
+html[data-page-theme='brutal'] .hot-item,
+html[data-page-theme='brutal'] .result-item {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}

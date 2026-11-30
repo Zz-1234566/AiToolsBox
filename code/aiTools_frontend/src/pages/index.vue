@@ -533,7 +533,7 @@ $ref-bg: var(--bg-page);
 
 /* 热门工具：单行循环滚动（内容复制两份，位移 -50% 实现无缝） */
 /* 框架拉满整屏：原来被页面内边距切窄，左右各空 24rpx，左侧看着就是一条缝 */
-.marquee { margin: 0 -24rpx; width: calc(100% + 48rpx); white-space: nowrap; }
+.marquee { margin: 0 -16rpx; width: calc(100% + 32rpx); white-space: nowrap; }
 /* uni 的 scroll-view 内层默认 width:100%，把轨道撑不出横向滚动范围 */
 .marquee :deep(.uni-scroll-view-content) { width: max-content; }
 .marquee__track { display: flex; gap: 16rpx; width: max-content; animation: none; }

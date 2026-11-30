@@ -362,3 +362,44 @@
   font-weight: 700 !important;
   box-shadow: 2px 2px 0 #111111 !important;
 }
+
+/* 注册页返回键：补方框，与其它页一致 */
+[data-page-theme='brutal'] .auth-back {
+  width: 64rpx !important;
+  height: 64rpx !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #FFFFFF !important;
+  border: 2px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  color: #111111 !important;
+}
+[data-page-theme='brutal'] .auth-back__icon {
+  font-size: 34rpx !important;
+  line-height: 1 !important;
+  color: #111111 !important;
+}
+/* logo 与品牌名之间收一点 */
+[data-page-theme='brutal'] .auth-logo-brutal {
+  margin-bottom: 12rpx !important;
+}
+[data-page-theme='brutal'] .auth-brand {
+  margin-top: 0 !important;
+}
+
+/* 返回键：清掉页面自带的 padading（会把 64rpx 的方框压扁一半） */
+[data-page-theme='brutal'] .auth-back {
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  margin: 8rpx 0 0 !important;
+  flex: 0 0 auto !important;
+}
+
+/* ‹ 字形本身偏左，补一点居中 */
+[data-page-theme='brutal'] .auth-back__icon {
+  width: 100% !important;
+  text-align: center !important;
+  padding-left: 4rpx !important;
+}
