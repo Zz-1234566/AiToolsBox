@@ -1048,7 +1048,7 @@ const syncHistoryAfterRun = async () => {
       steps.value = []
       // 附件不清：用户上传过一次，下一轮继续可用（要移除由用户点 ×）
       turnImages.value = []
-      planCollapsed.value = false
+      planCollapsed.value = true
     }
   } catch (e) { /* 同步失败就保留本地渲染，不影响使用 */ }
 }
@@ -1187,7 +1187,8 @@ const runAgent = async () => {
   interrupted.value = false
   cancelled.value = false
   sawDone = false
-  planCollapsed.value = false
+  // 运行期间保持折叠：只显示「正在跑的那一步」，避免多轮工具调用铺满整屏
+  planCollapsed.value = true
   runStartAt.value = Date.now()
   runEndAt.value = 0
   nowTick.value = Date.now()
