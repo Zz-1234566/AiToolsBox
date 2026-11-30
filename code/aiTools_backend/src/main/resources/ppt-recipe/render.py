@@ -21,6 +21,8 @@ def rgb(h):
 
 
 
+FIXES = []   # 本轮自动修复记录（结构兜底 / 降级），跑完打印
+
 GRID = 4   # 版面网格：所有坐标吸到 4px，避免 83/85、230/232 这种肉眼可见的对不齐
 
 
@@ -659,10 +661,12 @@ class Deck:
 
     def render(self, deck):
         # 先做一遍结构兜底：plan() 会按 type 拆页，字段缺失会在那一步就炸
-        for sl in deck.get('slides') or []:
-            if isinstance(sl, dict) and str(sl.get('type') or '').strip() not in {
-                    'cover', 'closing', 'cards', 'list', 'layers', 'compare',
-                    'timeline', 'table', 'data', 'quote'}:
+        for _i, sl in enumerate(deck.get('slides') or [], 1):
+            if not isinstance(sl, dict):
+                continue
+            _orig = str(sl.get('type') or '').strip()
+            if _orig not in {'cover', 'closing', 'cards', 'list', 'layers', 'compare',
+                             'timeline', 'table', 'data', 'quote'}:
                 normalize_slide(sl)
                 if sl.get('headers') or sl.get('rows'):
                     sl['type'] = 'table'
@@ -670,6 +674,7 @@ class Deck:
                     sl['type'] = 'list'
                 else:
                     sl['type'] = 'quote'
+                FIXES.append(f"第{_i}页 type「{_orig or '缺失'}」→ {sl['type']}")
         pages = self.plan(deck['slides'])
         total = len(pages)
         for i, sl in enumerate(pages, 1):
@@ -677,7 +682,8 @@ class Deck:
             # type 缺失或写了不认识的版式：按内容推断一个，别让 KeyError('type') 把整份打死
             allowed = {'cover', 'closing', 'cards', 'list', 'layers', 'compare',
                        'timeline', 'table', 'data', 'quote'}
-            if str(sl.get('type') or '').strip() not in allowed:
+            _orig_type = str(sl.get('type') or '').strip()
+            if _orig_type not in allowed:
                 has_items = bool(sl.get('items'))
                 if sl.get('headers') or sl.get('rows'):
                     sl['type'] = 'table'
@@ -685,8 +691,10 @@ class Deck:
                     sl['type'] = 'list'
                 else:
                     sl['type'] = 'quote'
+                FIXES.append(f"第{i}页 type「{_orig_type or '缺失'}」→ {sl['type']}")
             # 内容页没有条目时不要直接崩：降级成一页大字引文，保证整份成稿能交付
             if sl['type'] in ('list', 'cards', 'table', 'data', 'layers', 'compare', 'timeline') and not sl.get('items'):
+                FIXES.append(f"第{i}页 {sl['type']} 无条目 → 降级为 quote")
                 if not sl.get('text'):
                     sl['text'] = str(sl.get('desc') or sl.get('sub') or sl.get('title') or '')
                 sl['type'] = 'quote'
@@ -719,6 +727,11 @@ class Deck:
         out = deck.get('out', 'out.pptx')
         self.prs.save(out); return out, total
 
+def _print_fixes():
+    if FIXES:
+        print("FIXES=" + json.dumps(FIXES, ensure_ascii=False))
+
+
 if __name__ == '__main__':
     recipes = json.load(open('recipes.json', encoding='utf-8'))
     deck = json.load(open(sys.argv[1], encoding='utf-8'))
@@ -729,5 +742,6 @@ if __name__ == '__main__':
         theme_path = 'theme-03.json'
     theme = json.load(open(theme_path, encoding='utf-8'))
     path, n = Deck(theme, recipes).render(deck)
+    _print_fixes()
     print(f"PAGES={n}")
     print(f"{path}  pages={n}")
