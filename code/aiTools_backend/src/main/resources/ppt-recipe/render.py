@@ -380,10 +380,10 @@ class Deck:
         g_top = max(self.L['grid_top'], hb + 10)
         avail_h = self.L['grid_bottom'] - g_top
         cw = (1200 - (cols-1)*self.L['gap']) / cols
-        ch = min((avail_h - (rows-1)*self.L['gap']) / rows, 170)
-        if rows == 1: ch = 210
+        # 卡片高度铺满可用区：原来封顶 170/210，条目少时整块偏上、下方留白，质检会判「内容不足」
+        ch = (avail_h - (rows-1)*self.L['gap']) / rows
         block_h = rows*ch + (rows-1)*self.L['gap']
-        gy = g_top + (avail_h - block_h) / 2
+        gy = g_top
         mx_t = rc['max_chars']['title']; mx_d = rc['max_chars']['desc']
         for k, it in enumerate(items):
             r, c = divmod(k, cols)
