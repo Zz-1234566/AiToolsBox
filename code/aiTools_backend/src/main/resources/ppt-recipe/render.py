@@ -33,8 +33,24 @@ def _g(v):
 _TITLE_KEYS = ('name', 'phase', 'stage', 'step', 'heading', 'text', 'key', 'what', 'event', 'task', 'item')
 
 
+# 模型并不总是写 items：这些键都当条目列表用（cards/points 最常见）
+_ITEM_KEYS = ('items', 'cards', 'points', 'bullets', 'entries', 'list', 'lines', 'steps', 'rows')
+
+
+def _pick_items(sl):
+    for k in _ITEM_KEYS:
+        v = sl.get(k)
+        if isinstance(v, list) and v:
+            return v
+    return None
+
+
 def normalize_slide(sl):
     """模型偶尔换个字段名（phase/name…）：统一补成 title/desc，别让版式 KeyError。"""
+    if not isinstance(sl.get('items'), list) or not sl.get('items'):
+        picked = _pick_items(sl)
+        if picked is not None:
+            sl['items'] = picked
     items = sl.get('items')
     if not isinstance(items, list):
         return sl
@@ -57,6 +73,13 @@ def normalize_slide(sl):
             cells = [it.get(k) for k in ('title', 'label', 'desc', 'note', 'value')]
             cells = [('' if c is None else str(c)) for c in cells if c is not None]
             it['cells'] = cells[:ncol] if ncol else cells
+    if not items:
+        raw = sl.get('text') or sl.get('content') or sl.get('body')
+        if isinstance(raw, str) and raw.strip():
+            parts = [x.strip(' -•·\t') for x in re.split(r'[\n；;]+', raw) if x.strip(' -•·\t')]
+            if len(parts) >= 2:
+                sl['items'] = [{'title': x} for x in parts]
+                items = sl['items']
     for it in items:
         if not isinstance(it, dict):
             continue
@@ -602,6 +625,11 @@ class Deck:
         total = len(pages)
         for i, sl in enumerate(pages, 1):
             normalize_slide(sl)
+            # 内容页没有条目时不要直接崩：降级成一页大字引文，保证整份成稿能交付
+            if sl['type'] in ('list', 'cards') and not sl.get('items'):
+                if not sl.get('text'):
+                    sl['text'] = str(sl.get('desc') or sl.get('sub') or sl.get('title') or '')
+                sl['type'] = 'quote'
             t = sl['type']
             self._cont = bool(sl.get('cont'))
             title = str(sl.get('title') or '').strip()
