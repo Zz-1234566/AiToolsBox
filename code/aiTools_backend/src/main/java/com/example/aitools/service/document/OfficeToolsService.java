@@ -84,6 +84,9 @@ public class OfficeToolsService {
      * @param edits 每项 [index, newText]
      */
     public byte[] editDocx(byte[] data, List<Object[]> edits) throws IOException {
+        if (edits == null || edits.isEmpty()) {
+            throw new IllegalArgumentException("没有收到任何编辑指令（edits 为空）。请先用 doc-outline 看清段落序号，再传 edits=[{index,text}]");
+        }
         try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(data))) {
             List<XWPFParagraph> paras = doc.getParagraphs();
             for (Object[] e : edits) {
@@ -127,10 +130,167 @@ public class OfficeToolsService {
     /**
      * 拆分：ranges 形如 "1-3,5"，每段一个 PDF，整体打包成 zip。
      */
+
+    /**
+     * 按 ops 写 Excel（兼容技能文档里的写法）：
+     * <ul>
+     *   <li>{@code {"op":"fill","sheet":0,"header":"部门","row":1,"value":"技术部"}} —— 按表头名定位列</li>
+     *   <li>{@code {"op":"replace","find":"张三","with":"李四"}} —— 全表文本替换</li>
+     *   <li>{@code {"op":"cell","sheet":0,"row":2,"col":1,"value":"x"}} —— 按坐标写</li>
+     * </ul>
+     * 表头找不到会抛异常并列出该表实际表头，避免悄悄写错位置。
+     */
+    public byte[] xlsxApply(byte[] data, List<java.util.Map<String, Object>> ops) throws IOException {
+        if (ops == null || ops.isEmpty()) {
+            throw new IllegalArgumentException("ops 为空。请传 [{op:fill, header:'列名', row:1, value:'值'}] 这类指令");
+        }
+        int applied = 0;
+        try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(data))) {
+            for (java.util.Map<String, Object> op : ops) {
+                String kind = String.valueOf(op.getOrDefault("op", "fill")).toLowerCase();
+                int si = toInt(op.get("sheet"), 0);
+                if (si < 0 || si >= wb.getNumberOfSheets()) {
+                    si = 0;
+                }
+                Sheet sheet = wb.getSheetAt(si);
+                if ("replace".equals(kind)) {
+                    String find = String.valueOf(op.getOrDefault("find", ""));
+                    String with = String.valueOf(op.getOrDefault("with", ""));
+                    if (find.isEmpty()) {
+                        throw new IllegalArgumentException("replace 缺少 find");
+                    }
+                    for (Row row : sheet) {
+                        for (Cell cell : row) {
+                            if (cell.getCellType() == org.apache.poi.ss.usermodel.CellType.STRING
+                                    && cell.getStringCellValue().contains(find)) {
+                                cell.setCellValue(cell.getStringCellValue().replace(find, with));
+                                applied++;
+                            }
+                        }
+                    }
+                } else if ("cell".equals(kind)) {
+                    int[] rc = resolveMerged(sheet, toInt(op.get("row"), 0), toInt(op.get("col"), 0));
+                    int r = rc[0];
+                    int c = rc[1];
+                    Row row = sheet.getRow(r) == null ? sheet.createRow(r) : sheet.getRow(r);
+                    Cell cell = row.getCell(c) == null ? row.createCell(c) : row.getCell(c);
+                    cell.setCellValue(String.valueOf(op.getOrDefault("value", "")));
+                    applied++;
+                } else if ("fill".equals(kind)) {
+                    String header = String.valueOf(op.getOrDefault("header", "")).trim();
+                    if (header.isEmpty()) {
+                        throw new IllegalArgumentException("fill 缺少 header（要填哪一列的表头名）");
+                    }
+                    int[] pos = findHeader(sheet, header);
+                    if (pos == null) {
+                        throw new IllegalArgumentException("这一页找不到表头『" + header + "』。该表前几行的表头是："
+                                + headersPreview(sheet) + "。请用表里真实存在的列名，或改用 op=cell 按行号列号写");
+                    }
+                    int offset = Math.max(1, toInt(op.get("row"), 1));
+                    int[] rc = resolveMerged(sheet, pos[0] + offset, pos[1]);
+                    int targetRow = rc[0];
+                    int targetCol = resolveMerged(sheet, targetRow, pos[1])[1];
+                    Row row = sheet.getRow(targetRow) == null ? sheet.createRow(targetRow) : sheet.getRow(targetRow);
+                    Cell cell = row.getCell(targetCol) == null ? row.createCell(targetCol) : row.getCell(targetCol);
+                    cell.setCellValue(String.valueOf(op.getOrDefault("value", "")));
+                    applied++;
+                } else {
+                    throw new IllegalArgumentException("不支持的 op：" + kind);
+                }
+            }
+            if (applied == 0) {
+                throw new IllegalStateException("指令执行了但没有任何单元格被改动，不能当成功交付");
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            wb.write(out);
+            return out.toByteArray();
+        }
+    }
+
+
+    /**
+     * 目标格若落在合并区域内，改写到该区域的左上角锚点。
+     * <p>
+     * Excel 只显示合并区域左上角的内容：写到区域中间的格子数据在、但看不见，
+     * 用户打开会觉得「没填上」。
+     */
+    private int[] resolveMerged(Sheet sheet, int row, int col) {
+        for (org.apache.poi.ss.util.CellRangeAddress region : sheet.getMergedRegions()) {
+            if (region.isInRange(row, col)) {
+                return new int[]{region.getFirstRow(), region.getFirstColumn()};
+            }
+        }
+        return new int[]{row, col};
+    }
+
+    /** 找到表头所在行/列：[row, col]；找不到返回 null */
+    private int[] findHeader(Sheet sheet, String header) {
+        for (Row row : sheet) {
+            for (Cell cell : row) {
+                if (cell.getCellType() == org.apache.poi.ss.usermodel.CellType.STRING
+                        && cell.getStringCellValue().trim().equals(header)) {
+                    return new int[]{row.getRowNum(), cell.getColumnIndex()};
+                }
+            }
+        }
+        return null;
+    }
+
+    /** 前 2 行里非空文本，用于报错时提示真实表头 */
+    private String headersPreview(Sheet sheet) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (int r = 0; r < Math.min(3, sheet.getLastRowNum() + 1); r++) {
+            Row row = sheet.getRow(r);
+            if (row == null) {
+                continue;
+            }
+            for (Cell cell : row) {
+                String v = cellText(cell);
+                if (!v.isBlank()) {
+                    out.add(v);
+                }
+            }
+        }
+        return String.join(" | ", out.subList(0, Math.min(12, out.size())));
+    }
+
+    private String cellText(Cell cell) {
+        if (cell == null) {
+            return "";
+        }
+        if (cell.getCellType() == org.apache.poi.ss.usermodel.CellType.STRING) {
+            return cell.getStringCellValue();
+        }
+        return cell.toString();
+    }
+
+    private int toInt(Object o, int def) {
+        if (o == null) {
+            return def;
+        }
+        if (o instanceof Number n) {
+            return n.intValue();
+        }
+        try {
+            return Integer.parseInt(String.valueOf(o).trim());
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
     public byte[] pdfSplit(byte[] data, String ranges) throws IOException {
         List<String> parts = new ArrayList<>();
         try (PDDocument doc = PDDocument.load(new ByteArrayInputStream(data))) {
             int total = doc.getNumberOfPages();
+            if (ranges == null || ranges.isBlank()) {
+                // 不指定范围 = 每一页拆成单独文件（用户说“按页拆开”时的默认语义）
+                ranges = "1-" + total;
+                StringBuilder per = new StringBuilder();
+                for (int i = 1; i <= total; i++) {
+                    per.append(i).append('-').append(i).append(',');
+                }
+                ranges = per.toString();
+            }
             for (String seg : ranges.split("[,，]")) {
                 String s = seg.trim();
                 if (s.isEmpty()) {
@@ -223,6 +383,9 @@ public class OfficeToolsService {
      * @param cells 每项 [sheetIndex, rowIndex(0 基), colIndex(0 基), value]
      */
     public byte[] xlsxWrite(byte[] data, List<Object[]> cells) throws IOException {
+        if (cells == null || cells.isEmpty()) {
+            throw new IllegalArgumentException("没有收到任何单元格指令。xlsx-write 需要 ops 或 cells，空指令不产出文件");
+        }
         try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(data))) {
             for (Object[] c : cells) {
                 int si = Math.max(0, (Integer) c[0]);

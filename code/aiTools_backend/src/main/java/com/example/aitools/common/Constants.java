@@ -101,6 +101,7 @@ public class Constants {
     /** 支持的文件扩展名（图片 + 文档 + 音频） */
     public static final java.util.Set<String> ALLOWED_FILE_EXTENSIONS =
             java.util.Set.of("jpg", "jpeg", "png", "gif", "webp", "pdf", "doc", "docx", "txt",
+                    "pptx", "xls", "xlsx", "csv",
                     "zip", "mp3", "wav", "m4a", "aac", "flac", "ogg", "amr");
 
     // ==================== 图片扩展名（各工具支持范围不同，勿随意合并） ====================

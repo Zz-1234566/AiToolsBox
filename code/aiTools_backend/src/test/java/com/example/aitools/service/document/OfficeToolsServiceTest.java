@@ -103,6 +103,20 @@ class OfficeToolsServiceTest {
         assertEquals("page-1.png", images.get(0)[0]);
     }
 
+
+    @Test
+    void pdfSplitWithoutRangesSplitsEveryPage() throws Exception {
+        byte[] pdf = buildPdf(3);
+        byte[] zip = office.pdfSplit(pdf, null);
+        int entries = 0;
+        try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zip))) {
+            while (zis.getNextEntry() != null) {
+                entries++;
+            }
+        }
+        assertEquals(3, entries);
+    }
+
     private byte[] buildPdf(int pages) throws Exception {
         try (PDDocument doc = new PDDocument()) {
             for (int i = 0; i < pages; i++) {
@@ -127,6 +141,28 @@ class OfficeToolsServiceTest {
         String after = office.xlsxRead(written);
         assertTrue(after.contains("9999"), "改后的值应出现在表里：" + after);
         assertTrue(after.contains("季度"), "原有内容不能丢");
+    }
+
+
+    @Test
+    void xlsxApplyOpsByHeader() throws Exception {
+        byte[] xlsx = buildXlsx();
+        java.util.Map<String, Object> op = new java.util.HashMap<>();
+        op.put("op", "fill");
+        op.put("sheet", 0);
+        op.put("header", "季度");
+        op.put("row", 1);
+        op.put("value", "已改");
+        byte[] out = office.xlsxApply(xlsx, List.of(op));
+        String text = office.xlsxRead(out);
+        assertTrue(text.contains("已改"), text);
+    }
+
+    @Test
+    void xlsxApplyEmptyOpsThrows() throws Exception {
+        byte[] xlsx = buildXlsx();
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> office.xlsxApply(xlsx, List.of()));
     }
 
     private byte[] buildXlsx() throws Exception {

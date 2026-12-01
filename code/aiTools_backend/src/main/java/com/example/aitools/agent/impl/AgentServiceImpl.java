@@ -367,7 +367,7 @@ public class AgentServiceImpl implements AgentService {
                     toolParams.put("question", String.valueOf(q));
                 }
                 // 办公技能工具参数：页码范围 / 页列表 / 编辑项 / 单元格
-                for (String officeKey : new String[]{"ranges", "pages", "edits", "cells"}) {
+                for (String officeKey : new String[]{"ranges", "pages", "edits", "cells", "ops"}) {
                     Object officeVal = action.getArgs() == null ? null : action.getArgs().get(officeKey);
                     if (officeVal == null) {
                         continue;
@@ -375,7 +375,7 @@ public class AgentServiceImpl implements AgentService {
                     toolParams.put(officeKey, officeVal instanceof String ? (String) officeVal : toJson(officeVal));
                 }
                 // 办公技能工具参数：页码范围 / 页列表 / 编辑项 / 单元格
-                for (String officeKey : new String[]{"ranges", "pages", "edits", "cells"}) {
+                for (String officeKey : new String[]{"ranges", "pages", "edits", "cells", "ops"}) {
                     Object officeVal = action.getArgs() == null ? null : action.getArgs().get(officeKey);
                     if (officeVal == null) {
                         continue;

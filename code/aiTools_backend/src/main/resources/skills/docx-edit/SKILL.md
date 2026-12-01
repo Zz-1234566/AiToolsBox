@@ -17,9 +17,9 @@ outputs: [docx]
 **必须先看清楚原文怎么写的**，不要凭猜测替换。
 
 ### 第 2 步：输出编辑指令
+按 `doc-outline` 给出的段落序号改，**index 就是 p 后面的数字**：
 ```json
-[{"op":"replace_text","find":"姓名：","with":"姓名：张三"},
- {"op":"fill_table","table":0,"row":1,"header":"金额","value":"380.00"}]
+edits=[{"index":3,"text":"姓名：张三"},{"index":7,"text":"合计：380.00"}]
 ```
 
 ### 第 3 步：执行与校验

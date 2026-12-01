@@ -20,18 +20,21 @@ pdf-merge(files=[file_1, file_2]) → 一个 pdf
 
 ### 拆分
 ```
-pdf-split(file=file_1, ranges="1-3,4-8") → 多个 pdf
+pdf-split(file=file_1)                    → 每一页一个 pdf，打包成 zip
+pdf-split(file=file_1, ranges="1-3,8")    → 每段一个 pdf，打包成 zip
 ```
-或按页拆成单页。
+用户说「每一页拆开」时**不要**自己编 ranges，直接不传 ranges。
 
 ### 提取页面
 ```
-pdf-split(file=file_1, ranges="2") → 第 2 页
+pdf-split(file=file_1, ranges="2") → zip 里只有第 2 页
 ```
 
 ### 转图片
 ```
-pdf-to-image(file=file_1, format=png, dpi=150) → 每页一张图
+pdf-to-image(file=file_1, pages="1-3")  → 指定页各一张 png，作为文件卡返回
+pdf-to-image(file=file_1)               → 全部页
+```
 ```
 
 ## 校验

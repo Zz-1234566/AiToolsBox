@@ -593,10 +593,8 @@ public class AgentToolCatalog {
                 return storeOne(officeToolsService.pdfMerge(pdfs), baseName + "-合并.pdf");
             }
             if (TOOL_PDF_SPLIT.equals(code)) {
+                // 不传 ranges = 每页一个（服务层默认行为），这里不要塞默认值
                 String ranges = params == null ? null : params.get("ranges");
-                if (ranges == null || ranges.isBlank()) {
-                    ranges = "1-1";
-                }
                 return storeOne(officeToolsService.pdfSplit(data, ranges), baseName + "-拆分.zip");
             }
             if (TOOL_PDF_TO_IMAGE.equals(code)) {
@@ -614,8 +612,13 @@ public class AgentToolCatalog {
                 return ToolResult.files(msg.toString(), files);
             }
             if (TOOL_XLSX_WRITE.equals(code)) {
-                List<Object[]> cells = parseCells(params == null ? null : params.get("cells"));
-                return storeOne(officeToolsService.xlsxWrite(data, cells), baseName + "-已填写.xlsx");
+                String opsJson = params == null ? null : params.get("ops");
+                String cellsJson = params == null ? null : params.get("cells");
+                if (opsJson != null && !opsJson.isBlank()) {
+                    List<java.util.Map<String, Object>> ops = parseOps(opsJson);
+                    return storeOne(officeToolsService.xlsxApply(data, ops), baseName + "-已填写.xlsx");
+                }
+                return storeOne(officeToolsService.xlsxWrite(data, parseCells(cellsJson)), baseName + "-已填写.xlsx");
             }
             throw new IllegalStateException("未知办公工具：" + code);
         } catch (Exception e) {
@@ -648,6 +651,16 @@ public class AgentToolCatalog {
             log.warn("[agent] edits 解析失败：{}", json);
         }
         return out;
+    }
+
+    /** ops 参数：[{"op":"fill","header":"部门","row":1,"value":"技术部"}] 或 JSON 字符串 */
+    @SuppressWarnings("unchecked")
+    private List<java.util.Map<String, Object>> parseOps(String json) {
+        try {
+            return new com.fasterxml.jackson.databind.ObjectMapper().readValue(json, List.class);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("ops 不是合法 JSON 数组：" + e.getMessage());
+        }
     }
 
     /** cells 参数：[[sheet,row,col,value], …] 或 [{"sheet":0,"row":1,"col":2,"value":"x"}] */
