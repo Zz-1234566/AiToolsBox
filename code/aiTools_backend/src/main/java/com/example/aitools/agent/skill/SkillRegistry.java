@@ -163,8 +163,11 @@ public class SkillRegistry {
                                 || isPublishStale(exist, hash))) {
                     // 线上正文（read-skill 实际读的那份）落后于文件时也要补上：
                     // 只写 body 会出现「库里正文是新的、模型读到的是旧的」。
-                    boolean untouchedPublish = exist.getPublishedHash() == null
-                            || java.util.Objects.equals(exist.getPublishedHash(), exist.getBodyHash());
+                    // 判断依据用 publishedBy：运营在后台发布过（publishedBy 非空）就尊重他的版本；
+                    // 否则线上那份是文件同步写的，跟着文件走。
+                    // 旧写法用 publishedHash == bodyHash 判断：body 先更新后两者永远不等，
+                    // 线上正文就会一直卡在旧版本（doc-generate 就这样卡过一版）。
+                    boolean untouchedPublish = exist.getPublishedBy() == null;
                     exist.setTitle(s.getTitle());
                     exist.setIcon(s.getIcon());
                     exist.setTriggerDesc(s.getWhen());
