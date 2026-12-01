@@ -100,6 +100,8 @@ public enum ResultCode {
     AGENT_RUN_NOT_FOUND(70012, "运行记录不存在"),
     /** 所选模型不可用（BYOK 记录不存在 / 能力不匹配 / 凭据无效） */
     AGENT_MODEL_UNAVAILABLE(70013, "所选模型不可用，请重新选择"),
+    /** 运行超时（传输层超时后由业务层取消），按失败处理 */
+    AGENT_TIMEOUT(70014, "运行超时，已停止"),
 
     // ==================== 8xxxx 文件 / 存储 ====================
     FILE_UNSUPPORTED(80001, "不支持的文件类型"),

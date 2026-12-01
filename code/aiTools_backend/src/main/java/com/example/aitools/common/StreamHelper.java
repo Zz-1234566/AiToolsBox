@@ -30,10 +30,32 @@ public final class StreamHelper {
      * @return 已开始的 SseEmitter
      */
     public static SseEmitter stream(Executor executor, SseChunkTask onChunk) {
-        SseEmitter emitter = new SseEmitter(Constants.SSE_TIMEOUT_MS);
+        return stream(executor, Constants.SSE_TIMEOUT_MS, null, onChunk);
+    }
+
+    /**
+     * 带自定义超时与超时回调的流式任务。
+     * <p>
+     * <b>为什么需要重载</b>：智能体是长任务（几分钟），固定 120s 会让前端先超时、
+     * 后端还在继续消耗 token。超时回调用来通知业务层自行取消，而不是只关掉 emitter。
+     *
+     * @param timeoutMs 本次流的超时时间（毫秒）
+     * @param onTimeout 超时时先执行的业务回调（可为 null）：如置取消标志
+     */
+    public static SseEmitter stream(Executor executor, long timeoutMs, Runnable onTimeout,
+                                    SseChunkTask onChunk) {
+        SseEmitter emitter = new SseEmitter(timeoutMs);
         // 超时回调：AI 慢或线程池被占满时，给前端一个明确原因（否则只会看到裸断开）
         emitter.onTimeout(() -> {
-            log.warn("SSE stream timeout after {}ms", Constants.SSE_TIMEOUT_MS);
+            log.warn("SSE stream timeout after {}ms", timeoutMs);
+            if (onTimeout != null) {
+                // 先通知业务层（智能体据此取消），再关流：顺序反了会丢掉取消机会
+                try {
+                    onTimeout.run();
+                } catch (Exception e) {
+                    log.warn("SSE timeout hook failed", e);
+                }
+            }
             try {
                 sendErrorFrame(emitter, "处理超时，请稍后重试");
                 emitter.complete();

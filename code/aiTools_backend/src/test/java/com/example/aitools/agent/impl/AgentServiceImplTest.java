@@ -130,6 +130,32 @@ class AgentServiceImplTest {
     }
 
     @Test
+    @DisplayName("超时取消：终态为失败并标注运行超时，而不是已取消")
+    void timeoutCancelFailsWithTimeoutMessage() {
+        AtomicReference<String> runId = new AtomicReference<>();
+        Consumer<String> onFrame = frame -> {
+            if (frame.startsWith("--- [运行:")) {
+                runId.set(frame.substring(frame.indexOf(':') + 1, frame.lastIndexOf(']')));
+            }
+        };
+        when(aiClient.chatMessages(any(), any())).thenReturn(TOOL_CALL);
+        when(catalog.find("echo")).thenReturn(echo);
+        when(catalog.invoke(any(), any(), any(), anyLong(), anyString())).thenAnswer(inv -> {
+            service.cancel(USER_ID, runId.get(), com.example.aitools.agent.AgentService.CANCEL_REASON_TIMEOUT);
+            return ToolResult.text("ok");
+        });
+        when(runMapper.selectOne(any())).thenReturn(agentRun(AgentRunStatusEnum.RUNNING.getCode()));
+
+        assertThrows(BusinessException.class,
+                () -> service.run(USER_ID, SESSION_ID, "目标", List.of(), MODEL_CODE, onFrame));
+
+        AgentRun record = lastUpdated();
+        assertEquals(AgentRunStatusEnum.FAILED.getCode(), record.getStatus());
+        assertTrue(record.getErrorMsg().contains("超时"), record.getErrorMsg());
+        assertEquals(1, record.getStepCount());
+    }
+
+    @Test
     @DisplayName("步数用尽且无产物：终态为失败，错误信息落 70010")
     void stepsExceededWithoutArtifactsFailsOnce() {
         when(aiClient.chatMessages(any(), any())).thenReturn(TOOL_CALL);

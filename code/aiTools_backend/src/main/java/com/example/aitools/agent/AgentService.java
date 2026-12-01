@@ -68,6 +68,20 @@ public interface AgentService {
     boolean cancel(Long userId, String runId);
 
     /**
+     * 带原因的取消：超时由传输层触发，终态应为「失败（运行超时）」而不是「用户已取消」。
+     *
+     * @param reason {@link #CANCEL_REASON_USER} 或 {@link #CANCEL_REASON_TIMEOUT}
+     * @return true = 已发出取消信号；false = 该运行不存在或已结束
+     */
+    boolean cancel(Long userId, String runId, String reason);
+
+    /** 取消原因：用户主动取消 → 终态 CANCELLED */
+    String CANCEL_REASON_USER = "USER";
+
+    /** 取消原因：SSE 超时 → 终态 FAILED（运行超时） */
+    String CANCEL_REASON_TIMEOUT = "TIMEOUT";
+
+    /**
      * 我最近的智能体运行记录（不含步骤明细，避免列表响应体膨胀）。
      *
      * @param userId 用户 ID

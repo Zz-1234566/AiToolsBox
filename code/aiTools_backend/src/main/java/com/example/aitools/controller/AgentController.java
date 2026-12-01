@@ -92,10 +92,33 @@ public class AgentController {
             log.info("[agent] 本轮按模板生成：template={} → theme={}", req.getTemplateCode(), theme);
         }
         String themeCode = theme;
-        return StreamHelper.stream(agentExecutor, emitter ->
-                agentService.run(userId, req.getSessionId(), req.getGoal(), attachments, req.getModelCode(),
-                        req.getSkillCode(), themeCode, regenerate,
-                        StreamHelper.asChunkConsumer(emitter)));
+        // 首帧（--- [运行:runId] ---）里带着 runId：超时回调要靠它通知业务层取消
+        java.util.concurrent.atomic.AtomicReference<String> runIdRef =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        return StreamHelper.stream(agentExecutor, Constants.AGENT_SSE_TIMEOUT_MS,
+                // 超时不是只关流：置取消标志，让业务线程在下一个检查点收尾，停止继续调用模型
+                () -> {
+                    String runningId = runIdRef.get();
+                    if (runningId != null) {
+                        agentService.cancel(userId, runningId, AgentService.CANCEL_REASON_TIMEOUT);
+                    }
+                },
+                emitter -> {
+                    java.util.function.Consumer<String> chunks = StreamHelper.asChunkConsumer(emitter);
+                    java.util.function.Consumer<String> onFrame = chunk -> {
+                        if (runIdRef.get() == null && chunk != null
+                                && chunk.startsWith("--- [" + AgentService.FRAME_RUN + ":")) {
+                            int start = chunk.indexOf(':') + 1;
+                            int end = chunk.lastIndexOf(']');
+                            if (end > start) {
+                                runIdRef.set(chunk.substring(start, end));
+                            }
+                        }
+                        chunks.accept(chunk);
+                    };
+                    agentService.run(userId, req.getSessionId(), req.getGoal(), attachments,
+                            req.getModelCode(), req.getSkillCode(), themeCode, regenerate, onFrame);
+                });
     }
 
     /**

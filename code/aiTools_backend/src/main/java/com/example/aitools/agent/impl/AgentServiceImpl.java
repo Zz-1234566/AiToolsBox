@@ -31,7 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 /**
@@ -105,13 +105,16 @@ public class AgentServiceImpl implements AgentService {
     private final AgentRunMapper agentRunMapper;
 
     /**
-     * 运行中的智能体 → 取消标志。
+     * 运行中的智能体 → 取消信号（null=运行中，USER=用户取消，TIMEOUT=传输层超时）。
      * <p>
      * <b>为什么用内存标志而不是直接 interrupt 线程</b>：interrupt 会在任意位置抛
      * InterruptedException，可能打断「写运行记录」这类收尾动作，留下半截数据；
      * 标志位是<b>协作式</b>的 —— 循环在每个自然检查点看一眼，不点了就干净退出。
+     * <p>
+     * 用 {@link AtomicReference} 而不是 boolean：超时和用户取消的终态语义不同
+     * （TIMEOUT 落「失败（运行超时）」，USER 落「已取消」）。
      */
-    private final Map<String, AtomicBoolean> runningAgents = new ConcurrentHashMap<>();
+    private final Map<String, AtomicReference<String>> runningAgents = new ConcurrentHashMap<>();
 
     /** 会话服务：把每次运行挂到会话上，并注入历史上下文 */
     private final com.example.aitools.service.AgentSessionService agentSessionService;
@@ -174,7 +177,7 @@ public class AgentServiceImpl implements AgentService {
         // 0) 先建「运行中」记录：这样即使进程被 kill / 用户关页面，
         //    也留下一条「运行中」的记录（可被识别为异常中断），而不是什么都查不到
         String runId = createRunRecord(userId, goal);
-        AtomicBoolean cancelFlag = new AtomicBoolean(false);
+        AtomicReference<String> cancelSignal = new AtomicReference<>();
 
         java.util.concurrent.atomic.AtomicReference<String> finalAnswer = new java.util.concurrent.atomic.AtomicReference<>("");
         java.util.concurrent.atomic.AtomicReference<List<com.example.aitools.agent.dto.AgentStep>> stepsRef =
@@ -187,7 +190,7 @@ public class AgentServiceImpl implements AgentService {
         // 任一环节抛异常（含首帧发送失败、模型凭据失效）都要落「失败」，
         // 否则运行记录会永久停在「运行中」，取消标志也会泄漏。
         try {
-            runningAgents.put(runId, cancelFlag);
+            runningAgents.put(runId, cancelSignal);
             // 首帧就把 runId 下发：前端要靠它才能调取消（取消接口的入参就是 runId）
             onFrame.accept(frame(FRAME_RUN, runId));
             // 会话ID：前端据此记录当前会话、刷新侧边栏
@@ -225,7 +228,7 @@ public class AgentServiceImpl implements AgentService {
             appendHistoryContext(messages, userId, session, currentGoalSeq);
             messages.add(message("user", buildUserTurn(goal, attachments)));
 
-            doRun(userId, runId, messages, attachments, cred, cancelFlag, finalAnswer, stepsRef, runImages, runFiles,
+            doRun(userId, runId, messages, attachments, cred, cancelSignal, finalAnswer, stepsRef, runImages, runFiles,
                     themeCode, pageRequirement(goal), onFrame);
             String answer = finalAnswer.get();
             if (answer == null || answer.isBlank()) {
@@ -306,7 +309,7 @@ public class AgentServiceImpl implements AgentService {
     private String doRun(Long userId, String runId, List<Map<String, String>> messages,
                          List<AgentAttachment> attachments,
                          ResolvedCredential cred,
-                         AtomicBoolean cancelFlag,
+                         AtomicReference<String> cancelSignal,
                          java.util.concurrent.atomic.AtomicReference<String> finalAnswer,
                          java.util.concurrent.atomic.AtomicReference<List<com.example.aitools.agent.dto.AgentStep>> stepsRef,
                          List<String> runImages,
@@ -325,9 +328,8 @@ public class AgentServiceImpl implements AgentService {
 
         while (step < Constants.AGENT_MAX_STEPS) {
             // 取消检查点：每一步开始前看一眼（协作式，不用 interrupt）
-            if (cancelFlag.get()) {
-                throw new AgentTerminalException(AgentRunStatusEnum.CANCELLED,
-                        com.example.aitools.common.ResultCode.AGENT_CANCELLED, "已取消");
+            if (cancelSignal.get() != null) {
+                throw cancelException(cancelSignal.get());
             }
             // 上下文占用估算：日志 + 下发给前端展示（不参与截断决策）
             int ctxTokens = logContextUsage(runId, step, messages);
@@ -339,9 +341,8 @@ public class AgentServiceImpl implements AgentService {
             String raw = aiClient.chatMessages(messages, cred);
             long thinkCost = System.currentTimeMillis() - thinkStart;
             // 模型调用期间用户可能已经点了取消：模型直接给 final 时也要尊重取消，不能落「完成」
-            if (cancelFlag.get()) {
-                throw new AgentTerminalException(AgentRunStatusEnum.CANCELLED,
-                        com.example.aitools.common.ResultCode.AGENT_CANCELLED, "已取消");
+            if (cancelSignal.get() != null) {
+                throw cancelException(cancelSignal.get());
             }
 
             AgentAction action = AgentActionParser.parse(raw);
@@ -667,6 +668,11 @@ public class AgentServiceImpl implements AgentService {
 
     @Override
     public boolean cancel(Long userId, String runId) {
+        return cancel(userId, runId, CANCEL_REASON_USER);
+    }
+
+    @Override
+    public boolean cancel(Long userId, String runId, String reason) {
         if (runId == null || runId.isBlank()) {
             return false;
         }
@@ -679,14 +685,26 @@ public class AgentServiceImpl implements AgentService {
         if (run == null) {
             return false;
         }
-        AtomicBoolean flag = runningAgents.get(runId);
-        if (flag == null) {
+        AtomicReference<String> signal = runningAgents.get(runId);
+        if (signal == null) {
             // 已经跑完了（或正在收尾）→ 没有可取消的运行
             return false;
         }
-        flag.set(true);
-        log.info("[agent] 收到取消请求 runId={}", runId);
-        return true;
+        // 先到先得：用户取消与超时同时到达时，以先登记的为准，不覆盖原因
+        String why = reason == null || reason.isBlank() ? CANCEL_REASON_USER : reason;
+        boolean accepted = signal.compareAndSet(null, why);
+        log.info("[agent] 收到取消请求 runId={} reason={} accepted={}", runId, why, accepted);
+        return accepted;
+    }
+
+    /** 取消原因 → 终态语义：超时按失败处理，用户取消按已取消处理 */
+    private static AgentTerminalException cancelException(String reason) {
+        boolean timeout = CANCEL_REASON_TIMEOUT.equals(reason);
+        return new AgentTerminalException(
+                timeout ? AgentRunStatusEnum.FAILED : AgentRunStatusEnum.CANCELLED,
+                timeout ? com.example.aitools.common.ResultCode.AGENT_TIMEOUT
+                        : com.example.aitools.common.ResultCode.AGENT_CANCELLED,
+                timeout ? "运行超时，已停止" : "已取消");
     }
 
     /** 取消收尾：记录标「已取消」（不是「失败」——用户主动停的） */

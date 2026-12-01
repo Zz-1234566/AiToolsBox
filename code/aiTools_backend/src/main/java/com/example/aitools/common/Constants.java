@@ -272,6 +272,15 @@ public class Constants {
     /** SSE emitter 超时（毫秒）：2 分钟。流式 AI 调用超过此时间视为超时 */
     public static final long SSE_TIMEOUT_MS = 120_000L;
 
+    /**
+     * 智能体专用 SSE 超时（毫秒）：10 分钟。
+     * <p>
+     * 一次运行 = 多轮模型调用 + 若干工具执行，几十秒到几分钟是常态；
+     * 沿用 2 分钟会让「前端已超时、后端还在烧 token」。超时回调会置取消标志，
+     * 由智能体在下一个检查点自行收尾（见 {@code StreamHelper#stream} 的重载）。
+     */
+    public static final long AGENT_SSE_TIMEOUT_MS = 600_000L;
+
     /** 单次批量上传文件数上限 */
     public static final int BATCH_MAX_FILE_COUNT = 10;
 
