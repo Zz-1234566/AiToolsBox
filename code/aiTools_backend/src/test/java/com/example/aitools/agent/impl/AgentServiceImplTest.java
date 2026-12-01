@@ -110,7 +110,7 @@ class AgentServiceImplTest {
                 runId.set(frame.substring(start, end));
             }
         };
-        when(aiClient.chatMessages(any(), any())).thenReturn(TOOL_CALL);
+        when(aiClient.chatMessages(any(), any(), anyInt())).thenReturn(TOOL_CALL);
         when(catalog.find("echo")).thenReturn(echo);
         // 工具执行期间用户点了取消：下一步循环入口应当以「已取消」收尾
         when(catalog.invoke(any(), any(), any(), anyLong(), anyString())).thenAnswer(inv -> {
@@ -138,7 +138,7 @@ class AgentServiceImplTest {
                 runId.set(frame.substring(frame.indexOf(':') + 1, frame.lastIndexOf(']')));
             }
         };
-        when(aiClient.chatMessages(any(), any())).thenReturn(TOOL_CALL);
+        when(aiClient.chatMessages(any(), any(), anyInt())).thenReturn(TOOL_CALL);
         when(catalog.find("echo")).thenReturn(echo);
         when(catalog.invoke(any(), any(), any(), anyLong(), anyString())).thenAnswer(inv -> {
             service.cancel(USER_ID, runId.get(), com.example.aitools.agent.AgentService.CANCEL_REASON_TIMEOUT);
@@ -158,7 +158,7 @@ class AgentServiceImplTest {
     @Test
     @DisplayName("步数用尽且无产物：终态为失败，错误信息落 70010")
     void stepsExceededWithoutArtifactsFailsOnce() {
-        when(aiClient.chatMessages(any(), any())).thenReturn(TOOL_CALL);
+        when(aiClient.chatMessages(any(), any(), anyInt())).thenReturn(TOOL_CALL);
         when(catalog.find("echo")).thenReturn(echo);
         when(catalog.invoke(any(), any(), any(), anyLong(), anyString())).thenReturn(ToolResult.text("ok"));
 
@@ -173,7 +173,7 @@ class AgentServiceImplTest {
     @Test
     @DisplayName("运行中模型异常：记录失败，已执行步骤不丢")
     void exceptionMidRunKeepsSteps() {
-        when(aiClient.chatMessages(any(), any()))
+        when(aiClient.chatMessages(any(), any(), anyInt()))
                 .thenReturn(TOOL_CALL)
                 .thenThrow(new RuntimeException("boom"));
         when(catalog.find("echo")).thenReturn(echo);
@@ -191,7 +191,7 @@ class AgentServiceImplTest {
     @Test
     @DisplayName("连续工具不存在：终态为失败，步骤不丢")
     void consecutiveToolFailuresKeepSteps() {
-        when(aiClient.chatMessages(any(), any())).thenReturn(TOOL_CALL);
+        when(aiClient.chatMessages(any(), any(), anyInt())).thenReturn(TOOL_CALL);
         when(catalog.find("echo")).thenReturn(null);
 
         assertThrows(BusinessException.class,
@@ -206,7 +206,7 @@ class AgentServiceImplTest {
     @Test
     @DisplayName("模型输出无法解析：重试一次后失败，错误信息可读")
     void parseFailureFailsWithReadableMessage() {
-        when(aiClient.chatMessages(any(), any())).thenReturn("这不是 JSON");
+        when(aiClient.chatMessages(any(), any(), anyInt())).thenReturn("这不是 JSON");
 
         assertThrows(BusinessException.class,
                 () -> service.run(USER_ID, SESSION_ID, "目标", List.of(), MODEL_CODE, f -> { }));

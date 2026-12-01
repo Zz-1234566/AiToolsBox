@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.*;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
@@ -40,6 +41,13 @@ public class AiClient {
     private final RestTemplate aiRestTemplate;
 
     /**
+     * 按超时时间缓存的 RestTemplate（智能体单轮可能很长，需要比普通工具更长的读超时）。
+     * <p>默认值直接复用 {@link #aiRestTemplate}，只有调用方显式传了不同超时才新建一条。
+     */
+    private final java.util.Map<Integer, RestTemplate> timedTemplates =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
      * 调用文本模型对话接口
      *
      * @param systemPrompt 系统提示词
@@ -65,6 +73,31 @@ public class AiClient {
     }
 
     /**
+     * 带指定读超时的单轮调用（秒）：0 = 默认 {@code ai.text.timeout-seconds}。
+     */
+    public String chat(String systemPrompt, String userPrompt, ResolvedCredential cred, int timeoutSeconds) {
+        return chatMessages(buildMessages(systemPrompt, userPrompt), cred, timeoutSeconds);
+    }
+
+    /**
+     * 取该次调用使用的 RestTemplate：0/负数或等于默认值直接复用单例，
+     * 其他超时按值缓存（智能体固定用一个值，实际只会建一条）。
+     */
+    private RestTemplate templateFor(int timeoutSeconds) {
+        int defaultSeconds = Math.max(aiConfig.getTimeoutSeconds(), 1);
+        if (timeoutSeconds <= 0 || timeoutSeconds == defaultSeconds) {
+            return aiRestTemplate;
+        }
+        return timedTemplates.computeIfAbsent(timeoutSeconds, seconds -> {
+            SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+            factory.setConnectTimeout(10_000);
+            factory.setReadTimeout(seconds * 1000);
+            log.info("AI RestTemplate for timeout={}s initialized", seconds);
+            return new RestTemplate(factory);
+        });
+    }
+
+    /**
      * 调用文本模型对话接口（**多轮 messages**）。
      * <p>
      * 智能体（agent）需要把「上一轮的动作 JSON」和「工具执行结果」作为
@@ -79,11 +112,20 @@ public class AiClient {
      * @return AI 返回的文本内容
      */
     public String chatMessages(List<Map<String, String>> messages, ResolvedCredential cred) {
+        return chatMessages(messages, cred, 0);
+    }
+
+    /**
+     * 指定读超时的多轮调用（秒）：0 表示用 {@code ai.text.timeout-seconds} 默认值。
+     * <p>智能体一次运行可能持续数分钟，单轮响应也可能较慢，需要独立的读超时；
+     * 以前 {@code ai.agent.timeout-seconds} 只是死配置，这里让它真正生效。
+     */
+    public String chatMessages(List<Map<String, String>> messages, ResolvedCredential cred, int timeoutSeconds) {
         if (messages == null || messages.isEmpty()) {
             throw new RuntimeException("AI 调用失败：消息列表为空");
         }
         try {
-            RestTemplate restTemplate = aiRestTemplate;
+            RestTemplate restTemplate = templateFor(timeoutSeconds);
 
             // 构建请求体（OpenAI 兼容格式）。
             // thinking.type=disabled：官方推荐做法，禁用思考以减少 token 消耗与流式首字延迟；

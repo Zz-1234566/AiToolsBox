@@ -351,7 +351,7 @@ public class AgentServiceImpl implements AgentService {
             // 思考阶段计时：先通知前端，模型返回后给最终耗时
             onFrame.accept(frame(FRAME_THOUGHT_START, ""));
             long thinkStart = System.currentTimeMillis();
-            String raw = aiClient.chatMessages(messages, cred);
+            String raw = aiClient.chatMessages(messages, cred, agentAiConfig.getTimeoutSeconds());
             long thinkCost = System.currentTimeMillis() - thinkStart;
             // 模型调用期间用户可能已经点了取消：模型直接给 final 时也要尊重取消，不能落「完成」
             if (cancelSignal.get() != null) {
@@ -607,7 +607,7 @@ public class AgentServiceImpl implements AgentService {
         }
 
         // 步数用尽：把已有的工具结果交给模型做最后总结（再给一次机会出 final）
-        String raw = aiClient.chatMessages(messages, cred);
+        String raw = aiClient.chatMessages(messages, cred, agentAiConfig.getTimeoutSeconds());
         AgentAction action = AgentActionParser.parse(raw);
         String answer = (action != null && action.getOutput() != null && !action.getOutput().isBlank())
                 ? action.getOutput()
@@ -1181,7 +1181,7 @@ public class AgentServiceImpl implements AgentService {
             String summary = aiClient.chat(
                     "你负责压缩对话上下文。把给定对话压缩成不超过 300 字的中文摘要，"
                             + "保留用户目标、已确认的事实、关键结论与待办；不要编造，不要输出多余说明。",
-                    transcript.toString(), cred);
+                    transcript.toString(), cred, agentAiConfig.getTimeoutSeconds());
             agentSessionService.updateSummary(session, summary == null ? "" : summary.trim(), cutoff);
             log.info("[agent] 上下文已压缩 sessionId={} 压缩到 seq={} 摘要长度={}（占比 {}%）",
                     session.getSessionId(), cutoff,

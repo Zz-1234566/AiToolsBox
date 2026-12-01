@@ -454,16 +454,16 @@ RMBG-1.4 的 ONNX 由 HF 官方镜像仓库直接提供：
 | 能力 | 说明 |
 |---|---|
 | 工具清单 | **从 `sys_aitools_tool` 动态生成**（description + input_type + output_type），不维护代码里的注册表 |
-| 可用工具 | `audio-transcribe` / `doc-to-text` / `doc-keypoint-extract` / `ocr-recognize` / `work-summary` / `weekly-report` / `meeting-minutes`（image→image 与 none 类型的工具被排除：产物不是文本，喂不回上下文） |
+| 可用工具 | **DB 里的 AI 工具（按 `input_type` / `output_type` 过滤）+ 内置工具**：文本 / 文件 / 音频 / 图片输入 → 文本或文件产物；图片产物工具（抠图、证件照换底、PDF 转图片）也已开放，产物通过图片帧 / 文件卡给前端，模型侧只看到文字说明 |
 | 动作协议 | 模型输出**文本 JSON**（`{"thought":..,"action":"tool_call","tool":..,"args":{..}}` / `{"action":"final","output":..}`），解析器带容错（代码围栏、前后废话、字符串里的花括号） |
-| 执行循环 | ReAct 单循环，**四条硬约束**：步数 ≤ 8、解析失败只纠正 1 次、连续工具失败 2 次即停、工具结果回灌前截断 2000 字 |
+| 执行循环 | ReAct 单循环，**四条硬约束**：步数 ≤ 20、解析失败只纠正 1 次、连续工具失败 2 次即停、工具结果回灌前截断 2000 字；运行中每步刷新心跳，悬挂记录由周期任务回收 |
 | 附件 | 先 `POST /api/file/upload` 上传拿 URL，智能体只收 JSON（App 端 SSE 走 renderjs 层，带不了 multipart）；模型侧只见 `file_1`/`file_2` 这样的稳定 ID |
 | BYOK | 支持用户自带模型 Key（`ModelCredentialResolver`）—— 智能体最烧 token，必须让用户能用自己的额度 |
 | 运行记录 | `sys_agent_run` 表，`steps` 存每一步（想什么/调了什么/结果/耗时），前端「智能体记录」页可回看 |
 
 | 接口 | 说明 |
 |---|---|
-| `POST /api/agent/run` | 跑一次智能体（SSE 流式）。入参 `{ goal, modelCode, files:[{name,url}] }` |
+| `POST /api/agent/run` | 跑一次智能体（SSE 流式）。入参 `{ goal, modelCode, files:[{name,url}], sessionId?, skillCode?, themeCode?, templateCode?, regenerate? }`；附件地址必须是本站存储签发结果（`/uploads/...` 或对象存储域名），否则直接拒绝 |
 | `POST /api/agent/cancel` | 取消正在运行的智能体（入参 `{ runId }`，runId 由运行首帧下发） |
 | `GET /api/agent/runs?limit=20` | 我最近的运行记录（不含步骤明细） |
 | `GET /api/agent/runs/{runId}` | 运行详情（含步骤明细） |
@@ -478,21 +478,39 @@ RMBG-1.4 的 ONNX 由 HF 官方镜像仓库直接提供：
 
 **错误码**（7xxxx 段「工作流 / 智能体编排」）：`70007` 格式错误 / `70008` 动作不完整 /
 `70009` 工具连续失败 / `70010` 步数用尽 / `70011` 已取消 / `70012` 记录不存在 /
-`70013` 所选模型不可用。
+`70013` 所选模型不可用 / `70014` 运行超时。
 
 **SSE 帧约定**（与项目现有标记格式一致）：
 
 ```
---- [思考:xxx] ---          模型这一步在想什么
---- [工具:xxx 耗时 123ms] --- 开始调用某个工具
-（普通 chunk）                工具结果正文
---- [工具结果结束:xxx] ---   工具结果结束
---- [答案] ---               之后的普通 chunk 是最终答案
---- [完成] ---               全部结束
+--- [运行:runId] ---              首帧：本次运行 ID（取消接口要用）
+--- [会话:sessionId] ---          本次运行所属会话（前端刷新侧边栏）
+--- [思考开始] ---                开始思考（前端插入进行中步骤并本地计时）
+--- [思考:xxx] ---                模型这一步在想什么
+--- [思考耗时:123] ---            本步思考耗时（毫秒）
+--- [工具开始:名称（code）] ---   开始执行工具
+--- [工具:xxx 耗时 123ms] ---     工具执行结束
+（普通 chunk）                     工具结果正文
+--- [工具结果结束:xxx] ---        工具结果结束
+--- [图片:url] ---                图片产物
+--- [文件:url|文件名] ---          文件产物（前端渲染下载卡）
+--- [上下文:已用:窗口] ---         上下文占用估算（前端展示百分比）
+--- [答案] ---                    之后的普通 chunk 是最终答案
+--- [完成] ---                    全部结束
 ```
 
 > 智能体走**独立线程池**（`agentExecutor`，core 2 / max 4）：一次运行会占住一个线程几十秒到几分钟，
-> 不能和「一问一答」的首字延迟敏感的 SSE 工具池抢线程。
+> 不能和「一问一答」的首字延迟敏感的 SSE 工具池抢线程。画像抽取走另一个更小的
+> `profileExecutor`（core 1 / max 2），避免低优先级任务挤占真实运行。
+>
+> **可靠性口径**：运行终态只写一次（`WHERE status = 运行中`）；取消 / 失败 / 异常都会保留已执行步骤；
+> 运行中每步刷新 `sys_agent_run.heartbeat_at`，心跳超过 15 分钟未更新（或进程重启）的记录会被自动置失败；
+> 智能体 SSE 超时为 10 分钟（普通工具仍为 2 分钟），超时会联动取消运行。
+>
+> **表结构注意**：`sys_agent_message.meta` 需为 `MEDIUMTEXT`（完整步骤 JSON 可能超过 64KB），
+> `sys_agent_run` 需包含 `heartbeat_at` 列；存量库分别执行
+> `sql/v1_2026_12_01_agent_message_meta_mediumtext.sql` 与
+> `sql/v1_2026_12_01_agent_run_heartbeat.sql`。
 
 设计文档见 `docs/agent-design-v2.md`（含现状勘测、流程评审与实施状态）。
 

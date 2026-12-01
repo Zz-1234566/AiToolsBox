@@ -195,7 +195,7 @@ Agent 侧只需把 LLM 的 `args` 映射成 `(inputs, params)`：
 | 条件 | 默认值 |
 |---|---|
 | LLM 返回 `final` | — |
-| 步数上限 `maxSteps` | 8 |
+| 步数上限 `maxSteps` | 8（实施时调整为 20，见 `Constants.AGENT_MAX_STEPS`） |
 | 连续工具失败次数 | 2 |
 | 工具参数非法 → 回灌错误让模型自纠 | 1 次 |
 | 用户取消（SSE 断开） | — |
@@ -212,7 +212,7 @@ user:      [工具结果] tool=xxx 成功/失败 结果=…
 ```
 
 - 工具结果**截断到 2000 字符**（`Constants.AI_INPUT_MAX_LENGTH` 同款思路），超长给摘要 + 提示
-- 步数上限 8 → 上下文天然有界
+- 步数上限 20 → 上下文天然有界（另有上下文压缩兜底）
 
 > `AiClient` 需要新增一个 **messages 数组重载** `chatMessages(List<Map<String,String>> messages, ResolvedCredential cred)`
 > —— 现有 `chat(system, user)` 内部就是拼两条 message，把它拆出来复用即可，改动很小。
