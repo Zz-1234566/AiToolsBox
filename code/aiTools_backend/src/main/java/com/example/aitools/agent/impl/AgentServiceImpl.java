@@ -478,8 +478,10 @@ public class AgentServiceImpl implements AgentService {
                 stepRecord.setErrorMsg(toolOutput);
             }
 
-            messages.add(message("user", "[工具结果] tool=" + tool.getCode()
-                    + " " + (truncated ? "成功（结果已截断）" : "成功") + "\n" + forModel));
+            // 注意：失败也要标「失败」，否则模型看到「成功 + 工具执行失败：…」会自相矛盾
+            boolean ok = toolOutput != null && !toolOutput.startsWith("工具执行失败");
+            messages.add(message("user", "[工具结果] tool=" + tool.getCode() + " "
+                    + (ok ? (truncated ? "成功（结果已截断）" : "成功") : "失败") + "\n" + forModel));
 
             lastToolOutput = toolOutput;
             if (consecutiveFailures >= Constants.AGENT_MAX_CONSECUTIVE_FAILURES) {
