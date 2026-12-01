@@ -4,6 +4,8 @@ import com.example.aitools.common.Constants;
 import com.example.aitools.exception.BusinessException;
 import com.example.aitools.common.ResultCode;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -334,7 +336,7 @@ public class ZipArchiveService {
             for (int i = 0; i < 12; i++) {
                 sb.append(String.format("%02x", h[i]));
             }
-            Path base = Path.of(System.getProperty("java.io.tmpdir"), "aitools-zip");
+            Path base = zipBaseDir();
             File dir = base.resolve(sb.toString()).toFile();
             if (!dir.exists() && !dir.mkdirs()) {
                 throw new IOException("无法创建解压目录");
@@ -343,6 +345,66 @@ public class ZipArchiveService {
         } catch (Exception e) {
             throw new BusinessException(ResultCode.DOC_PARSE_FAILED.getCode(), "压缩包处理失败");
         }
+    }
+
+    /** 解压缓存根目录（单实例共享；按内容 hash 分子目录） */
+    static Path zipBaseDir() {
+        return Path.of(System.getProperty("java.io.tmpdir"), "aitools-zip");
+    }
+
+    /** 缓存保留时长（小时），默认 24 */
+    @Value("${zip.cache.max-age-hours:24}")
+    private long maxAgeHours = 24;
+
+    /**
+     * 定期清理过期解压缓存。
+     * <p>
+     * <b>为什么要清理</b>：解压结果按内容 hash 长期保留，此前没有任何清理任务 ——
+     * 临时磁盘只增不减，写满后所有上传/产物落盘都会失败（单包解压上限 100MB，累积很快）。
+     */
+    @Scheduled(fixedDelayString = "${zip.cache.cleanup-interval-ms:3600000}",
+            initialDelayString = "${zip.cache.initial-delay-ms:600000}")
+    public void scheduledPurge() {
+        purgeStaleCache();
+    }
+
+    /** 删除超过保留时长的缓存目录；返回清理数量（包可见便于单测） */
+    int purgeStaleCache() {
+        Path base = zipBaseDir();
+        if (!Files.isDirectory(base)) {
+            return 0;
+        }
+        long cutoff = System.currentTimeMillis() - Math.max(maxAgeHours, 1) * 3_600_000L;
+        int removed = 0;
+        try (var children = Files.list(base)) {
+            for (Path child : children.toList()) {
+                try {
+                    if (Files.getLastModifiedTime(child).toMillis() < cutoff) {
+                        deleteRecursively(child);
+                        removed++;
+                    }
+                } catch (Exception e) {
+                    log.warn("[zip] 清理缓存失败 path={}: {}", child, e.getMessage());
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[zip] 扫描缓存目录失败: {}", e.getMessage());
+        }
+        if (removed > 0) {
+            log.info("[zip] 清理过期解压缓存 {} 个", removed);
+        }
+        return removed;
+    }
+
+    private static void deleteRecursively(Path path) throws IOException {
+        if (Files.isDirectory(path)) {
+            try (var children = Files.list(path)) {
+                for (Path child : children.toList()) {
+                    deleteRecursively(child);
+                }
+            }
+        }
+        Files.deleteIfExists(path);
     }
 
     /** manifest 落盘：格式与展示完全一致，读回时直接复用 */
