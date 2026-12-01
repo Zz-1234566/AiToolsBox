@@ -165,6 +165,27 @@ class OfficeToolsServiceTest {
                 () -> office.xlsxApply(xlsx, List.of()));
     }
 
+
+    @Test
+    void xlsxWriteMergedCellLandsOnAnchor() throws Exception {
+        try (Workbook wb = new XSSFWorkbook()) {
+            var sheet = wb.createSheet("S");
+            var r0 = sheet.createRow(0);
+            r0.createCell(0).setCellValue("表头A");
+            r0.createCell(1).setCellValue("表头B");
+            sheet.createRow(1).createCell(0);
+            sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(1, 1, 0, 3));
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            wb.write(out);
+            byte[] xlsx = out.toByteArray();
+            // 写 B2（落在 A2:D2 合并区中间）→ 必须落到 A2
+            byte[] written = office.xlsxWrite(xlsx, cellList(0, 1, 1, "锚点值"));
+            try (Workbook back = new XSSFWorkbook(new ByteArrayInputStream(written))) {
+                assertEquals("锚点值", back.getSheetAt(0).getRow(1).getCell(0).getStringCellValue());
+            }
+        }
+    }
+
     private byte[] buildXlsx() throws Exception {
         try (Workbook wb = new XSSFWorkbook()) {
             var sheet = wb.createSheet("汇总");

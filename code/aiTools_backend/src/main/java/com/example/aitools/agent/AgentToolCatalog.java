@@ -74,6 +74,10 @@ public class AgentToolCatalog {
     public static final String TOOL_ZIP_LIST = "zip-list";
     /** 内置工具：读取压缩包内指定条目正文 */
     public static final String TOOL_ZIP_READ = "zip-read";
+    /** 办公工具认识的参数名（多一个都不行，未知参数必须报错） */
+    public static final java.util.Set<String> OFFICE_TOOL_ARGS = java.util.Set.of(
+            "file", "fileName", "files", "ranges", "pages", "edits", "cells", "ops", "dpi", "format");
+
     /** 内置：docx 结构大纲 */
     public static final String TOOL_DOC_OUTLINE = "doc-outline";
     /** 内置：docx 按段落改文本 */
@@ -549,7 +553,25 @@ public class AgentToolCatalog {
         return d == null ? null : builtinOfficeTool(code, d[0], d[1], "file");
     }
 
-    private boolean isOfficeTool(String code) {
+    /** 办公工具的参数白名单校验：未知参数直接抛错，附上可用参数名 */
+    public void assertOfficeArgs(String code, java.util.Set<String> provided) {
+        if (provided == null || provided.isEmpty()) {
+            return;
+        }
+        java.util.List<String> unknown = new java.util.ArrayList<>();
+        for (String k : provided) {
+            if (!OFFICE_TOOL_ARGS.contains(k)) {
+                unknown.add(k);
+            }
+        }
+        if (!unknown.isEmpty()) {
+            throw new IllegalStateException("参数 " + unknown + " 不属于 " + code
+                    + "。可用参数只有：" + new java.util.TreeSet<>(OFFICE_TOOL_ARGS)
+                    + "（不要自己造参数名）");
+        }
+    }
+
+    public boolean isOfficeTool(String code) {
         return TOOL_DOC_OUTLINE.equals(code) || TOOL_DOC_EDIT.equals(code)
                 || TOOL_PDF_MERGE.equals(code) || TOOL_PDF_SPLIT.equals(code)
                 || TOOL_PDF_TO_IMAGE.equals(code) || TOOL_XLSX_READ.equals(code)
@@ -581,14 +603,23 @@ public class AgentToolCatalog {
             if (TOOL_PDF_MERGE.equals(code)) {
                 List<byte[]> pdfs = new ArrayList<>();
                 pdfs.add(data);
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                seen.add(sumOf(data));
                 String more = params == null ? null : params.get("files");
                 if (more != null) {
                     for (String ref : more.split("[,，]")) {
                         if (ref.isBlank()) {
                             continue;
                         }
-                        pdfs.add(nodeExecutor.toMultipartFile(ref.trim(), "more.pdf").getBytes());
+                        byte[] extra = nodeExecutor.toMultipartFile(ref.trim(), "more.pdf").getBytes();
+                        if (seen.add(sumOf(extra))) {
+                            pdfs.add(extra);
+                        }
                     }
+                }
+                if (pdfs.size() < 2) {
+                    throw new IllegalStateException("只解析到 1 个文件，没有东西可合并。"
+                            + "合并至少需要两份：input 用 file=file_1，其余放 files=[file_2,…]");
                 }
                 return storeOne(officeToolsService.pdfMerge(pdfs), baseName + "-合并.pdf");
             }
@@ -626,6 +657,16 @@ public class AgentToolCatalog {
         }
     }
 
+    /** 内容指纹：用于合并去重（同一个附件被 file 和 files 同时传时只算一份） */
+    private String sumOf(byte[] b) {
+        try {
+            byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(b);
+            return java.util.HexFormat.of().formatHex(d);
+        } catch (Exception e) {
+            return String.valueOf(java.util.Arrays.hashCode(b));
+        }
+    }
+
     private ToolResult storeOne(byte[] bytes, String name) {
         var up = fileStorageService.store(bytes, name, null, "file");
         return ToolResult.files("已生成：" + name + "（" + bytes.length + " 字节）。文件卡已推给用户，回答里不要贴链接。",
@@ -648,7 +689,12 @@ public class AgentToolCatalog {
                 }
             }
         } catch (Exception e) {
-            log.warn("[agent] edits 解析失败：{}", json);
+            throw new IllegalArgumentException("edits 不是合法 JSON：[{\"index\":3,\"text\":\"...\"}]，收到：" + json);
+        }
+        for (Object[] pair : out) {
+            if ((Integer) pair[0] < 0) {
+                throw new IllegalArgumentException("edits 里的 index 不能为负：" + json);
+            }
         }
         return out;
     }
@@ -680,7 +726,10 @@ public class AgentToolCatalog {
                 }
             }
         } catch (Exception e) {
-            log.warn("[agent] cells 解析失败：{}", json);
+            throw new IllegalArgumentException("cells 不是合法 JSON：[[sheet,row,col,value],…]，收到：" + json);
+        }
+        if (out.isEmpty()) {
+            throw new IllegalArgumentException("cells 里没有可解析的单元格（每条要 4 个值：sheet,row,col,value），收到：" + json);
         }
         return out;
     }

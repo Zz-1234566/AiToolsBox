@@ -14,8 +14,9 @@ outputs: [pdf, png]
 
 ### 合并
 ```
-pdf-merge(files=[file_1, file_2]) → 一个 pdf
+pdf-merge(file=file_1, files=[file_2, file_3]) → 一个 pdf
 ```
+`file` 是主文件（必填），其余放 `files`。只传 `files` 时取第一个当主文件；少于两份会报错。
 确认顺序：用户没说就按上传顺序，并在回复里说明。
 
 ### 拆分

@@ -393,11 +393,13 @@ public class OfficeToolsService {
                     continue;
                 }
                 Sheet sheet = wb.getSheetAt(si);
-                Row row = sheet.getRow((Integer) c[1]);
+                // 合并区域内写到左上角锚点，否则值存进去但 Excel 不显示
+                int[] rc = resolveMerged(sheet, (Integer) c[1], (Integer) c[2]);
+                Row row = sheet.getRow(rc[0]);
                 if (row == null) {
-                    row = sheet.createRow((Integer) c[1]);
+                    row = sheet.createRow(rc[0]);
                 }
-                int col = (Integer) c[2];
+                int col = rc[1];
                 Cell cell = row.getCell(col);
                 if (cell == null) {
                     cell = row.createCell(col);

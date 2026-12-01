@@ -384,17 +384,25 @@ public class AgentServiceImpl implements AgentService {
                 }
                 // pdf-merge：files 里是附件 ID，换成真实地址（模型看不到服务器路径）
                 Object mergeArg = action.getArgs() == null ? null : action.getArgs().get("files");
-                if (mergeArg instanceof java.util.Collection<?> mergeCol) {
+                List<String> mergeRefs = refsOf(mergeArg);
+                if (!mergeRefs.isEmpty()) {
                     java.util.List<String> mergeUrls = new java.util.ArrayList<>();
-                    for (Object one : mergeCol) {
-                        AgentAttachment merged = findAttachment(String.valueOf(one), attachments);
-                        if (merged != null) {
+                    java.util.List<String> missing = new java.util.ArrayList<>();
+                    for (String one : mergeRefs) {
+                        AgentAttachment merged = findAttachment(one, attachments);
+                        if (merged == null) {
+                            missing.add(one);
+                        } else {
                             mergeUrls.add(merged.getFileRef());
                         }
                     }
-                    if (!mergeUrls.isEmpty()) {
-                        toolParams.put("files", String.join(",", mergeUrls));
+                    if (!missing.isEmpty()) {
+                        // 少解析一个附件就等于少合并一份，不能静默继续
+                        throw ErrorFactory.of(com.example.aitools.common.ResultCode.PARAM_ERROR,
+                                "files 里的 " + missing + " 找不到对应附件。本轮附件只有："
+                                        + describeAttachmentIds(attachments));
                     }
+                    toolParams.put("files", String.join(",", mergeUrls));
                 }
                 // zip-read 需要条目列表（模型可能给数组，也可能给逗号串）
                 Object entriesArg = action.getArgs() == null ? null : action.getArgs().get("entries");
@@ -441,6 +449,11 @@ public class AgentServiceImpl implements AgentService {
                             break;
                         }
                     }
+                }
+                // 办公工具：模型自己造的参数名必须当场报错，不能被静默丢掉
+                if (catalog.isOfficeTool(tool.getCode())) {
+                    catalog.assertOfficeArgs(tool.getCode(),
+                            action.getArgs() == null ? java.util.Set.of() : action.getArgs().keySet());
                 }
                 com.example.aitools.agent.ToolResult toolResult =
                         catalog.invoke(tool, input, toolParams, userId, runId);
@@ -767,6 +780,43 @@ public class AgentServiceImpl implements AgentService {
 
 
 
+
+    /** files 可能是数组、JSON 数组字符串或逗号串，统一拆成引用列表 */
+    private static List<String> refsOf(Object v) {
+        List<String> out = new java.util.ArrayList<>();
+        if (v == null) {
+            return out;
+        }
+        if (v instanceof java.util.Collection<?> col) {
+            for (Object o : col) {
+                if (o != null && !String.valueOf(o).isBlank()) {
+                    out.add(String.valueOf(o).trim());
+                }
+            }
+            return out;
+        }
+        String s = String.valueOf(v).trim();
+        if (s.startsWith("[")) {
+            try {
+                for (com.fasterxml.jackson.databind.JsonNode n : MAPPER.readTree(s)) {
+                    if (!n.asText("").isBlank()) {
+                        out.add(n.asText().trim());
+                    }
+                }
+                return out;
+            } catch (Exception e) {
+                throw ErrorFactory.of(com.example.aitools.common.ResultCode.PARAM_ERROR,
+                        "files 不是合法数组：" + s);
+            }
+        }
+        for (String part : s.split("[,，]")) {
+            if (!part.isBlank()) {
+                out.add(part.trim());
+            }
+        }
+        return out;
+    }
+
     /** 任意参数对象 → JSON 字符串（办公工具用） */
     private static String toJson(Object v) {
         try {
@@ -787,6 +837,13 @@ public class AgentServiceImpl implements AgentService {
             }
             if (fileRef == null) {
                 fileRef = str(args.get("path"));
+            }
+            if (fileRef == null) {
+                // pdf-merge 这类多文件工具：模型常只传 files=[a,b]，取第一个当主输入
+                List<String> fromFiles = refsOf(args.get("files"));
+                if (!fromFiles.isEmpty()) {
+                    fileRef = fromFiles.get(0);
+                }
             }
             if (fileRef == null) {
                 throw ErrorFactory.of(com.example.aitools.common.ResultCode.PARAM_ERROR,
