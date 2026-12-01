@@ -342,6 +342,8 @@ public class AgentServiceImpl implements AgentService {
             if (cancelSignal.get() != null) {
                 throw cancelException(cancelSignal.get());
             }
+            // 心跳：周期回收靠它判断这次运行还活着（不能只按 create_time 判悬挂）
+            touchRun(runId);
             // 上下文占用估算：日志 + 下发给前端展示（不参与截断决策）
             int ctxTokens = logContextUsage(runId, step, messages);
             onFrame.accept(frame(FRAME_CONTEXT, ctxTokens + ":" + Constants.AGENT_CONTEXT_WINDOW_TOKENS));
@@ -714,6 +716,7 @@ public class AgentServiceImpl implements AgentService {
         run.setStepCount(0);
         run.setDuration(0);
         run.setSteps("[]");
+        run.setHeartbeatAt(LocalDateTime.now());
         run.setDr(com.example.aitools.common.Constants.DR_NORMAL);
         agentRunMapper.insert(run);
         return run.getRunId();
@@ -730,30 +733,66 @@ public class AgentServiceImpl implements AgentService {
         updateRunRecord(runId, AgentRunStatusEnum.FAILED, null, errorMsg, steps, start);
     }
 
+    /**
+     * 终态落库：失败立即重试一次。
+     * <p>
+     * 若两次都失败，记录会停在 RUNNING —— 由 {@code AgentRunRecovery} 的周期扫描兜底收尾，
+     * 不会永久悬挂（DB 抖动是瞬时故障，重试一次覆盖绝大多数情况）。
+     */
     private void updateRunRecord(String runId, AgentRunStatusEnum status, String finalOutput,
                                   String errorMsg, List<AgentStep> steps, long start) {
-        try {
-            AgentRun run = new AgentRun();
-            run.setRunId(runId);
-            run.setStatus(status.getCode());
-            run.setFinalOutput(finalOutput);
-            run.setErrorMsg(errorMsg == null ? null
-                    : (errorMsg.length() > 500 ? errorMsg.substring(0, 500) : errorMsg));
-            run.setStepCount(steps == null ? 0 : steps.size());
-            run.setDuration((int) (System.currentTimeMillis() - start));
-            run.setSteps(com.example.aitools.agent.AgentStepsCodec.toJson(steps));
-            run.setFinishedAt(LocalDateTime.now());
-            // 终态只能从「运行中」进入：后到的写入（兜底 catch / 重复收尾）一律不生效，
-            // 避免「先写 CANCELLED 又被覆盖成 FAILED」这类回写。
-            int n = agentRunMapper.update(run, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<AgentRun>()
-                    .eq(AgentRun::getRunId, runId)
-                    .eq(AgentRun::getStatus, AgentRunStatusEnum.RUNNING.getCode()));
-            if (n == 0) {
-                log.warn("[agent] 运行记录已是终态或不存在，跳过写入 runId={} status={}", runId, status);
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            try {
+                doUpdateRunRecord(runId, status, finalOutput, errorMsg, steps, start);
+                return;
+            } catch (Exception e) {
+                if (attempt >= 2) {
+                    log.warn("[agent] 运行记录落库失败（已重试一次）runId={} status={}", runId, status, e);
+                    return;
+                }
+                log.warn("[agent] 运行记录落库失败，120ms 后重试 runId={}: {}", runId, e.getMessage());
+                try {
+                    Thread.sleep(120L);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
             }
+        }
+    }
+
+    private void doUpdateRunRecord(String runId, AgentRunStatusEnum status, String finalOutput,
+                                   String errorMsg, List<AgentStep> steps, long start) {
+        AgentRun run = new AgentRun();
+        run.setRunId(runId);
+        run.setStatus(status.getCode());
+        run.setFinalOutput(finalOutput);
+        run.setErrorMsg(errorMsg == null ? null
+                : (errorMsg.length() > 500 ? errorMsg.substring(0, 500) : errorMsg));
+        run.setStepCount(steps == null ? 0 : steps.size());
+        run.setDuration((int) (System.currentTimeMillis() - start));
+        run.setSteps(com.example.aitools.agent.AgentStepsCodec.toJson(steps));
+        run.setFinishedAt(LocalDateTime.now());
+        // 终态只能从「运行中」进入：后到的写入（兜底 catch / 重复收尾）一律不生效，
+        // 避免「先写 CANCELLED 又被覆盖成 FAILED」这类回写。
+        int n = agentRunMapper.update(run, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<AgentRun>()
+                .eq(AgentRun::getRunId, runId)
+                .eq(AgentRun::getStatus, AgentRunStatusEnum.RUNNING.getCode()));
+        if (n == 0) {
+            log.warn("[agent] 运行记录已是终态或不存在，跳过写入 runId={} status={}", runId, status);
+        }
+    }
+
+    /** 心跳：运行中的记录每步刷新一次，供周期回收判断是否还活着（失败只告警） */
+    private void touchRun(String runId) {
+        try {
+            agentRunMapper.update(null,
+                    new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<AgentRun>()
+                            .eq(AgentRun::getRunId, runId)
+                            .eq(AgentRun::getStatus, AgentRunStatusEnum.RUNNING.getCode())
+                            .set(AgentRun::getHeartbeatAt, LocalDateTime.now()));
         } catch (Exception e) {
-            // 落库失败不影响主流程（用户已经拿到结果了），只记日志
-            log.warn("[agent] 运行记录落库失败 runId={}", runId, e);
+            log.warn("[agent] 心跳写入失败 runId={}: {}", runId, e.getMessage());
         }
     }
 

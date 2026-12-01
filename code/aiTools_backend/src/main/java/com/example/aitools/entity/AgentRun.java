@@ -50,6 +50,14 @@ public class AgentRun implements Serializable {
 
     private LocalDateTime createTime;
 
+    /**
+     * 最近心跳时间：运行中每走一步刷新一次。
+     * <p>
+     * 用于回收「进程崩溃 / 线程僵死」后永远停在 RUNNING 的记录 ——
+     * 只看 create_time 会把跑得久的正常任务误杀。
+     */
+    private LocalDateTime heartbeatAt;
+
     private LocalDateTime finishedAt;
 
     @TableLogic
