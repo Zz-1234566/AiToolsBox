@@ -60,6 +60,37 @@ public class AgentServiceImpl implements AgentService {
     /** 时间格式化（与工作流运行记录同口径） */
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    /** 取消后写进会话的占位文案（不能让历史里出现「用户发了没回应」的空洞） */
+    private static final String RUN_CANCELLED_MESSAGE = "（本次运行已取消）";
+
+    /**
+     * 业务终态异常：携带「该落哪种终态」的语义。
+     * <p>
+     * <b>为什么需要它</b>：取消 / 解析失败 / 动作不完整 / 连续工具失败都是**业务上的正常收尾**，
+     * 但如果只抛普通异常，外层兜底会把已写好的终态再覆盖成「失败」并清空步骤。
+     * 这里把终态随异常带出去，外层只写一次、且用条件更新兜底，保证终态不可回写。
+     */
+    private static final class AgentTerminalException extends RuntimeException {
+
+        private final AgentRunStatusEnum status;
+        private final com.example.aitools.common.ResultCode code;
+
+        AgentTerminalException(AgentRunStatusEnum status,
+                               com.example.aitools.common.ResultCode code, String message) {
+            super(message);
+            this.status = status;
+            this.code = code;
+        }
+
+        AgentRunStatusEnum getStatus() {
+            return status;
+        }
+
+        com.example.aitools.common.ResultCode getCode() {
+            return code;
+        }
+    }
+
     /** 智能体专用模型配置（环境变量优先，见 AgentAiConfig） */
     private final AgentAiConfig agentAiConfig;
 
@@ -144,11 +175,6 @@ public class AgentServiceImpl implements AgentService {
         //    也留下一条「运行中」的记录（可被识别为异常中断），而不是什么都查不到
         String runId = createRunRecord(userId, goal);
         AtomicBoolean cancelFlag = new AtomicBoolean(false);
-        runningAgents.put(runId, cancelFlag);
-        // 首帧就把 runId 下发：前端要靠它才能调取消（取消接口的入参就是 runId）
-        onFrame.accept(frame(FRAME_RUN, runId));
-        // 会话ID：前端据此记录当前会话、刷新侧边栏
-        onFrame.accept(frame(FRAME_SESSION, session.getSessionId()));
 
         java.util.concurrent.atomic.AtomicReference<String> finalAnswer = new java.util.concurrent.atomic.AtomicReference<>("");
         java.util.concurrent.atomic.AtomicReference<List<com.example.aitools.agent.dto.AgentStep>> stepsRef =
@@ -157,10 +183,15 @@ public class AgentServiceImpl implements AgentService {
         List<String> runImages = new ArrayList<>();
         // 本轮生成的文件产物（docx/pdf 等，供下载卡与历史回放）
         List<Map<String, Object>> runFiles = new ArrayList<>();
-        // 前置步骤（拼提示词 / 取凭据 / 压缩上下文）也必须进 try：
-        // 之前放在 try 外，一旦抛异常（如模型凭据失效、压缩调用失败），
-        // 运行记录会永久停在「运行中」，用户既看不到回答也看不到失败原因。
+        // 注册运行上下文、下发首帧、前置步骤（拼提示词 / 取凭据 / 压缩上下文）必须都在 try 内：
+        // 任一环节抛异常（含首帧发送失败、模型凭据失效）都要落「失败」，
+        // 否则运行记录会永久停在「运行中」，取消标志也会泄漏。
         try {
+            runningAgents.put(runId, cancelFlag);
+            // 首帧就把 runId 下发：前端要靠它才能调取消（取消接口的入参就是 runId）
+            onFrame.accept(frame(FRAME_RUN, runId));
+            // 会话ID：前端据此记录当前会话、刷新侧边栏
+            onFrame.accept(frame(FRAME_SESSION, session.getSessionId()));
             // 1) 工具清单（DB 生成）+ system 提示词
             List<AgentToolCatalog.AgentTool> tools = catalog.listTools();
             String profileText = agentProfileService.getProfileText(userId);
@@ -212,23 +243,60 @@ public class AgentServiceImpl implements AgentService {
                 log.warn("[agent] 模型答案为空，已用兜底文案 runId={} files={}", runId,
                         runFiles == null ? 0 : runFiles.size());
             }
-            // 成功：把最终答案落成一条 assistant 消息（meta 里带运行信息，供回放）
-            agentSessionService.appendMessage(session, "assistant", answer,
-                    buildAssistantMeta(runId, System.currentTimeMillis() - start, stepsRef.get(), runImages, runFiles));
-            // 画像抽取：异步，不阻塞本次回答
-            agentProfileService.updateAsync(userId, session.getSessionId(),
-                    agentSessionService.messages(userId, session.getSessionId(), 12), cred);
+            // 成功：把最终答案落成一条 assistant 消息（meta 里带运行信息，供回放）。
+            // 写会话失败不能让「已经拿到的答案」变成失败——只告警，答案照常返回。
+            try {
+                agentSessionService.appendMessage(session, "assistant", answer,
+                        buildAssistantMeta(runId, System.currentTimeMillis() - start, stepsRef.get(), runImages, runFiles));
+                // 画像抽取：异步，不阻塞本次回答
+                agentProfileService.updateAsync(userId, session.getSessionId(),
+                        agentSessionService.messages(userId, session.getSessionId(), 12), cred);
+            } catch (Exception e) {
+                log.warn("[agent] 成功收尾写会话失败（不影响本次答案）runId={}", runId, e);
+            }
             return answer;
+        } catch (AgentTerminalException te) {
+            // 业务终态（取消 / 解析失败 / 动作不完整 / 连续工具失败）：终态只在这里写一次。
+            // 注意：increment 步骤已通过 stepsRef 回填，绝不能像旧实现那样传空列表。
+            if (te.getStatus() == AgentRunStatusEnum.CANCELLED) {
+                cancelRunRecord(runId, stepsRef.get(), start);
+            } else {
+                failRunRecord(runId, te.getMessage(), stepsRef.get(), start);
+            }
+            try {
+                agentSessionService.appendMessage(session, "assistant",
+                        te.getStatus() == AgentRunStatusEnum.CANCELLED
+                                ? RUN_CANCELLED_MESSAGE
+                                : "[运行中断] " + te.getMessage(),
+                        buildAssistantMeta(runId, System.currentTimeMillis() - start, stepsRef.get(), runImages, runFiles));
+            } catch (Exception ignore) {
+                log.warn("[agent] 终态写会话失败 runId={}", runId, ignore);
+            }
+            throw ErrorFactory.of(te.getCode(), te.getMessage());
         } catch (Exception e) {
             // 兜底：SSE 断开（用户关页面）会抛 IOException，
             // 这时运行记录不能停在「运行中」—— 标成失败，列表里能看出这次没跑完
-            runningAgents.remove(runId);
             String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-            failRunRecord(runId, "运行中断：" + reason, new ArrayList<>(), start);
+            failRunRecord(runId, "运行中断：" + reason, stepsRef.get(), start);
             // 失败也落一条 assistant 消息，保证回放时上下文完整
-            agentSessionService.appendMessage(session, "assistant", "[运行中断] " + reason,
-                    buildAssistantMeta(runId, System.currentTimeMillis() - start, stepsRef.get(), runImages, runFiles));
+            try {
+                agentSessionService.appendMessage(session, "assistant", "[运行中断] " + reason,
+                        buildAssistantMeta(runId, System.currentTimeMillis() - start, stepsRef.get(), runImages, runFiles));
+            } catch (Exception ignore) {
+                log.warn("[agent] 失败写会话失败 runId={}", runId, ignore);
+            }
             throw e;
+        } catch (Error err) {
+            // OOM 等 Error：至少把记录收尾，避免永久停在「运行中」
+            try {
+                failRunRecord(runId, "运行中断：" + err.getClass().getSimpleName(), stepsRef.get(), start);
+            } catch (Exception ignore) {
+                log.warn("[agent] Error 收尾失败 runId={}", runId, ignore);
+            }
+            throw err;
+        } finally {
+            // 无论正常结束 / 业务终态 / 意外异常，内存里的取消标志都必须注销
+            runningAgents.remove(runId);
         }
     }
 
@@ -258,8 +326,8 @@ public class AgentServiceImpl implements AgentService {
         while (step < Constants.AGENT_MAX_STEPS) {
             // 取消检查点：每一步开始前看一眼（协作式，不用 interrupt）
             if (cancelFlag.get()) {
-                cancelRunRecord(runId, steps, start);
-                throw ErrorFactory.of(com.example.aitools.common.ResultCode.AGENT_CANCELLED, "已取消");
+                throw new AgentTerminalException(AgentRunStatusEnum.CANCELLED,
+                        com.example.aitools.common.ResultCode.AGENT_CANCELLED, "已取消");
             }
             // 上下文占用估算：日志 + 下发给前端展示（不参与截断决策）
             int ctxTokens = logContextUsage(runId, step, messages);
@@ -270,14 +338,19 @@ public class AgentServiceImpl implements AgentService {
             long thinkStart = System.currentTimeMillis();
             String raw = aiClient.chatMessages(messages, cred);
             long thinkCost = System.currentTimeMillis() - thinkStart;
+            // 模型调用期间用户可能已经点了取消：模型直接给 final 时也要尊重取消，不能落「完成」
+            if (cancelFlag.get()) {
+                throw new AgentTerminalException(AgentRunStatusEnum.CANCELLED,
+                        com.example.aitools.common.ResultCode.AGENT_CANCELLED, "已取消");
+            }
 
             AgentAction action = AgentActionParser.parse(raw);
             if (action == null) {
                 // 解析失败：把模型的原话和错误说明回灌，让它自己纠正一次
                 if (parseFailures >= Constants.AGENT_PARSE_RETRY) {
                     String msg = "模型未能按约定格式输出，已重试 " + Constants.AGENT_PARSE_RETRY + " 次仍失败";
-                    failRunRecord(runId, msg, steps, start);
-                    throw ErrorFactory.of(com.example.aitools.common.ResultCode.AGENT_PARSE_FAILED, msg);
+                    throw new AgentTerminalException(AgentRunStatusEnum.FAILED,
+                            com.example.aitools.common.ResultCode.AGENT_PARSE_FAILED, msg);
                 }
                 parseFailures++;
                 // 本步思考必须收尾：否则前端那条「正在思考」永远停在计时中，
@@ -295,8 +368,8 @@ public class AgentServiceImpl implements AgentService {
             if (!AgentActionParser.isValid(action)) {
                 // 动作不完整（缺 tool / 缺 output / action 类型未知）→ 重试纠正也没用，直接终止
                 String msg = "模型返回的动作不完整（action=" + action.getAction() + "），已终止";
-                failRunRecord(runId, msg, steps, start);
-                throw ErrorFactory.of(com.example.aitools.common.ResultCode.AGENT_ACTION_INVALID, msg);
+                throw new AgentTerminalException(AgentRunStatusEnum.FAILED,
+                        com.example.aitools.common.ResultCode.AGENT_ACTION_INVALID, msg);
             }
 
             if (action.getThought() != null && !action.getThought().isBlank()) {
@@ -313,6 +386,7 @@ public class AgentServiceImpl implements AgentService {
                     thoughtStep.setThought(thoughtText);
                     thoughtStep.setCostMs(thinkCost);
                     steps.add(thoughtStep);
+                    stepsRef.set(new ArrayList<>(steps));
                 }
             }
             // 收尾：把本步耗时告诉前端（空思考也要发，保证步骤能结束计时）
@@ -330,7 +404,6 @@ public class AgentServiceImpl implements AgentService {
                     stepsRef.set(new ArrayList<>(steps));
                 }
                 completeRunRecord(runId, action.getOutput(), steps, start);
-                runningAgents.remove(runId);
                 log.info("[agent] 完成 runId={} step={} cost={}ms", runId, step, System.currentTimeMillis() - start);
                 return runId;
             }
@@ -349,8 +422,8 @@ public class AgentServiceImpl implements AgentService {
                 messages.add(message("user", "[工具结果] tool=" + toolCode + " 失败\n" + err));
                 if (consecutiveFailures >= Constants.AGENT_MAX_CONSECUTIVE_FAILURES) {
                     String msg = "连续 " + consecutiveFailures + " 次工具调用失败，已终止";
-                    failRunRecord(runId, msg, steps, start);
-                    throw ErrorFactory.of(com.example.aitools.common.ResultCode.AGENT_TOOL_FAILED, msg);
+                    throw new AgentTerminalException(AgentRunStatusEnum.FAILED,
+                            com.example.aitools.common.ResultCode.AGENT_TOOL_FAILED, msg);
                 }
                 continue;
             }
@@ -359,6 +432,9 @@ public class AgentServiceImpl implements AgentService {
             // 先告诉前端「开始执行哪个工具」，前端据此立刻插入一条进行中的步骤并本地计时
             onFrame.accept(frame(FRAME_TOOL_START, tool.getName() + "（" + tool.getCode() + "）"));
             String toolOutput;
+            // 结构化结果：成功/失败不再靠「工具执行失败」字符串前缀猜（正常输出可能恰好以它开头）
+            com.example.aitools.agent.ToolResult toolResultRef = null;
+            String toolError = null;
             try {
                 String input = resolveInput(tool, action, attachments, lastToolOutput);
                 // 只透传 question（图片理解用），其余工具忽略该参数，避免影响既有行为
@@ -366,14 +442,6 @@ public class AgentServiceImpl implements AgentService {
                 Object q = action.getArgs() == null ? null : action.getArgs().get("question");
                 if (q != null && !String.valueOf(q).isBlank()) {
                     toolParams.put("question", String.valueOf(q));
-                }
-                // 办公技能工具参数：页码范围 / 页列表 / 编辑项 / 单元格
-                for (String officeKey : new String[]{"ranges", "pages", "edits", "cells", "ops"}) {
-                    Object officeVal = action.getArgs() == null ? null : action.getArgs().get(officeKey);
-                    if (officeVal == null) {
-                        continue;
-                    }
-                    toolParams.put(officeKey, officeVal instanceof String ? (String) officeVal : toJson(officeVal));
                 }
                 // 办公技能工具参数：页码范围 / 页列表 / 编辑项 / 单元格
                 for (String officeKey : new String[]{"ranges", "pages", "edits", "cells", "ops"}) {
@@ -458,7 +526,12 @@ public class AgentServiceImpl implements AgentService {
                 }
                 com.example.aitools.agent.ToolResult toolResult =
                         catalog.invoke(tool, input, toolParams, userId, runId);
+                toolResultRef = toolResult;
                 toolOutput = toolResult.getText();
+                if (!toolResult.isSuccess()) {
+                    toolError = toolResult.getErrorMsg() == null || toolResult.getErrorMsg().isBlank()
+                            ? "工具未能完成请求" : toolResult.getErrorMsg();
+                }
                 // 页数审核：用户说了「N 页」就按 N 页验收，少页直接驳回，不让残稿流出去
                 String shortfall = pageShortfall(expectedPages, tool.getCode(), toolOutput);
                 if (shortfall != null) {
@@ -484,12 +557,16 @@ public class AgentServiceImpl implements AgentService {
                         }
                     }
                 }
-                consecutiveFailures = 0;
             } catch (Exception e) {
-                consecutiveFailures++;
-                toolOutput = "工具执行失败：" + e.getMessage();
+                // 异常消息可能为 null：绝不能拼出「工具执行失败：null」
+                String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                toolError = detail;
+                toolOutput = "工具执行失败：" + detail;
                 log.warn("[agent] 工具执行失败 tool={}", toolCode, e);
             }
+            // 成功与否只看结构化结果，不解析字符串前缀
+            boolean ok = toolResultRef != null && toolResultRef.isSuccess() && toolError == null;
+            consecutiveFailures = ok ? 0 : consecutiveFailures + 1;
             long cost = System.currentTimeMillis() - toolStart;
 
             onFrame.accept(frame(FRAME_TOOL, tool.getName() + "（" + tool.getCode() + "）耗时 " + cost + "ms"));
@@ -502,6 +579,8 @@ public class AgentServiceImpl implements AgentService {
             stepRecord.setArgs(argsJson(action));
             stepRecord.setCostMs(cost);
             steps.add(stepRecord);
+            // 每完成一步就回填：任何异常路径（含 AI 超时/断连）都能保留已执行步骤
+            stepsRef.set(new ArrayList<>(steps));
 
             // 工具结果回灌前截断（防 token 爆炸）
             String forModel = toolOutput;
@@ -518,12 +597,11 @@ public class AgentServiceImpl implements AgentService {
 
             stepRecord.setOutput(forModel);
             stepRecord.setOutputTruncated(truncated);
-            if (toolOutput != null && toolOutput.startsWith("工具执行失败")) {
-                stepRecord.setErrorMsg(toolOutput);
+            if (!ok) {
+                stepRecord.setErrorMsg(toolError == null ? toolOutput : toolError);
             }
 
             // 注意：失败也要标「失败」，否则模型看到「成功 + 工具执行失败：…」会自相矛盾
-            boolean ok = toolOutput != null && !toolOutput.startsWith("工具执行失败");
             messages.add(message("user", "[工具结果] tool=" + tool.getCode() + " "
                     + (ok ? (truncated ? "成功（结果已截断）" : "成功") : "失败") + "\n" + forModel));
 
@@ -541,6 +619,7 @@ public class AgentServiceImpl implements AgentService {
         String answer = (action != null && action.getOutput() != null && !action.getOutput().isBlank())
                 ? action.getOutput()
                 : null;
+        boolean exhaustedFailed = false;
         if (answer == null) {
             // 步数用尽：能用就先交付，不能就给清楚的原因 —— 别只丢一句「未得出结论」
             if (runFiles != null && !runFiles.isEmpty()) {
@@ -559,7 +638,7 @@ public class AgentServiceImpl implements AgentService {
                         : lastToolOutput.replace("工具执行失败：", "").strip();
                 answer = "这次没能产出文件，原因：" + reason
                         + "\n可以换个说法、减少页数，或把要求说得更具体后再试。";
-                failRunRecord(runId, com.example.aitools.common.ResultCode.AGENT_STEPS_EXCEEDED.getMessage(), steps, start);
+                exhaustedFailed = true;
             }
         }
         onFrame.accept(frame(FRAME_ANSWER, ""));
@@ -571,8 +650,14 @@ public class AgentServiceImpl implements AgentService {
         if (stepsRef != null) {
             stepsRef.set(new ArrayList<>(steps));
         }
-        completeRunRecord(runId, answer, steps, start);
-        runningAgents.remove(runId);
+        // 终态只写一次：无产物 → 失败并落 70010；模型给了答案或有产物 → 完成。
+        // 旧实现先 fail 再无条件 complete，70010 永远不会出现在数据库里。
+        if (exhaustedFailed) {
+            failRunRecord(runId, com.example.aitools.common.ResultCode.AGENT_STEPS_EXCEEDED.getMessage(),
+                    steps, start);
+        } else {
+            completeRunRecord(runId, answer, steps, start);
+        }
         log.info("[agent] 步数用尽，返回兜底结论 runId={} step={} cost={}ms",
                 runId, step, System.currentTimeMillis() - start);
         return runId;
@@ -606,20 +691,7 @@ public class AgentServiceImpl implements AgentService {
 
     /** 取消收尾：记录标「已取消」（不是「失败」——用户主动停的） */
     private void cancelRunRecord(String runId, List<AgentStep> steps, long start) {
-        runningAgents.remove(runId);
-        try {
-            AgentRun run = new AgentRun();
-            run.setRunId(runId);
-            run.setStatus(com.example.aitools.common.AgentRunStatusEnum.CANCELLED.getCode());
-            run.setStepCount(steps == null ? 0 : steps.size());
-            run.setDuration((int) (System.currentTimeMillis() - start));
-            run.setSteps(com.example.aitools.agent.AgentStepsCodec.toJson(steps));
-            run.setFinishedAt(LocalDateTime.now());
-            agentRunMapper.update(run, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<AgentRun>()
-                    .eq(AgentRun::getRunId, runId));
-        } catch (Exception e) {
-            log.warn("[agent] 取消收尾落库失败 runId={}", runId, e);
-        }
+        updateRunRecord(runId, AgentRunStatusEnum.CANCELLED, null, null, steps, start);
     }
 
     // ==================== 运行记录 ====================
@@ -663,8 +735,14 @@ public class AgentServiceImpl implements AgentService {
             run.setDuration((int) (System.currentTimeMillis() - start));
             run.setSteps(com.example.aitools.agent.AgentStepsCodec.toJson(steps));
             run.setFinishedAt(LocalDateTime.now());
-            agentRunMapper.update(run, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<AgentRun>()
-                    .eq(AgentRun::getRunId, runId));
+            // 终态只能从「运行中」进入：后到的写入（兜底 catch / 重复收尾）一律不生效，
+            // 避免「先写 CANCELLED 又被覆盖成 FAILED」这类回写。
+            int n = agentRunMapper.update(run, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<AgentRun>()
+                    .eq(AgentRun::getRunId, runId)
+                    .eq(AgentRun::getStatus, AgentRunStatusEnum.RUNNING.getCode()));
+            if (n == 0) {
+                log.warn("[agent] 运行记录已是终态或不存在，跳过写入 runId={} status={}", runId, status);
+            }
         } catch (Exception e) {
             // 落库失败不影响主流程（用户已经拿到结果了），只记日志
             log.warn("[agent] 运行记录落库失败 runId={}", runId, e);
@@ -763,7 +841,12 @@ public class AgentServiceImpl implements AgentService {
             return null;
         }
         Integer got = pagesIn(toolOutput);
-        if (got == null || got >= expectedPages) {
+        if (got == null) {
+            // 回执里没有「共 N 页」：验收实际不可用，但直接拒会影响既有渲染器，先告警
+            log.warn("[agent] 页数验收不可用：回执中没有「共 N 页」tool={} expected={}", toolCode, expectedPages);
+            return null;
+        }
+        if (got >= expectedPages) {
             return null;
         }
         return "页数不足 —— 要求 " + expectedPages + " 页，成稿只有 " + got

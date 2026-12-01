@@ -362,7 +362,8 @@ public class AgentToolCatalog {
                 if (historyId != null) {
                     historyService.completeHistory(historyId, brief(text), (int) (System.currentTimeMillis() - start));
                 }
-                return ToolResult.text(text);
+                // 技能不存在 = 业务失败：交给上层按失败计数，不能靠字符串前缀判断
+                return sk == null ? ToolResult.failure("SKILL_NOT_FOUND", text) : ToolResult.text(text);
             }
             // 压缩包：先清单，再按需读条目（不解成正文，避免整包塞进上下文）
             if (TOOL_ZIP_LIST.equals(tool.getCode()) || TOOL_ZIP_READ.equals(tool.getCode())) {

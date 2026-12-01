@@ -23,6 +23,21 @@ public class ToolResult {
     /** 文件产物（可为空）：智能体改完/生成的文件，前端给下载卡 */
     private List<FileArtifact> files;
 
+    /**
+     * 工具是否完成了请求。
+     * <p>
+     * <b>为什么需要它</b>：失败判断原本靠「工具执行失败：」字符串前缀，工具正常输出恰好以它开头
+     * 就会被误判；异常消息为 null 时还会拼出「工具执行失败：null」。
+     * 异常路径仍以 throw 表达，本字段用于「正常返回但业务上失败」的场景（如技能不存在）。
+     */
+    private boolean success = true;
+
+    /** 业务错误码（失败时填写，如 SKILL_NOT_FOUND） */
+    private String errorCode;
+
+    /** 业务错误说明（失败时填写，供回灌模型与步骤记录） */
+    private String errorMsg;
+
     public static ToolResult text(String text) {
         ToolResult r = new ToolResult();
         r.setText(text);
@@ -42,6 +57,17 @@ public class ToolResult {
         r.setText(text);
         r.setImageUrls(List.of());
         r.setFiles(files == null ? List.of() : files);
+        return r;
+    }
+
+    /** 正常返回但业务失败（不抛异常的场景）：text 仍会回灌给模型，success=false 供上层计数 */
+    public static ToolResult failure(String errorCode, String text) {
+        ToolResult r = new ToolResult();
+        r.setText(text);
+        r.setImageUrls(List.of());
+        r.setSuccess(false);
+        r.setErrorCode(errorCode);
+        r.setErrorMsg(text);
         return r;
     }
 
