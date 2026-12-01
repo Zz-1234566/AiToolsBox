@@ -597,8 +597,10 @@ public class AgentToolCatalog {
             }
             if (TOOL_DOC_EDIT.equals(code)) {
                 List<Object[]> edits = parsePairs(params == null ? null : params.get("edits"), "index", "text");
-                byte[] out = officeToolsService.editDocx(data, edits);
-                return storeOne(out, baseName + "-已修改.docx");
+                List<String> changed = new ArrayList<>();
+                byte[] out = officeToolsService.editDocx(data, edits, changed);
+                return storeOne(out, baseName + "-已修改.docx",
+                        "回读校验（改后重新解析这份新文件得到）：\n- " + String.join("\n- ", changed));
             }
             if (TOOL_PDF_MERGE.equals(code)) {
                 List<byte[]> pdfs = new ArrayList<>();
@@ -621,12 +623,18 @@ public class AgentToolCatalog {
                     throw new IllegalStateException("只解析到 1 个文件，没有东西可合并。"
                             + "合并至少需要两份：input 用 file=file_1，其余放 files=[file_2,…]");
                 }
-                return storeOne(officeToolsService.pdfMerge(pdfs), baseName + "-合并.pdf");
+                byte[] merged = officeToolsService.pdfMerge(pdfs);
+                return storeOne(merged, baseName + "-合并.pdf",
+                        "回读校验：合并了 " + pdfs.size() + " 份文件，结果是 "
+                                + officeToolsService.pdfPages(merged) + " 页");
             }
             if (TOOL_PDF_SPLIT.equals(code)) {
                 // 不传 ranges = 每页一个（服务层默认行为），这里不要塞默认值
                 String ranges = params == null ? null : params.get("ranges");
-                return storeOne(officeToolsService.pdfSplit(data, ranges), baseName + "-拆分.zip");
+                byte[] zip = officeToolsService.pdfSplit(data, ranges);
+                return storeOne(zip, baseName + "-拆分.zip",
+                        "回读校验：原文件 " + officeToolsService.pdfPages(data) + " 页，"
+                                + "打包出 " + officeToolsService.zipEntries(zip) + " 个 PDF");
             }
             if (TOOL_PDF_TO_IMAGE.equals(code)) {
                 String pages = params == null ? null : params.get("pages");
@@ -645,11 +653,17 @@ public class AgentToolCatalog {
             if (TOOL_XLSX_WRITE.equals(code)) {
                 String opsJson = params == null ? null : params.get("ops");
                 String cellsJson = params == null ? null : params.get("cells");
+                List<String> written = new ArrayList<>();
+                byte[] out;
                 if (opsJson != null && !opsJson.isBlank()) {
-                    List<java.util.Map<String, Object>> ops = parseOps(opsJson);
-                    return storeOne(officeToolsService.xlsxApply(data, ops), baseName + "-已填写.xlsx");
+                    out = officeToolsService.xlsxApply(data, parseOps(opsJson), written);
+                } else {
+                    out = officeToolsService.xlsxWrite(data, parseCells(cellsJson), written);
                 }
-                return storeOne(officeToolsService.xlsxWrite(data, parseCells(cellsJson)), baseName + "-已填写.xlsx");
+                String proof = opsJson != null && !opsJson.isBlank() && written.isEmpty() ? ""
+                        : officeToolsService.readCells(out, written);
+                return storeOne(out, baseName + "-已填写.xlsx",
+                        written.isEmpty() ? "注意：没有可回读的坐标" : "回读校验（改后重新读取这份新文件）：\n- " + proof.replace("\n", "\n- "));
             }
             throw new IllegalStateException("未知办公工具：" + code);
         } catch (Exception e) {
@@ -668,9 +682,16 @@ public class AgentToolCatalog {
     }
 
     private ToolResult storeOne(byte[] bytes, String name) {
+        return storeOne(bytes, name, null);
+    }
+
+    /** 存产物；verify 非空时把「回读校验」拼在文本里，模型据此回答，不能凭空说改好了 */
+    private ToolResult storeOne(byte[] bytes, String name, String verify) {
         var up = fileStorageService.store(bytes, name, null, "file");
-        return ToolResult.files("已生成：" + name + "（" + bytes.length + " 字节）。文件卡已推给用户，回答里不要贴链接。",
-                List.of(new ToolResult.FileArtifact(up.getFileUrl(), name, bytes.length)));
+        String text = "已生成：" + name + "（" + bytes.length + " 字节）。"
+                + (verify == null || verify.isBlank() ? "" : "\n" + verify)
+                + "\n文件卡已推给用户，回答里不要贴链接；上面的回读结果才是事实，不要自己推测。";
+        return ToolResult.files(text, List.of(new ToolResult.FileArtifact(up.getFileUrl(), name, bytes.length)));
     }
 
     /** edits 参数：[{"index":3,"text":"…"}] 或 [[3,"…"]] */

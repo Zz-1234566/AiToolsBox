@@ -84,17 +84,32 @@ public class OfficeToolsService {
      * @param edits 每项 [index, newText]
      */
     public byte[] editDocx(byte[] data, List<Object[]> edits) throws IOException {
+        return editDocx(data, edits, null);
+    }
+
+    /**
+     * 按段落改文本，并把「段号 → 新文本」写进 log（用于回读校验，模型不能凭空说改好了）。
+     */
+    public byte[] editDocx(byte[] data, List<Object[]> edits, List<String> log) throws IOException {
         if (edits == null || edits.isEmpty()) {
             throw new IllegalArgumentException("没有收到任何编辑指令（edits 为空）。请先用 doc-outline 看清段落序号，再传 edits=[{index,text}]");
         }
         try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(data))) {
             List<XWPFParagraph> paras = doc.getParagraphs();
+            List<Integer> bad = new ArrayList<>();
+            for (Object[] e : edits) {
+                int idx = (Integer) e[0];
+                if (idx < 0 || idx >= paras.size()) {
+                    bad.add(idx);
+                }
+            }
+            if (!bad.isEmpty()) {
+                throw new IllegalArgumentException("段落序号 " + bad + " 超出范围。这份文档只有 "
+                        + paras.size() + " 段（0-" + (paras.size() - 1) + "），请先 doc-outline 确认");
+            }
             for (Object[] e : edits) {
                 int idx = (Integer) e[0];
                 String text = (String) e[1];
-                if (idx < 0 || idx >= paras.size()) {
-                    continue;
-                }
                 XWPFParagraph p = paras.get(idx);
                 List<org.apache.poi.xwpf.usermodel.XWPFRun> runs = p.getRuns();
                 if (runs.isEmpty()) {
@@ -105,6 +120,9 @@ public class OfficeToolsService {
                     for (int i = runs.size() - 1; i >= 1; i--) {
                         p.removeRun(i);
                     }
+                }
+                if (log != null) {
+                    log.add("p" + idx + ": " + (text == null ? "" : text));
                 }
             }
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -141,6 +159,11 @@ public class OfficeToolsService {
      * 表头找不到会抛异常并列出该表实际表头，避免悄悄写错位置。
      */
     public byte[] xlsxApply(byte[] data, List<java.util.Map<String, Object>> ops) throws IOException {
+        return xlsxApply(data, ops, null);
+    }
+
+    /** 同 {@link #xlsxApply(byte[], List)}，额外把「Sheet!坐标 = 值」写进 log。 */
+    public byte[] xlsxApply(byte[] data, List<java.util.Map<String, Object>> ops, List<String> log) throws IOException {
         if (ops == null || ops.isEmpty()) {
             throw new IllegalArgumentException("ops 为空。请传 [{op:fill, header:'列名', row:1, value:'值'}] 这类指令");
         }
@@ -174,6 +197,9 @@ public class OfficeToolsService {
                     int c = rc[1];
                     Row row = sheet.getRow(r) == null ? sheet.createRow(r) : sheet.getRow(r);
                     Cell cell = row.getCell(c) == null ? row.createCell(c) : row.getCell(c);
+                    if (log != null) {
+                        log.add(addr(sheet, r, c));
+                    }
                     cell.setCellValue(String.valueOf(op.getOrDefault("value", "")));
                     applied++;
                 } else if ("fill".equals(kind)) {
@@ -192,6 +218,9 @@ public class OfficeToolsService {
                     int targetCol = resolveMerged(sheet, targetRow, pos[1])[1];
                     Row row = sheet.getRow(targetRow) == null ? sheet.createRow(targetRow) : sheet.getRow(targetRow);
                     Cell cell = row.getCell(targetCol) == null ? row.createCell(targetCol) : row.getCell(targetCol);
+                    if (log != null) {
+                        log.add(addr(sheet, targetRow, targetCol));
+                    }
                     cell.setCellValue(String.valueOf(op.getOrDefault("value", "")));
                     applied++;
                 } else {
@@ -221,6 +250,53 @@ public class OfficeToolsService {
             }
         }
         return new int[]{row, col};
+    }
+
+    /** PDF 页数（合并后自证用） */
+    public int pdfPages(byte[] data) throws IOException {
+        try (PDDocument doc = PDDocument.load(new ByteArrayInputStream(data))) {
+            return doc.getNumberOfPages();
+        }
+    }
+
+    /** zip 内文件数（拆分后自证用） */
+    public int zipEntries(byte[] zip) throws IOException {
+        int n = 0;
+        try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(new ByteArrayInputStream(zip))) {
+            while (zis.getNextEntry() != null) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** 单元格地址，如 Sheet1!A2 */
+    private String addr(Sheet sheet, int row, int col) {
+        return sheet.getSheetName() + "!" + org.apache.poi.ss.util.CellReference.convertNumToColString(col) + (row + 1);
+    }
+
+    /**
+     * 回读某几个坐标的当前值（写入后自证），格式：Sheet1!A2 = 已按新口径梳理
+     */
+    public String readCells(byte[] data, List<String> addresses) throws IOException {
+        if (addresses == null || addresses.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(data))) {
+            for (String a : addresses) {
+                String[] parts = a.split("!");
+                Sheet sheet = wb.getSheet(parts[0]);
+                if (sheet == null) {
+                    sheet = wb.getSheetAt(0);
+                }
+                org.apache.poi.ss.util.CellReference ref = new org.apache.poi.ss.util.CellReference(parts[1]);
+                Row row = sheet.getRow(ref.getRow());
+                Cell cell = row == null ? null : row.getCell(ref.getCol());
+                sb.append(a).append(" = ").append(cell == null ? "(空)" : cellText(cell)).append("\n");
+            }
+        }
+        return sb.toString().trim();
     }
 
     /** 找到表头所在行/列：[row, col]；找不到返回 null */
@@ -383,6 +459,11 @@ public class OfficeToolsService {
      * @param cells 每项 [sheetIndex, rowIndex(0 基), colIndex(0 基), value]
      */
     public byte[] xlsxWrite(byte[] data, List<Object[]> cells) throws IOException {
+        return xlsxWrite(data, cells, null);
+    }
+
+    /** 同 {@link #xlsxWrite(byte[], List)}，额外记录实际落点。 */
+    public byte[] xlsxWrite(byte[] data, List<Object[]> cells, List<String> log) throws IOException {
         if (cells == null || cells.isEmpty()) {
             throw new IllegalArgumentException("没有收到任何单元格指令。xlsx-write 需要 ops 或 cells，空指令不产出文件");
         }
@@ -403,6 +484,9 @@ public class OfficeToolsService {
                 Cell cell = row.getCell(col);
                 if (cell == null) {
                     cell = row.createCell(col);
+                }
+                if (log != null) {
+                    log.add(addr(sheet, rc[0], col));
                 }
                 cell.setCellValue(c[3] == null ? "" : String.valueOf(c[3]));
             }

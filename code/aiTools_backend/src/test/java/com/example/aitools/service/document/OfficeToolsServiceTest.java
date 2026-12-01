@@ -55,13 +55,6 @@ class OfficeToolsServiceTest {
         assertTrue(after.contains("第二段原文"), "未改的段落必须保持原样");
     }
 
-    @Test
-    void docxEditIgnoresOutOfRangeIndex() throws Exception {
-        byte[] docx = buildDocx("只有一段");
-        byte[] edited = office.editDocx(docx, editList(99, "越界"));
-        assertTrue(office.docxOutline(edited).contains("只有一段"));
-    }
-
     private byte[] buildDocx(String... texts) throws Exception {
         try (XWPFDocument doc = new XWPFDocument()) {
             for (String t : texts) {
@@ -184,6 +177,31 @@ class OfficeToolsServiceTest {
                 assertEquals("锚点值", back.getSheetAt(0).getRow(1).getCell(0).getStringCellValue());
             }
         }
+    }
+
+
+    @Test
+    void docxEditOutOfRangeThrows() throws Exception {
+        byte[] docx = buildDocx("只有一段");
+        IllegalArgumentException e = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> office.editDocx(docx, editList(99, "越界")));
+        assertTrue(e.getMessage().contains("0-0"), e.getMessage());
+    }
+
+    @Test
+    void xlsxWriteReportsWhereItLanded() throws Exception {
+        byte[] xlsx = buildXlsx();
+        java.util.List<String> log = new java.util.ArrayList<>();
+        byte[] out = office.xlsxWrite(xlsx, cellList(0, 1, 0, "Q2"), log);
+        assertEquals(java.util.List.of("汇总!A2"), log);
+        assertTrue(office.readCells(out, log).contains("Q2"));
+    }
+
+    @Test
+    void pdfMergeReportsPages() throws Exception {
+        byte[] merged = office.pdfMerge(List.of(buildPdf(2), buildPdf(1)));
+        assertEquals(3, office.pdfPages(merged));
+        assertEquals(2, office.zipEntries(office.pdfSplit(buildPdf(2), null)));
     }
 
     private byte[] buildXlsx() throws Exception {
