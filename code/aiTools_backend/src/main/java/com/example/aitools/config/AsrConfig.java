@@ -26,4 +26,10 @@ public class AsrConfig {
 
     /** 音频时长上限（秒），超出会被上游拒绝 */
     private int maxDurationSeconds = 500;
+
+    /**
+     * ffmpeg 转码超时（秒）：超时强制终止。
+     * <p>旧实现 {@code waitFor()} 无超时，ffmpeg 卡住会永久占住批处理线程。
+     */
+    private int ffmpegTimeoutSeconds = 120;
 }

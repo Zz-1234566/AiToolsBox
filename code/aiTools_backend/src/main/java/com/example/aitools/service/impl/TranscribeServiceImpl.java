@@ -118,21 +118,43 @@ public class TranscribeServiceImpl implements TranscribeService {
             );
             pb.redirectErrorStream(true);
             Process p = pb.start();
-            // 读 stderr/stdout（避免 ffmpeg 输出阻塞）
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
-                String line;
-                StringBuilder sb = new StringBuilder();
-                while ((line = r.readLine()) != null) {
-                    sb.append(line).append("\n");
+            // 后台线程读 stderr/stdout（避免管道写满阻塞进程），主线程按超时等待
+            StringBuilder sb = new StringBuilder();
+            Thread drain = new Thread(() -> {
+                try (BufferedReader r = new BufferedReader(
+                        new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = r.readLine()) != null) {
+                        synchronized (sb) {
+                            sb.append(line).append('\n');
+                        }
+                    }
+                } catch (IOException e) {
+                    log.debug("[ASR-ffmpeg] 输出读取结束 output={}", output.getName(), e);
                 }
-                int code = p.waitFor();
-                if (code != 0) {
-                    log.warn("[ASR-ffmpeg] 转码失败 code={} tail={}", code, sb.toString().substring(Math.max(0, sb.length() - 400)));
-                    return false;
-                }
-                log.debug("[ASR-ffmpeg] 转码成功 output={} bytes", output.length());
-                return true;
+            }, "asr-ffmpeg-drain");
+            drain.setDaemon(true);
+            drain.start();
+
+            int timeoutSeconds = Math.max(asrConfig.getFfmpegTimeoutSeconds(), 1);
+            boolean finished = p.waitFor(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS);
+            if (!finished) {
+                p.destroyForcibly();
+                log.warn("[ASR-ffmpeg] 转码超时 {}s，已强制终止 input={}", timeoutSeconds, input.getName());
+                return false;
             }
+            drain.join(1000);
+            int code = p.exitValue();
+            if (code != 0) {
+                String tail;
+                synchronized (sb) {
+                    tail = sb.toString();
+                }
+                log.warn("[ASR-ffmpeg] 转码失败 code={} tail={}", code, tail.substring(Math.max(0, tail.length() - 400)));
+                return false;
+            }
+            log.debug("[ASR-ffmpeg] 转码成功 output={} bytes", output.length());
+            return true;
         } catch (IOException e) {
             log.warn("[ASR-ffmpeg] ffmpeg 不可用: {}", e.getMessage(), e);
             return false;

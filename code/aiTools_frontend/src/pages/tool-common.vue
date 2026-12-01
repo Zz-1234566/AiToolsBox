@@ -1733,9 +1733,11 @@ const handleGenerate = async () => {
   try {
     const id = toolId.value
 
-    // 录音转写若选中多个文件，走批量；单个则退回原有单文件纯转换路径
-    const audioBatchFiles = pureConvertFiles.value.length > 1
-      ? pureConvertFiles.value
+    // 录音转写统一走「批量 + 轮询」：单文件也走批量。
+    // 原因：单文件裸 uni.uploadFile 默认 60s 超时，长录音会被前端先判失败，
+    // 而后端仍在跑满最多 5 分钟并计费；批量端点先建任务再轮询，不会误报失败。
+    const audioBatchFiles = pureConvertFiles.value.length
+      ? pureConvertFiles.value.slice()
       : uploadedFiles.value.slice()
     if (id === 'audio-transcribe' && audioBatchFiles.length > 0) {
       // 录音转写：B2 多文件批量（轮询方案）；整批共用同一引擎
