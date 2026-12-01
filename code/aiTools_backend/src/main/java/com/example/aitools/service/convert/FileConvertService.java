@@ -7,6 +7,7 @@ import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -30,7 +31,24 @@ public class FileConvertService {
     @Value("${convert.service-url:http://127.0.0.1:1453}")
     private String serviceUrl;
 
-    private final RestTemplate rest = new RestTemplate();
+    /**
+     * 转换服务调用客户端：连接 5s、读 120s。
+     * <p>
+     * <b>为什么必须显式设超时</b>：RestTemplate 默认超时为 0（无限）。转换服务挂起或半开连接时，
+     * 每个请求会永久占住 Tomcat 工作线程，累积后整个站点不可用（所有工具一起挂）。
+     * 读超时按「大文件转换」留足余量，但必须有上限。
+     */
+    private static final int CONNECT_TIMEOUT_MS = 5_000;
+    private static final int READ_TIMEOUT_MS = 120_000;
+
+    private final RestTemplate rest = buildRestTemplate();
+
+    private static RestTemplate buildRestTemplate() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        factory.setReadTimeout(READ_TIMEOUT_MS);
+        return new RestTemplate(factory);
+    }
 
     /** 各组支持的源扩展名 → 可转目标 */
     private static final Map<String, List<String>> TARGETS = new LinkedHashMap<>();
