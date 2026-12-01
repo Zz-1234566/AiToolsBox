@@ -544,6 +544,9 @@ public class AgentServiceImpl implements AgentService {
                     for (com.example.aitools.agent.ToolResult.FileArtifact f : toolResult.getFiles()) {
                         onFrame.accept(frame(FRAME_FILE, f.getUrl() + "|" + f.getName()));
                         if (runFiles != null) {
+                            // 同名产物只留最后一份：模型有时会把同一个 pptx-build 调两次
+                            //（首次已成功、第二次只是改了内容），两帧都发会让界面出现两张同名的下载卡。
+                            runFiles.removeIf(o -> f.getName() != null && f.getName().equals(o.get("name")));
                             Map<String, Object> item = new LinkedHashMap<>();
                             item.put("url", f.getUrl());
                             item.put("name", f.getName());

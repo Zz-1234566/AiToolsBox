@@ -1309,6 +1309,10 @@ const runAgent = async () => {
               const idxBar = body.indexOf('|')
               const url = idxBar >= 0 ? body.slice(0, idxBar) : body
               const name = idxBar >= 0 ? body.slice(idxBar + 1) : '文件'
+              // 同名产物只保留最后一份：模型偶尔会把同一个构建工具调两次，
+              // 两帧都推会渲染成两张一模一样的下载卡
+              const dup = outFiles.value.findIndex(f => f.name === name)
+              if (dup >= 0) outFiles.value.splice(dup, 1)
               outFiles.value.push({ url, name })
             }
           } else if (kind === '上下文') {
