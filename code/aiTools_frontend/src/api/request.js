@@ -119,7 +119,16 @@ export const uploadFile = (url, filePath, name = 'file', formData = {}) => {
       ...options,
       success: (res) => {
         if (res.statusCode >= 200 && res.statusCode < 300) {
-          const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data
+          // 解析失败也要 reject：否则 Promise 永远不落地，调用方一直转圈
+          let data = res.data
+          if (typeof data === 'string') {
+            try {
+              data = JSON.parse(data)
+            } catch (e) {
+              reject(new Error('上传失败：响应不是合法 JSON'))
+              return
+            }
+          }
           resolve(data)
         } else {
           reject(new Error('上传失败'))

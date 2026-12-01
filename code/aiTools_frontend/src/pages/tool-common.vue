@@ -358,7 +358,7 @@ import { streamRequest } from '../api/stream'
 import { downloadOutput } from '@/utils/fileAction'
 import { requestFrame, cancelFrame } from '@/utils/animation'
 import { copyRaw, copyPlain } from '@/utils/clipboard'
-import { request } from '@/api/request'
+import { request, uploadFile } from '@/api/request'
 import MarkdownView from '@/components/MarkdownView.vue'
 import BatchResultCards from '@/components/BatchResultCards.vue'
 import SseRenderjs from '@/components/sse-renderjs/sse-renderjs.vue'
@@ -1758,20 +1758,15 @@ const handleGenerate = async () => {
       const url = id === 'audio-transcribe'
         ? '/api/ai-office/meeting-minutes/transcribe'
         : '/api/ai-office/doc-to-text'
-      const upRes = await new Promise((resolve, reject) => {
-        uni.uploadFile({
-          url: BASE_URL() + url,
-          filePath: picked.path || picked.file,
-          name: 'file',
-          // 录音转写透传引擎；文档转文本不带该字段
-          formData: id === 'audio-transcribe' ? { engine: asrEngine.value } : {},
-          header: { Authorization: 'Bearer ' + (uni.getStorageSync(STORAGE_KEYS.TOKEN) || '') },
-          success: resolve,
-          fail: reject
-        })
-      })
-      let body = {}
-      try { body = JSON.parse(upRes.data || '{}') } catch (e) { /* ignore */ }
+      // H5 端选文件拿到的是原生 File（picked.path 恒为空），必须交给 uploadFile 助手：
+      // 它把 Blob 放到 uni.uploadFile 的 file 参数；直接塞 filePath 会在 H5 内部报错，
+      // 表现为「上传了一个无扩展名的 blob」→ 后端白名单判空 → 总是「不支持的文件类型」。
+      const body = await uploadFile(
+        url,
+        picked.path || picked.file,
+        'file',
+        id === 'audio-transcribe' ? { engine: asrEngine.value } : {}
+      )
       if (body.code !== 200) {
         uni.showToast({ title: body.message || '转换失败', icon: 'none', duration: 2500 })
         resultContent.value = body.message || '转换失败'
