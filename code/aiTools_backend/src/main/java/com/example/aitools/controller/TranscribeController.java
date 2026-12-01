@@ -26,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
 import com.example.aitools.common.ToolCodes;
 
 /**
@@ -150,7 +151,8 @@ public class TranscribeController {
             throw e;
         }
 
-        batchExecutor.execute(() -> {
+        try {
+            batchExecutor.execute(() -> {
             try {
                 if (!batchTaskService.markRunning(batchId)) {
                     throw new IllegalStateException("批量任务状态推进失败，任务不存在或已非待处理状态");
@@ -169,7 +171,20 @@ public class TranscribeController {
                 // 清理批量临时文件：必须在 finally 里，异常时也要清
                 batchUploadService.cleanup(payloads);
             }
-        });
+            });
+        } catch (RejectedExecutionException e) {
+            // 线程池饱和：任务没开始，但 batchId 已建。不置失败前端会一直轮询等终态，
+            // 临时文件也不会被 lambda 的 finally 清掉（与 AiOfficeToolController 的批量入口同口径）。
+            log.error("[B2-ASR] 批量任务被拒（线程池饱和）batchId={}", batchId, e);
+            try {
+                batchTaskService.failRemaining(batchId, validFiles.size());
+            } catch (Exception ex) {
+                log.error("[B2-ASR] 池饱和失败态写入失败 batchId={}", batchId, ex);
+            }
+            batchUploadService.cleanup(payloads);
+            throw new BusinessException(ResultCode.SERVICE_UNAVAILABLE.getCode(),
+                    ResultCode.SERVICE_UNAVAILABLE.getMessage());
+        }
 
         BatchUploadResponse resp = new BatchUploadResponse();
         resp.setBatchId(batchId);
