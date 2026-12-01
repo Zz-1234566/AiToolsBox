@@ -295,7 +295,6 @@ import { onLoad } from '@dcloudio/uni-app'
 import MarkdownView from '@/components/MarkdownView.vue'
 import WfIcon from '@/components/WfIcon.vue'
 import SseRenderjs from '@/components/sse-renderjs/sse-renderjs.vue'
-import { BASE_URL } from '@/config/env'
 import { streamRaw } from '@/api/stream'
 import { realizedToolListApi } from '@/api/prompt'
 import { hasToolDetailPage, toolDetailUrl } from '@/config/tools'
@@ -1102,7 +1101,10 @@ const runStreamWith = (path, body, names, allowFallback) => {
     runAlert.value = '缺少工作流 ID，请从工作流列表重新发起运行'
     return
   }
-  const url = BASE_URL() + `/api/workflow/${workflowId.value}${path}`
+  // streamRaw 内部会拼 BASE_URL（H5 / App 两条传输层都拼），这里只传路径。
+  // 之前这里又拼了一次 → http://host:8080http://host:8080/api/... ，
+  // xhr.open 直接抛异常，SSE 永远建连失败并降级同步（实时进度不可用）。
+  const url = `/api/workflow/${workflowId.value}${path}`
 
   const fileNames = names || []
 
