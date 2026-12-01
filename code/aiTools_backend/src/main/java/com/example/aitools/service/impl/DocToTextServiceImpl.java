@@ -100,7 +100,15 @@ public class DocToTextServiceImpl implements DocToTextService {
             } else if ("docx".equals(ext)) {
                 // Word：POI 抽文字层 + 内嵌图片送 OCR（财务文档常把发票/盖章截图内嵌）
                 String docText = documentParser.parse(file);
-                String imgText = ocrService.recognizeDocxImages(file, MAX_OCR_IMAGES);
+                // OCR 是「增强项」不是前置条件：OCR 未启用 / 额度不可用时，
+                // 文字层已经成功就不能让整次转换失败（此前默认配置 ocr.enabled=false 时 docx 全挂）
+                String imgText = "";
+                try {
+                    imgText = ocrService.recognizeDocxImages(file, MAX_OCR_IMAGES);
+                } catch (Exception e) {
+                    log.warn("[doc-to-text] docx 内嵌图片 OCR 失败，仅返回文字层 file={}: {}",
+                            fileName, e.getMessage());
+                }
                 text = joinText(docText, imgText);
                 method = METHOD_TEXT_LAYER;
             } else if (DOC_EXTS.contains(ext)) {
