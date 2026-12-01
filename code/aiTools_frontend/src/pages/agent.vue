@@ -279,9 +279,30 @@
             <text class="typing__t">正在思考</text>
             <view class="typing__dots"><i></i><i></i><i></i></view>
           </view>
-          <view v-if="errorMsg" class="err-box">
+          <view v-if="errorMsg && answer" class="err-box">
             <text class="err-box__t">{{ errorMsg }}</text>
             <view v-if="!running && !answer" class="err-box__btn" @click="regenerate">重试</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 运行失败：独立卡片，不依赖 answer（原来失败时整块不渲染，用户只看到空白） -->
+      <view v-if="errorMsg && !running" class="msg msg--ai">
+        <view class="ai-body">
+          <view class="card err-card">
+            <view class="err-card__head">
+              <text class="err-card__t">这次没能完成</text>
+              <text class="err-card__s">{{ errorKind }}</text>
+            </view>
+            <text class="err-card__msg">{{ errorSummary }}</text>
+            <text class="err-card__why">可能的原因：</text>
+            <view v-for="(h, i) in errorHints" :key="'eh' + i" class="err-card__h">
+              <text class="err-card__dot">·</text>
+              <text class="err-card__ht">{{ h }}</text>
+            </view>
+            <view class="err-card__acts">
+              <view class="err-card__btn" @click="regenerate">重试</view>
+            </view>
           </view>
         </view>
       </view>
@@ -720,6 +741,65 @@ const steps = ref([])
 const answer = ref('')
 /** 是否正在逐字输出（MarkdownView 在此期间走纯文本分支，避免每个字重解析 markdown） */
 const typing = ref(false)
+
+/** 错误分类：把后端的原始报错翻成「哪里出问题 + 可能原因」 */
+const errorKind = computed(() => {
+  const m = String(errorMsg.value || '')
+  if (/取消|cancel/i.test(m)) return '已取消'
+  if (/超时|timeout|timed? ?out/i.test(m)) return '请求超时'
+  if (/401|403|未授权|token|鉴权/i.test(m)) return '登录状态失效'
+  if (/429|频率|限流|rate ?limit/i.test(m)) return '调用过于频繁'
+  if (/内容|审核|敏感|sensitive/i.test(m)) return '内容被拦截'
+  if (/网络|network|fetch|断网|连接/i.test(m)) return '网络异常'
+  if (/AI 服务|模型|model|上游|upstream|502|503/i.test(m)) return '模型服务不可用'
+  if (/中断|interrupt/i.test(m)) return '运行中断'
+  return '未能完成'
+})
+
+/** 对应可能原因的说明（列出来让用户知道下一步做什么） */
+
+/** 失败原文与分类相同时给一句人话，避免「网络异常」重复两遍 */
+const errorSummary = computed(() => {
+  const raw = String(errorMsg.value || '').trim()
+  if (!raw || raw === errorKind.value) {
+    const map = {
+      网络异常: '与服务器的连接中断了，本次运行没有完成。',
+      模型服务不可用: '模型服务这次没能返回结果。',
+      请求超时: '等待时间超过了上限，任务被中断。',
+      运行中断: '本次运行被中断，没有拿到最终结果。',
+      登录状态失效: '登录状态已失效，请重新登录。',
+      调用过于频繁: '短时间请求太多，被服务端限流了。',
+      内容被拦截: '内容触发了安全策略，被拒绝处理。',
+      已取消: '你停止了本次运行。'
+    }
+    return map[errorKind.value] || '本次运行没有完成。'
+  }
+  return raw
+})
+
+const errorHints = computed(() => {
+  switch (errorKind.value) {
+    case '模型服务不可用':
+      return ['模型服务临时故障或超时（上游 5xx / 连接断开）', '模型额度用完或 API Key 失效', '请求内容过长，超出上下文窗口', '稍等 1–2 分钟再试；反复失败请换模型或联系管理员']
+    case '请求超时':
+      return ['任务步数多、单步耗时超过网关上限', '模型侧排队严重', '把需求拆小（少几页 / 少几个文件）后重试']
+    case '登录状态失效':
+      return ['登录已过期', '账号在别处退出', '重新登录后再试']
+    case '调用过于频繁':
+      return ['短时间内连续发起多次运行', '等 30 秒再试']
+    case '内容被拦截':
+      return ['提示词或素材触发了内容安全策略', '换一种表述、去掉敏感词后重试']
+    case '网络异常':
+      return ['本机网络抖动或断开', '代理/网关中断了长连接', '检查网络后重试']
+    case '运行中断':
+      return ['页面刷新、切后台或关闭导致连接断开', '服务端重启', '重新发送即可']
+    case '已取消':
+      return ['你手动停止了本次运行']
+    default:
+      return ['未知错误', '重试一次；仍然失败请把这句话发给管理员']
+  }
+})
+
 const errorMsg = ref('')
 const scrollAnchor = ref('')
 const runId = ref('')
@@ -2121,4 +2201,64 @@ $ref-sub: var(--text-secondary);
 .ai-avatar__svg .ai-av-mask { fill: var(--ai-mask); }
 .ai-avatar__svg .ai-av-eye { fill: var(--ai-eye); }
 
+
+/* 失败卡片：独立于答案卡渲染 */
+.err-card {
+  border-color: #C0392B !important;
+  box-shadow: 4px 4px 0 #C0392B !important;
+}
+.err-card__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12rpx;
+  margin-bottom: 10rpx;
+}
+.err-card__t {
+  font-size: 30rpx;
+  font-weight: 800;
+  color: #111111;
+}
+.err-card__s {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #C0392B;
+  border: 2px solid #C0392B;
+  padding: 2rpx 10rpx;
+}
+.err-card__msg {
+  display: block;
+  font-size: 25rpx;
+  line-height: 1.6;
+  color: #3A3A3A;
+  word-break: break-word;
+}
+.err-card__why {
+  display: block;
+  margin-top: 16rpx;
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #6B6B6B;
+}
+.err-card__h {
+  display: flex;
+  gap: 8rpx;
+  margin-top: 6rpx;
+}
+.err-card__dot { color: #C0392B; font-size: 22rpx; }
+.err-card__ht {
+  flex: 1;
+  font-size: 23rpx;
+  line-height: 1.5;
+  color: #3A3A3A;
+}
+.err-card__acts { margin-top: 18rpx; display: flex; }
+.err-card__btn {
+  padding: 10rpx 26rpx;
+  border: 2px solid #111111;
+  background: #FFFFFF;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #111111;
+  box-shadow: 3px 3px 0 #111111;
+}
 </style>
