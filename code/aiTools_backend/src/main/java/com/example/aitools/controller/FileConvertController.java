@@ -6,6 +6,7 @@ import com.example.aitools.common.ResultCode;
 import com.example.aitools.dto.FileUploadResponse;
 import com.example.aitools.exception.BusinessException;
 import com.example.aitools.service.FileStorageService;
+import com.example.aitools.service.convert.FileConvertCache;
 import com.example.aitools.service.convert.FileConvertService;
 import com.example.aitools.utils.AuthUtil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,13 +31,11 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class FileConvertController {
 
-    /** 转换结果短期缓存：token -> {文件名, 字节}，10 分钟过期 */
-    private static final java.util.Map<String, Object[]> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final long CACHE_TTL_MS = 10 * 60 * 1000L;
-
     private final FileConvertService convertService;
     private final FileStorageService fileStorageService;
     private final AuthUtil authUtil;
+    /** 转换结果短期缓存：有 TTL、条目/字节上限，并由定时任务清理（旧 static Map 只增不减） */
+    private final FileConvertCache convertCache;
 
     /** 该扩展名可转的目标格式 */
     @GetMapping("/targets")
@@ -90,12 +89,12 @@ public class FileConvertController {
                          HttpServletRequest request,
                          jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
         authUtil.getUserIdFromRequest(request);
-        Object[] cached = token == null ? null : CACHE.get(token);
+        FileConvertCache.Entry cached = convertCache.get(token);
         if (cached == null) {
             throw new BusinessException(ResultCode.PARAM_ERROR.getCode(), "文件已过期，请重新转换");
         }
-        String fileName = String.valueOf(cached[0]);
-        byte[] bytes = (byte[]) cached[1];
+        String fileName = cached.getFileName();
+        byte[] bytes = cached.getBytes();
         response.setContentType("application/octet-stream");
         response.setHeader("Content-Disposition",
                 "attachment; filename*=UTF-8''" + java.net.URLEncoder.encode(fileName, "UTF-8").replace("+", "%20"));
@@ -129,9 +128,7 @@ public class FileConvertController {
 
         // 缓存字节供下载（文件名由服务端控制，避免浏览器用 COS 的 UUID 命名）
         String downloadToken = java.util.UUID.randomUUID().toString().replace("-", "");
-        CACHE.put(downloadToken, new Object[]{converted.getFileName(), converted.getBytes(), System.currentTimeMillis()});
-        long now = System.currentTimeMillis();
-        CACHE.entrySet().removeIf(e -> now - (long) e.getValue()[2] > CACHE_TTL_MS);
+        convertCache.put(downloadToken, converted.getFileName(), converted.getBytes());
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("fileName", converted.getFileName());
