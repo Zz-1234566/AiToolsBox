@@ -1,6 +1,5 @@
 package com.example.aitools.agent;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,7 +20,6 @@ class SkillToolsAvailableTest {
     private AgentToolCatalog catalog;
 
     @Test
-    @Disabled("待补：docx-edit / pdf-ops / xlsx-fill 依赖的 7 个工具尚未注册")
     void allSkillToolsExist() {
         List<String> codes = catalog.listTools().stream().map(AgentToolCatalog.AgentTool::getCode).toList();
         System.out.println("[skill-tools] 可用工具 " + codes.size() + " 个：" + codes);

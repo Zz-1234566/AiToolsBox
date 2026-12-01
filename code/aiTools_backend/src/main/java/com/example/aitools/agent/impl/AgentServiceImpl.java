@@ -366,6 +366,36 @@ public class AgentServiceImpl implements AgentService {
                 if (q != null && !String.valueOf(q).isBlank()) {
                     toolParams.put("question", String.valueOf(q));
                 }
+                // 办公技能工具参数：页码范围 / 页列表 / 编辑项 / 单元格
+                for (String officeKey : new String[]{"ranges", "pages", "edits", "cells"}) {
+                    Object officeVal = action.getArgs() == null ? null : action.getArgs().get(officeKey);
+                    if (officeVal == null) {
+                        continue;
+                    }
+                    toolParams.put(officeKey, officeVal instanceof String ? (String) officeVal : toJson(officeVal));
+                }
+                // 办公技能工具参数：页码范围 / 页列表 / 编辑项 / 单元格
+                for (String officeKey : new String[]{"ranges", "pages", "edits", "cells"}) {
+                    Object officeVal = action.getArgs() == null ? null : action.getArgs().get(officeKey);
+                    if (officeVal == null) {
+                        continue;
+                    }
+                    toolParams.put(officeKey, officeVal instanceof String ? (String) officeVal : toJson(officeVal));
+                }
+                // pdf-merge：files 里是附件 ID，换成真实地址（模型看不到服务器路径）
+                Object mergeArg = action.getArgs() == null ? null : action.getArgs().get("files");
+                if (mergeArg instanceof java.util.Collection<?> mergeCol) {
+                    java.util.List<String> mergeUrls = new java.util.ArrayList<>();
+                    for (Object one : mergeCol) {
+                        AgentAttachment merged = findAttachment(String.valueOf(one), attachments);
+                        if (merged != null) {
+                            mergeUrls.add(merged.getFileRef());
+                        }
+                    }
+                    if (!mergeUrls.isEmpty()) {
+                        toolParams.put("files", String.join(",", mergeUrls));
+                    }
+                }
                 // zip-read 需要条目列表（模型可能给数组，也可能给逗号串）
                 Object entriesArg = action.getArgs() == null ? null : action.getArgs().get("entries");
                 if (entriesArg != null) {
@@ -733,6 +763,17 @@ public class AgentServiceImpl implements AgentService {
         }
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("共\\s*(\\d+)\\s*页").matcher(toolOutput);
         return m.find() ? Integer.parseInt(m.group(1)) : null;
+    }
+
+
+
+    /** 任意参数对象 → JSON 字符串（办公工具用） */
+    private static String toJson(Object v) {
+        try {
+            return MAPPER.writeValueAsString(v);
+        } catch (Exception e) {
+            return String.valueOf(v);
+        }
     }
 
     private String resolveInput(AgentToolCatalog.AgentTool tool, AgentAction action,

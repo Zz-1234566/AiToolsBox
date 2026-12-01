@@ -9,6 +9,7 @@ import com.example.aitools.service.OcrService;
 import com.example.aitools.service.TranscribeService;
 import com.example.aitools.service.document.DocumentParser;
 import com.example.aitools.service.document.ZipArchiveService;
+import com.example.aitools.service.document.OfficeToolsService;
 import com.example.aitools.workflow.engine.NodeExecutor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -73,6 +74,20 @@ public class AgentToolCatalog {
     public static final String TOOL_ZIP_LIST = "zip-list";
     /** 内置工具：读取压缩包内指定条目正文 */
     public static final String TOOL_ZIP_READ = "zip-read";
+    /** 内置：docx 结构大纲 */
+    public static final String TOOL_DOC_OUTLINE = "doc-outline";
+    /** 内置：docx 按段落改文本 */
+    public static final String TOOL_DOC_EDIT = "doc-edit";
+    /** 内置：PDF 合并 */
+    public static final String TOOL_PDF_MERGE = "pdf-merge";
+    /** 内置：PDF 拆分（打包 zip） */
+    public static final String TOOL_PDF_SPLIT = "pdf-split";
+    /** 内置：PDF 转图片 */
+    public static final String TOOL_PDF_TO_IMAGE = "pdf-to-image";
+    /** 内置：读取 Excel */
+    public static final String TOOL_XLSX_READ = "xlsx-read";
+    /** 内置：写入 Excel（按坐标改值） */
+    public static final String TOOL_XLSX_WRITE = "xlsx-write";
     /** 内置工具：Markdown 渲染成 docx */
     public static final String TOOL_DOC_RENDER = "doc-render";
     /** 内置工具：受控 JSON 渲染成原生 pptx（版式配方渲染器） */
@@ -83,6 +98,7 @@ public class AgentToolCatalog {
     private final NodeExecutor nodeExecutor;
     private final DocumentParser documentParser;
     private final ZipArchiveService zipArchiveService;
+    private final OfficeToolsService officeToolsService;
     private final TranscribeService transcribeService;
     private final OcrService ocrService;
     private final com.example.aitools.service.HistoryService historyService;
@@ -183,6 +199,20 @@ public class AgentToolCatalog {
         tools.add(builtinReadSkillTool());
         tools.add(builtinZipListTool());
         tools.add(builtinZipReadTool());
+        tools.add(builtinOfficeTool(TOOL_DOC_OUTLINE, "查看 Word 结构",
+                "读取 docx 的段落序号与表格结构，改文档前先看它。args: {\"file\":\"file_1\"}", "file"));
+        tools.add(builtinOfficeTool(TOOL_DOC_EDIT, "修改 Word 段落",
+                "按段落序号替换文字并返回新 docx。args: {\"file\":\"file_1\",\"edits\":[{\"index\":3,\"text\":\"新内容\"}]}", "file"));
+        tools.add(builtinOfficeTool(TOOL_PDF_MERGE, "合并 PDF",
+                "把多个 PDF 合成一个。args: {\"files\":[\"file_1\",\"file_2\"]}", "file"));
+        tools.add(builtinOfficeTool(TOOL_PDF_SPLIT, "拆分 PDF",
+                "按页码范围拆分并打包成 zip。args: {\"file\":\"file_1\",\"ranges\":\"1-3,5\"}", "file"));
+        tools.add(builtinOfficeTool(TOOL_PDF_TO_IMAGE, "PDF 转图片",
+                "把指定页渲染成 PNG。args: {\"file\":\"file_1\",\"pages\":\"1-3\"}", "file"));
+        tools.add(builtinOfficeTool(TOOL_XLSX_READ, "读取 Excel",
+                "逐表逐行读取表格内容。args: {\"file\":\"file_1\"}", "file"));
+        tools.add(builtinOfficeTool(TOOL_XLSX_WRITE, "写入 Excel",
+                "按坐标改单元格并返回新 xlsx。args: {\"file\":\"file_1\",\"cells\":[[0,1,2,\"值\"]]}", "file"));
         tools.add(builtinDocRenderTool());
         tools.add(builtinPptxBuildTool());
         log.info("[agent] 可用工具 {} 个：{}", tools.size(),
@@ -214,6 +244,12 @@ public class AgentToolCatalog {
         }
         if (TOOL_ZIP_READ.equals(code.trim())) {
             return builtinZipReadTool();
+        }
+        for (String c : new String[]{TOOL_DOC_OUTLINE, TOOL_DOC_EDIT, TOOL_PDF_MERGE,
+                TOOL_PDF_SPLIT, TOOL_PDF_TO_IMAGE, TOOL_XLSX_READ, TOOL_XLSX_WRITE}) {
+            if (c.equals(code.trim())) {
+                return findBuiltinOfficeTool(c);
+            }
         }
         if (TOOL_DOC_RENDER.equals(code.trim())) {
             return builtinDocRenderTool();
@@ -331,6 +367,14 @@ public class AgentToolCatalog {
                     historyService.completeHistory(historyId, brief(out), (int) (System.currentTimeMillis() - start));
                 }
                 return ToolResult.text(out);
+            }
+            // 办公技能工具：docx / pdf / xlsx（纯本地，不调 AI）
+            if (isOfficeTool(tool.getCode())) {
+                ToolResult r = runOfficeTool(tool, input, params);
+                if (historyId != null) {
+                    historyService.completeHistory(historyId, brief(r.getText()), (int) (System.currentTimeMillis() - start));
+                }
+                return r;
             }
             // 渲染 PPT：受控 JSON → 原生 pptx → COS
             if (TOOL_PPTX_BUILD.equals(tool.getCode())) {
@@ -474,6 +518,158 @@ public class AgentToolCatalog {
             }
         }
         return zipArchiveService.readEntries(archive, refs, documentParser);
+    }
+
+
+    // ==================== 办公技能工具 ====================
+
+    /** 生成一个内置办公工具（inputType 固定 file，输出 text 或 file） */
+    private AgentTool builtinOfficeTool(String code, String name, String desc, String inputType) {
+        boolean fileOut = !TOOL_DOC_OUTLINE.equals(code) && !TOOL_XLSX_READ.equals(code);
+        return new AgentTool(null, code, name, desc, inputType, fileOut ? "file" : "text", List.of());
+    }
+
+    /** 按编码取内置办公工具（listTools 与 find 共用同一份定义） */
+    private AgentTool findBuiltinOfficeTool(String code) {
+        Map<String, String[]> defs = new java.util.LinkedHashMap<>();
+        defs.put(TOOL_DOC_OUTLINE, new String[]{"查看 Word 结构",
+                "读取 docx 的段落序号与表格结构，改文档前先看它。args: {\"file\":\"file_1\"}"});
+        defs.put(TOOL_DOC_EDIT, new String[]{"修改 Word 段落",
+                "按段落序号替换文字并返回新 docx。args: {\"file\":\"file_1\",\"edits\":[{\"index\":3,\"text\":\"新内容\"}]}"});
+        defs.put(TOOL_PDF_MERGE, new String[]{"合并 PDF",
+                "把多个 PDF 合成一个。args: {\"files\":[\"file_1\",\"file_2\"]}"});
+        defs.put(TOOL_PDF_SPLIT, new String[]{"拆分 PDF",
+                "按页码范围拆分并打包成 zip。args: {\"file\":\"file_1\",\"ranges\":\"1-3,5\"}"});
+        defs.put(TOOL_PDF_TO_IMAGE, new String[]{"PDF 转图片",
+                "把指定页渲染成 PNG。args: {\"file\":\"file_1\",\"pages\":\"1-3\"}"});
+        defs.put(TOOL_XLSX_READ, new String[]{"读取 Excel", "逐表逐行读取表格内容。args: {\"file\":\"file_1\"}"});
+        defs.put(TOOL_XLSX_WRITE, new String[]{"写入 Excel",
+                "按坐标改单元格并返回新 xlsx。args: {\"file\":\"file_1\",\"cells\":[[0,1,2,\"值\"]]}"});
+        String[] d = defs.get(code);
+        return d == null ? null : builtinOfficeTool(code, d[0], d[1], "file");
+    }
+
+    private boolean isOfficeTool(String code) {
+        return TOOL_DOC_OUTLINE.equals(code) || TOOL_DOC_EDIT.equals(code)
+                || TOOL_PDF_MERGE.equals(code) || TOOL_PDF_SPLIT.equals(code)
+                || TOOL_PDF_TO_IMAGE.equals(code) || TOOL_XLSX_READ.equals(code)
+                || TOOL_XLSX_WRITE.equals(code);
+    }
+
+    /** 执行办公工具：产物落存储并回文件卡 */
+    private ToolResult runOfficeTool(AgentTool tool, String input, Map<String, String> params) {
+        try {
+            byte[] data = nodeExecutor.toMultipartFile(input, "input.bin").getBytes();
+            String code = tool.getCode();
+            String fileName = params == null ? null : params.get("fileName");
+            if (fileName == null || fileName.isBlank()) {
+                fileName = "input";
+            }
+            String baseName = fileName.contains(".") ? fileName.substring(0, fileName.lastIndexOf('.')) : fileName;
+
+            if (TOOL_DOC_OUTLINE.equals(code)) {
+                return ToolResult.text(officeToolsService.docxOutline(data));
+            }
+            if (TOOL_XLSX_READ.equals(code)) {
+                return ToolResult.text(officeToolsService.xlsxRead(data));
+            }
+            if (TOOL_DOC_EDIT.equals(code)) {
+                List<Object[]> edits = parsePairs(params == null ? null : params.get("edits"), "index", "text");
+                byte[] out = officeToolsService.editDocx(data, edits);
+                return storeOne(out, baseName + "-已修改.docx");
+            }
+            if (TOOL_PDF_MERGE.equals(code)) {
+                List<byte[]> pdfs = new ArrayList<>();
+                pdfs.add(data);
+                String more = params == null ? null : params.get("files");
+                if (more != null) {
+                    for (String ref : more.split("[,，]")) {
+                        if (ref.isBlank()) {
+                            continue;
+                        }
+                        pdfs.add(nodeExecutor.toMultipartFile(ref.trim(), "more.pdf").getBytes());
+                    }
+                }
+                return storeOne(officeToolsService.pdfMerge(pdfs), baseName + "-合并.pdf");
+            }
+            if (TOOL_PDF_SPLIT.equals(code)) {
+                String ranges = params == null ? null : params.get("ranges");
+                if (ranges == null || ranges.isBlank()) {
+                    ranges = "1-1";
+                }
+                return storeOne(officeToolsService.pdfSplit(data, ranges), baseName + "-拆分.zip");
+            }
+            if (TOOL_PDF_TO_IMAGE.equals(code)) {
+                String pages = params == null ? null : params.get("pages");
+                var images = officeToolsService.pdfToImages(data, pages, 150f);
+                List<ToolResult.FileArtifact> files = new ArrayList<>();
+                StringBuilder msg = new StringBuilder("已渲染 " + images.size() + " 页：");
+                for (Object[] img : images) {
+                    var up = fileStorageService.store((byte[]) img[1], (String) img[0], null, "file");
+                    files.add(new ToolResult.FileArtifact(up.getFileUrl(), (String) img[0],
+                            ((byte[]) img[1]).length));
+                    msg.append("\n- ").append(img[0]);
+                }
+                msg.append("\n文件卡已推给用户，回答里不要贴链接。");
+                return ToolResult.files(msg.toString(), files);
+            }
+            if (TOOL_XLSX_WRITE.equals(code)) {
+                List<Object[]> cells = parseCells(params == null ? null : params.get("cells"));
+                return storeOne(officeToolsService.xlsxWrite(data, cells), baseName + "-已填写.xlsx");
+            }
+            throw new IllegalStateException("未知办公工具：" + code);
+        } catch (Exception e) {
+            throw new IllegalStateException(tool.getName() + "失败：" + e.getMessage(), e);
+        }
+    }
+
+    private ToolResult storeOne(byte[] bytes, String name) {
+        var up = fileStorageService.store(bytes, name, null, "file");
+        return ToolResult.files("已生成：" + name + "（" + bytes.length + " 字节）。文件卡已推给用户，回答里不要贴链接。",
+                List.of(new ToolResult.FileArtifact(up.getFileUrl(), name, bytes.length)));
+    }
+
+    /** edits 参数：[{"index":3,"text":"…"}] 或 [[3,"…"]] */
+    private List<Object[]> parsePairs(String json, String keyA, String keyB) {
+        List<Object[]> out = new ArrayList<>();
+        if (json == null || json.isBlank()) {
+            return out;
+        }
+        try {
+            com.fasterxml.jackson.databind.JsonNode arr = new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
+            for (com.fasterxml.jackson.databind.JsonNode n : arr) {
+                if (n.isArray() && n.size() >= 2) {
+                    out.add(new Object[]{n.get(0).asInt(), n.get(1).asText("")});
+                } else if (n.isObject()) {
+                    out.add(new Object[]{n.path(keyA).asInt(), n.path(keyB).asText("")});
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[agent] edits 解析失败：{}", json);
+        }
+        return out;
+    }
+
+    /** cells 参数：[[sheet,row,col,value], …] 或 [{"sheet":0,"row":1,"col":2,"value":"x"}] */
+    private List<Object[]> parseCells(String json) {
+        List<Object[]> out = new ArrayList<>();
+        if (json == null || json.isBlank()) {
+            return out;
+        }
+        try {
+            com.fasterxml.jackson.databind.JsonNode arr = new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
+            for (com.fasterxml.jackson.databind.JsonNode n : arr) {
+                if (n.isArray() && n.size() >= 4) {
+                    out.add(new Object[]{n.get(0).asInt(), n.get(1).asInt(), n.get(2).asInt(), n.get(3).asText("")});
+                } else if (n.isObject()) {
+                    out.add(new Object[]{n.path("sheet").asInt(0), n.path("row").asInt(0),
+                            n.path("col").asInt(0), n.path("value").asText("")});
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[agent] cells 解析失败：{}", json);
+        }
+        return out;
     }
 
     /** 内置：Markdown 渲染成 docx 并落 COS，返回可下载文件 */
