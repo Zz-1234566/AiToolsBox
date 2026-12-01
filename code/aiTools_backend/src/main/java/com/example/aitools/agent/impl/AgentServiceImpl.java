@@ -64,6 +64,17 @@ public class AgentServiceImpl implements AgentService {
     private static final String RUN_CANCELLED_MESSAGE = "（本次运行已取消）";
 
     /**
+     * 模型参数 → 工具参数的白名单。
+     * <p>
+     * 只透传实现真正会读的键（否则模型给了参数却静默落空）；新增工具参数时只改这里，
+     * 不要再散落成一段段 if。{@code files} 需要把附件 ID 换成真实地址，单独处理。
+     */
+    private static final java.util.Set<String> PASS_THROUGH_ARGS = java.util.Set.of(
+            "question", "ranges", "pages", "edits", "cells", "ops",
+            "targetFormat", "markdown", "title", "skill", "deck", "deckJson", "maxSlides",
+            "dpi", "backgroundColor");
+
+    /**
      * 业务终态异常：携带「该落哪种终态」的语义。
      * <p>
      * <b>为什么需要它</b>：取消 / 解析失败 / 动作不完整 / 连续工具失败都是**业务上的正常收尾**，
@@ -438,19 +449,24 @@ public class AgentServiceImpl implements AgentService {
             String toolError = null;
             try {
                 String input = resolveInput(tool, action, attachments, lastToolOutput);
-                // 只透传 question（图片理解用），其余工具忽略该参数，避免影响既有行为
+                // 参数透传：只放行实现会读的键（question / 页码范围 / 编辑项 / dpi / 底色 …）
                 Map<String, String> toolParams = new HashMap<>();
-                Object q = action.getArgs() == null ? null : action.getArgs().get("question");
-                if (q != null && !String.valueOf(q).isBlank()) {
-                    toolParams.put("question", String.valueOf(q));
-                }
-                // 办公技能工具参数：页码范围 / 页列表 / 编辑项 / 单元格
-                for (String officeKey : new String[]{"ranges", "pages", "edits", "cells", "ops"}) {
-                    Object officeVal = action.getArgs() == null ? null : action.getArgs().get(officeKey);
-                    if (officeVal == null) {
+                for (String key : PASS_THROUGH_ARGS) {
+                    Object v = action.getArgs() == null ? null : action.getArgs().get(key);
+                    if (v == null) {
                         continue;
                     }
-                    toolParams.put(officeKey, officeVal instanceof String ? (String) officeVal : toJson(officeVal));
+                    String sv = v instanceof String s ? s : toJson(v);
+                    if (!sv.isBlank()) {
+                        toolParams.put(key, sv);
+                    }
+                }
+                // 换底色：提示词只说了红/蓝/白，没约定参数名；color 与 backgroundColor 两种都收
+                if (!toolParams.containsKey("backgroundColor")) {
+                    Object color = action.getArgs() == null ? null : action.getArgs().get("color");
+                    if (color != null && !String.valueOf(color).isBlank()) {
+                        toolParams.put("backgroundColor", String.valueOf(color));
+                    }
                 }
                 // pdf-merge：files 里是附件 ID，换成真实地址（模型看不到服务器路径）
                 Object mergeArg = action.getArgs() == null ? null : action.getArgs().get("files");
@@ -484,32 +500,10 @@ public class AgentServiceImpl implements AgentService {
                         toolParams.put("entries", String.valueOf(entriesArg));
                     }
                 }
-                // 文件格式转换需要目标格式
-                Object tf = action.getArgs() == null ? null : action.getArgs().get("targetFormat");
-                if (tf != null && !String.valueOf(tf).isBlank()) {
-                    toolParams.put("targetFormat", String.valueOf(tf));
-                }
-                // doc-render 需要整篇正文与标题
-                Object mdArg = action.getArgs() == null ? null : action.getArgs().get("markdown");
-                if (mdArg != null && !String.valueOf(mdArg).isBlank()) {
-                    toolParams.put("markdown", String.valueOf(mdArg));
-                }
-                Object titleArg = action.getArgs() == null ? null : action.getArgs().get("title");
-                if (titleArg != null && !String.valueOf(titleArg).isBlank()) {
-                    toolParams.put("title", String.valueOf(titleArg));
-                }
-                // read-skill 的技能编码 / pptx-build 的 deck 与页数上限：
-                // 不透传的话，渲染器只能拿到上一步的工具输出，整条技能链会断
                 // 用户选的视觉主题：渲染器侧强制覆盖，避免模型自己改回去
                 if (themeCode != null && !themeCode.isBlank()
                         && AgentToolCatalog.TOOL_PPTX_BUILD.equals(tool.getCode())) {
                     toolParams.put("theme", themeCode.trim());
-                }
-                for (String k : new String[]{"skill", "deck", "deckJson", "maxSlides"}) {
-                    Object v = action.getArgs() == null ? null : action.getArgs().get(k);
-                    if (v != null && !String.valueOf(v).isBlank()) {
-                        toolParams.put(k, v instanceof String ? (String) v : String.valueOf(v));
-                    }
                 }
                 // 附件的真实文件名（COS 对象名是 UUID，转换产物会跟着变成 UUID）
                 if (attachments != null) {

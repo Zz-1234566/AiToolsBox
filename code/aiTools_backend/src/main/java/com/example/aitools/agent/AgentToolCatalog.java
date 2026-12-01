@@ -76,7 +76,7 @@ public class AgentToolCatalog {
     public static final String TOOL_ZIP_READ = "zip-read";
     /** 办公工具认识的参数名（多一个都不行，未知参数必须报错） */
     public static final java.util.Set<String> OFFICE_TOOL_ARGS = java.util.Set.of(
-            "file", "fileName", "files", "ranges", "pages", "edits", "cells", "ops", "dpi", "format");
+            "file", "fileName", "files", "ranges", "pages", "edits", "cells", "ops", "dpi");
 
     /** 内置：docx 结构大纲 */
     public static final String TOOL_DOC_OUTLINE = "doc-outline";
@@ -338,11 +338,8 @@ public class AgentToolCatalog {
         if (input == null || input.isBlank()) {
             throw new IllegalArgumentException("工具输入为空");
         }
-        Long historyId = null;
-        if (userId != null && tool.getToolId() != null) {
-            historyId = historyService.createAgentToolHistory(userId, tool.getToolId(), null,
-                    tool.getCode(), brief(input), runId, tool.getName());
-        }
+        // 工具历史是旁路记账：写失败只告警，绝不能把成功的工具判成失败
+        Long historyId = startHistory(tool, input, userId, runId);
         long start = System.currentTimeMillis();
         try {
             // 读取技能：返回正文给模型
@@ -360,7 +357,7 @@ public class AgentToolCatalog {
                         + String.join("、", skillRegistry.all().stream().map(x -> x.getName()).toList()) + "）")
                         : sk.getBody();
                 if (historyId != null) {
-                    historyService.completeHistory(historyId, brief(text), (int) (System.currentTimeMillis() - start));
+                    completeHistory(historyId, brief(text), start);
                 }
                 // 技能不存在 = 业务失败：交给上层按失败计数，不能靠字符串前缀判断
                 return sk == null ? ToolResult.failure("SKILL_NOT_FOUND", text) : ToolResult.text(text);
@@ -369,7 +366,7 @@ public class AgentToolCatalog {
             if (TOOL_ZIP_LIST.equals(tool.getCode()) || TOOL_ZIP_READ.equals(tool.getCode())) {
                 String out = runZipTool(tool, input, params);
                 if (historyId != null) {
-                    historyService.completeHistory(historyId, brief(out), (int) (System.currentTimeMillis() - start));
+                    completeHistory(historyId, brief(out), start);
                 }
                 return ToolResult.text(out);
             }
@@ -377,7 +374,7 @@ public class AgentToolCatalog {
             if (isOfficeTool(tool.getCode())) {
                 ToolResult r = runOfficeTool(tool, input, params);
                 if (historyId != null) {
-                    historyService.completeHistory(historyId, brief(r.getText()), (int) (System.currentTimeMillis() - start));
+                    completeHistory(historyId, brief(r.getText()), start);
                 }
                 return r;
             }
@@ -385,7 +382,7 @@ public class AgentToolCatalog {
             if (TOOL_PPTX_BUILD.equals(tool.getCode())) {
                 ToolResult r = runPptxBuild(input, params);
                 if (historyId != null) {
-                    historyService.completeHistory(historyId, brief(r.getText()), (int) (System.currentTimeMillis() - start));
+                    completeHistory(historyId, brief(r.getText()), start);
                 }
                 return r;
             }
@@ -393,7 +390,7 @@ public class AgentToolCatalog {
             if (TOOL_DOC_RENDER.equals(tool.getCode())) {
                 ToolResult r = runDocRender(input, params);
                 if (historyId != null) {
-                    historyService.completeHistory(historyId, brief(r.getText()), (int) (System.currentTimeMillis() - start));
+                    completeHistory(historyId, brief(r.getText()), start);
                 }
                 return r;
             }
@@ -401,8 +398,7 @@ public class AgentToolCatalog {
             if (TOOL_FILE_CONVERT.equals(tool.getCode())) {
                 ToolResult fileResult = runFileConvertTool(tool, input, params);
                 if (historyId != null) {
-                    historyService.completeHistory(historyId, fileResult.getText(),
-                            (int) (System.currentTimeMillis() - start));
+                    completeHistory(historyId, fileResult.getText(), start);
                 }
                 return fileResult;
             }
@@ -410,8 +406,7 @@ public class AgentToolCatalog {
             if (isImageOutput(tool)) {
                 ToolResult imageResult = runImageTool(tool, input, params);
                 if (historyId != null) {
-                    historyService.completeHistory(historyId, imageResult.getText(),
-                            (int) (System.currentTimeMillis() - start));
+                    completeHistory(historyId, imageResult.getText(), start);
                 }
                 return imageResult;
             }
@@ -420,19 +415,56 @@ public class AgentToolCatalog {
                 content = runStep(tool, step, content, params);
             }
             if (historyId != null) {
-                historyService.completeHistory(historyId, content,
-                        (int) (System.currentTimeMillis() - start));
+                completeHistory(historyId, content, start);
             }
             return ToolResult.text(content);
         } catch (Exception e) {
-            if (historyId != null) {
-                try {
-                    historyService.failHistory(historyId, e.getMessage());
-                } catch (Exception ignore) {
-                    // 历史写失败不影响工具本身的错误抛出
-                }
-            }
+            // 历史失败态只是记账，写不进去也不能盖住工具本身的异常
+            failHistory(historyId, e.getMessage());
             throw e;
+        }
+    }
+
+    /**
+     * 工具历史开始记账。
+     * <p>
+     * <b>为什么单独包一层</b>：历史表只是旁路审计，写失败（DB 抖动 / 字段超长）不能把
+     * 一个已经成功的工具判成失败 —— 那会让模型重复调用、重复消耗，用户还会看到「失败」。
+     */
+    private Long startHistory(AgentTool tool, String input, Long userId, String runId) {
+        if (userId == null || tool.getToolId() == null) {
+            return null;
+        }
+        try {
+            return historyService.createAgentToolHistory(userId, tool.getToolId(), null,
+                    tool.getCode(), brief(input), runId, tool.getName());
+        } catch (Exception e) {
+            log.warn("[agent] 工具历史创建失败（不影响工具执行）tool={}", tool.getCode(), e);
+            return null;
+        }
+    }
+
+    /** 工具历史完成：失败只告警 */
+    private void completeHistory(Long historyId, String output, long start) {
+        if (historyId == null) {
+            return;
+        }
+        try {
+            historyService.completeHistory(historyId, output, (int) (System.currentTimeMillis() - start));
+        } catch (Exception e) {
+            log.warn("[agent] 工具历史完成失败（不影响工具结果）historyId={}", historyId, e);
+        }
+    }
+
+    /** 工具历史失败态：失败只告警 */
+    private void failHistory(Long historyId, String errorMsg) {
+        if (historyId == null) {
+            return;
+        }
+        try {
+            historyService.failHistory(historyId, errorMsg);
+        } catch (Exception e) {
+            log.warn("[agent] 工具历史失败态写入失败 historyId={}", historyId, e);
         }
     }
 
@@ -639,7 +671,8 @@ public class AgentToolCatalog {
             }
             if (TOOL_PDF_TO_IMAGE.equals(code)) {
                 String pages = params == null ? null : params.get("pages");
-                var images = officeToolsService.pdfToImages(data, pages, 150f);
+                float dpi = parseDpi(params == null ? null : params.get("dpi"));
+                var images = officeToolsService.pdfToImages(data, pages, dpi);
                 List<ToolResult.FileArtifact> files = new ArrayList<>();
                 StringBuilder msg = new StringBuilder("已渲染 " + images.size() + " 页：");
                 for (Object[] img : images) {
@@ -669,6 +702,27 @@ public class AgentToolCatalog {
             throw new IllegalStateException("未知办公工具：" + code);
         } catch (Exception e) {
             throw new IllegalStateException(tool.getName() + "失败：" + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * dpi 参数：夹在 72–300，非法/缺省按 150（与旧行为一致）。
+     * <p>模型给了 dpi 却永远按 150 渲染，属于「参数静默落空」，必须真正生效。
+     */
+    static float parseDpi(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return 150f;
+        }
+        try {
+            float v = Float.parseFloat(raw.trim());
+            if (v < 72f || v > 300f) {
+                log.warn("[agent] dpi 超出 72–300，按 150 处理：{}", raw);
+                return 150f;
+            }
+            return v;
+        } catch (NumberFormatException e) {
+            log.warn("[agent] dpi 不是数字，按 150 处理：{}", raw);
+            return 150f;
         }
     }
 
