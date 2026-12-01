@@ -547,11 +547,7 @@ public class AgentServiceImpl implements AgentService {
                             // 同名产物只留最后一份：模型有时会把同一个 pptx-build 调两次
                             //（首次已成功、第二次只是改了内容），两帧都发会让界面出现两张同名的下载卡。
                             runFiles.removeIf(o -> f.getName() != null && f.getName().equals(o.get("name")));
-                            Map<String, Object> item = new LinkedHashMap<>();
-                            item.put("url", f.getUrl());
-                            item.put("name", f.getName());
-                            item.put("size", f.getSize());
-                            runFiles.add(item);
+                            mergeRunFile(runFiles, f.getUrl(), f.getName(), f.getSize());
                         }
                     }
                 }
@@ -923,6 +919,25 @@ public class AgentServiceImpl implements AgentService {
         } catch (Exception e) {
             return String.valueOf(v);
         }
+    }
+
+
+    /**
+     * 把一份产物并入本轮的产物列表：**同名只留最后一份**。
+     * <p>
+     * 模型有时会把同一个构建工具（如 pptx-build）连调两次：第一次已成功、第二次只是改了内容，
+     * 两次都推文件帧会在界面上出现两张同名的下载卡。这里按文件名合并，后到的覆盖先到的。
+     */
+    static void mergeRunFile(List<Map<String, Object>> files, String url, String name, Long size) {
+        if (files == null) {
+            return;
+        }
+        files.removeIf(o -> name != null && name.equals(o.get("name")));
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("url", url);
+        item.put("name", name);
+        item.put("size", size);
+        files.add(item);
     }
 
     private String resolveInput(AgentToolCatalog.AgentTool tool, AgentAction action,
