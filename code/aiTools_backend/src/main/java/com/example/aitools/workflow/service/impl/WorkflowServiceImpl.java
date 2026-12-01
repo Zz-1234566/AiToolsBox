@@ -372,14 +372,7 @@ public class WorkflowServiceImpl implements WorkflowService {
 
         // 4) 定位重跑节点，并收集它的**所有上游**（这些节点不执行，只取产物）
         String fromNodeId = request.getFromNodeId();
-        int startLevel = -1;
-        for (int i = 0; i < plan.levels.size(); i++) {
-            for (WorkflowNode n : plan.levels.get(i)) {
-                if (fromNodeId.equals(n.getNodeId())) { startLevel = i; break; }
-            }
-            if (startLevel >= 0) break;
-        }
-        if (startLevel < 0) {
+        if (!plan.nodeMap.containsKey(fromNodeId)) {
             throw new BusinessException(ResultCode.WORKFLOW_INVALID.getCode(),
                     "工作流里已没有该节点（可能被删除或改过），无法重跑");
         }
@@ -406,12 +399,21 @@ public class WorkflowServiceImpl implements WorkflowService {
                 ? request.getInputs()
                 : parseInputSnapshot(prev.getInputSnapshot());
 
-        // 7) 截断执行计划：从重跑节点所在层开始
+        // 7) 截断执行计划：只保留「重跑节点 + 它的所有后代」。
+        //    不能按层截断：同层的兄弟分支不属于本次重跑，按层带上会再次调用 AI（重复计费），
+        //    也会因为兄弟分支的上游不在 preset 里而被误判「缺少输入」。
+        Set<String> rerunIds = descendantsOf(fromNodeId, nodes);
         WorkflowValidator.Plan resumed = new WorkflowValidator.Plan();
-        for (int i = startLevel; i < plan.levels.size(); i++) {
-            resumed.levels.add(plan.levels.get(i));
-            for (WorkflowNode n : plan.levels.get(i)) {
-                resumed.nodeMap.put(n.getNodeId(), n);
+        for (List<WorkflowNode> level : plan.levels) {
+            List<WorkflowNode> keep = new ArrayList<>();
+            for (WorkflowNode n : level) {
+                if (rerunIds.contains(n.getNodeId())) {
+                    keep.add(n);
+                    resumed.nodeMap.put(n.getNodeId(), n);
+                }
+            }
+            if (!keep.isEmpty()) {
+                resumed.levels.add(keep);
             }
         }
 
@@ -506,6 +508,29 @@ public class WorkflowServiceImpl implements WorkflowService {
                 collectUpstream(plan, dep, acc);
             }
         }
+    }
+
+    /**
+     * 收集「某节点 + 它的所有传递后代」（沿 deps 反向 BFS）。
+     * <p>
+     * <b>为什么不能按层截断</b>：重跑计划若从 fromNodeId 所在层整层带起，同层的兄弟分支
+     * 也会被执行 —— 它们不属于本次重跑，却会再次调用 AI（重复计费）；
+     * 若兄弟分支的上游不在预置产物里，还会被误判「缺少输入」写成假失败。
+     */
+    static Set<String> descendantsOf(String fromNodeId, List<WorkflowNode> all) {
+        Set<String> out = new LinkedHashSet<>();
+        out.add(fromNodeId);
+        java.util.Deque<String> queue = new java.util.ArrayDeque<>();
+        queue.add(fromNodeId);
+        while (!queue.isEmpty()) {
+            String cur = queue.poll();
+            for (WorkflowNode n : all) {
+                if (n.getDeps() != null && n.getDeps().contains(cur) && out.add(n.getNodeId())) {
+                    queue.add(n.getNodeId());
+                }
+            }
+        }
+        return out;
     }
 
     /** 节点 id → 节点中文名（取不到时回退节点 id） */
