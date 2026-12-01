@@ -2,11 +2,13 @@ package com.example.aitools.handler.impl;
 
 import com.example.aitools.common.ResultCode;
 import com.example.aitools.ai.AiClient;
+import com.example.aitools.ai.ResolvedCredential;
 import com.example.aitools.dto.BatchFilePayload;
 import com.example.aitools.dto.BatchProcessResult;
 import com.example.aitools.exception.BusinessException;
 import com.example.aitools.handler.AiToolHandler;
 import com.example.aitools.service.AiPromptTemplateService;
+import com.example.aitools.service.ModelCredentialResolver;
 import com.example.aitools.service.HistoryService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -42,6 +44,7 @@ public class JsonSingleHandler implements AiToolHandler {
     private final AiPromptTemplateService aiPromptTemplateService;
     private final HistoryService historyService;
     private final ObjectMapper objectMapper;
+    private final ModelCredentialResolver credentialResolver;
 
     @Value("${ai.handler.json.max-retry:2}")
     private int maxRetry;
@@ -63,6 +66,13 @@ public class JsonSingleHandler implements AiToolHandler {
     @Override
     public String handleSingleJson(String toolCode, Long userId, String content,
                                    String promptFormat, String promptGenerate, Long promptId) {
+        return handleSingleJson(toolCode, userId, content, promptFormat, promptGenerate, promptId, null, null);
+    }
+
+    @Override
+    public String handleSingleJson(String toolCode, Long userId, String content,
+                                   String promptFormat, String promptGenerate, Long promptId,
+                                   String apiKey, String modelCode) {
         long start = System.currentTimeMillis();
         Long toolId = aiPromptTemplateService.findToolIdByCode(toolCode);
         StringBuilder lastErr = new StringBuilder();
@@ -81,7 +91,8 @@ public class JsonSingleHandler implements AiToolHandler {
         // 尝试 N+1 次（首次 + retry）
         for (int attempt = 0; attempt <= maxRetry; attempt++) {
             try {
-                String raw = aiClient.chat(systemPrompt, generatePrompt + "\n\n会议内容：\n" + content);
+                ResolvedCredential cred = resolveCred(userId, apiKey, modelCode);
+                String raw = aiClient.chat(systemPrompt, generatePrompt + "\n\n会议内容：\n" + content, cred);
                 String jsonStr = extractJson(raw);
                 JsonNode parsed = validateAndParse(jsonStr, toolCode);
 
@@ -123,6 +134,14 @@ public class JsonSingleHandler implements AiToolHandler {
     }
 
     /** 容忍 AI 输出前后废话：从响应中抠 JSON 数组子串 */
+    /** BYOK / 选定模型：与 AiOfficeToolServiceImpl 的解析口径保持一致 */
+    private ResolvedCredential resolveCred(Long userId, String apiKey, String modelCode) {
+        if (modelCode != null && !modelCode.isBlank()) {
+            return credentialResolver.resolveByModelCode(userId, modelCode, apiKey);
+        }
+        return credentialResolver.resolve(userId, "text", apiKey);
+    }
+
     private String extractJson(String raw) {
         if (raw == null) throw new BusinessException(ResultCode.AI_EMPTY_RESULT.getCode(), "AI 未返回内容，请重试");
         String trimmed = raw.trim();

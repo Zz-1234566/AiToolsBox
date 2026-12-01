@@ -138,6 +138,16 @@ public interface AiToolHandler {
                             String promptFormat, String promptGenerate, Long promptId);
 
     /**
+     * 单文件 → JSON（带 BYOK / 用户选定模型）。
+     * <p>默认忽略凭据参数，保持既有实现不变；需要 BYOK 的实现覆盖本方法。
+     */
+    default String handleSingleJson(String toolCode, Long userId, String content,
+                                    String promptFormat, String promptGenerate, Long promptId,
+                                    String apiKey, String modelCode) {
+        return handleSingleJson(toolCode, userId, content, promptFormat, promptGenerate, promptId);
+    }
+
+    /**
      * 多文件 → SSE 长文本（异步跑批 + 增量入库）
      */
     BatchProcessResult handleBatchText(String toolCode, Long userId, List<BatchFilePayload> files,

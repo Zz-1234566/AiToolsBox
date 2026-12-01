@@ -103,9 +103,12 @@ public class AiOfficeToolController {
     public SseEmitter weeklyReportStream(@Valid @RequestBody AiWorkSummaryDTO dto,
                                          HttpServletRequest request) {
         Long userId = authUtil.getUserIdFromRequest(request);
+        // 与 work-summary 同口径：选中模型必须真的用上，且 capability 要匹配
+        modelCredentialResolver.requireCapability(dto.getModelCode(), "text");
         return StreamHelper.stream(streamExecutor, emitter ->
                 aiOfficeToolService.aiWeeklyReportStream(userId, dto.getContent(),
                         dto.getPromptFormat(), resolvePromptGenerate(dto), dto.getPromptId(),
+                        dto.getApiKey(), dto.getModelCode(),
                         StreamHelper.asChunkConsumer(emitter)));
     }
 
@@ -117,10 +120,12 @@ public class AiOfficeToolController {
     public SseEmitter meetingMinutesStream(@Valid @RequestBody AiWorkSummaryDTO dto,
                                             HttpServletRequest request) {
         Long userId = authUtil.getUserIdFromRequest(request);
+        modelCredentialResolver.requireCapability(dto.getModelCode(), "text");
+        // 直接调 Service：handler 的签名没有 apiKey/modelCode，走过去会把用户选的模型静默丢掉
         return StreamHelper.stream(streamExecutor, emitter ->
-                handlerFactory.get("sse-text-single").handleSingleText(ToolCodes.MEETING_MINUTES, userId,
-                        dto.getContent(),
+                aiOfficeToolService.aiMeetingMinutesStream(userId, dto.getContent(),
                         dto.getPromptFormat(), resolvePromptGenerate(dto), dto.getPromptId(),
+                        dto.getApiKey(), dto.getModelCode(),
                         StreamHelper.asChunkConsumer(emitter)));
     }
 
@@ -145,9 +150,11 @@ String route = handlerFactory.get("sse-text-single").decideRoute(
     public Result<String> meetingMinutesJson(@Valid @RequestBody AiWorkSummaryDTO dto,
                                              HttpServletRequest request) {
         Long userId = authUtil.getUserIdFromRequest(request);
+        modelCredentialResolver.requireCapability(dto.getModelCode(), "text");
         String json = handlerFactory.get("json-single").handleSingleJson(
                 ToolCodes.MEETING_MINUTES, userId, dto.getContent(),
-                dto.getPromptFormat(), resolvePromptGenerate(dto), dto.getPromptId());
+                dto.getPromptFormat(), resolvePromptGenerate(dto), dto.getPromptId(),
+                dto.getApiKey(), dto.getModelCode());
         return Result.success(json);
     }
 
@@ -159,9 +166,11 @@ String route = handlerFactory.get("sse-text-single").decideRoute(
                                             AiSummaryDTO dto,
                                             HttpServletRequest request) {
         Long userId = authUtil.getUserIdFromRequest(request);
+        modelCredentialResolver.requireCapability(dto.getModelCode(), "text");
         return StreamHelper.stream(streamExecutor, emitter ->
                 aiOfficeToolService.aiDocumentSummaryStream(userId, file,
                         dto.getPromptFormat(), dto.getPromptGenerate(), dto.getPromptId(),
+                        dto.getApiKey(), dto.getModelCode(),
                         StreamHelper.asChunkConsumer(emitter)));
     }
 
@@ -173,12 +182,14 @@ String route = handlerFactory.get("sse-text-single").decideRoute(
      * 文件请先用【文档提取】转为文字。
      */
     @PostMapping(value = "/document-summary/text-stream", produces = "text/event-stream;charset=UTF-8")
-    public SseEmitter documentSummaryTextStream(@RequestBody AiWorkSummaryDTO dto,
+    public SseEmitter documentSummaryTextStream(@Valid @RequestBody AiWorkSummaryDTO dto,
                                                 HttpServletRequest request) {
         Long userId = authUtil.getUserIdFromRequest(request);
+        modelCredentialResolver.requireCapability(dto.getModelCode(), "text");
         return StreamHelper.stream(streamExecutor, emitter ->
                 aiOfficeToolService.aiDocKeypointTextStream(userId,
                         dto.getContent(), dto.getPromptFormat(), dto.getPromptGenerate(), dto.getPromptId(),
+                        dto.getApiKey(), dto.getModelCode(),
                         StreamHelper.asChunkConsumer(emitter)));
     }
 
@@ -190,9 +201,12 @@ String route = handlerFactory.get("sse-text-single").decideRoute(
                                          AiSummaryDTO dto,
                                          HttpServletRequest request) {
         Long userId = authUtil.getUserIdFromRequest(request);
+        // OCR 本身走腾讯云；识别后的「整理成结构化文本」用的是 text 模型，仍要校验并透传
+        modelCredentialResolver.requireCapability(dto.getModelCode(), "text");
         return StreamHelper.stream(streamExecutor, emitter ->
                 aiOfficeToolService.aiOcrStream(userId, file,
                         dto.getPromptFormat(), dto.getPromptGenerate(), dto.getPromptId(),
+                        dto.getApiKey(), dto.getModelCode(),
                         StreamHelper.asChunkConsumer(emitter)));
     }
 

@@ -24,4 +24,10 @@ public class AiSummaryDTO {
      * <p>仅请求体使用，<b>不会</b>回传给前端。
      */
     private String apiKey;
+
+    /**
+     * 用户选定的 AI 模型编码（来自 /api/user-ai-model/list）。
+     * <p>不传走 Resolver 默认；后端会校验该模型的 capability 是否匹配。
+     */
+    private String modelCode;
 }

@@ -44,6 +44,9 @@ public interface AiOfficeToolService {
     /** BYOK 版流式周报 */
     String aiWeeklyReportStream(Long userId, String content, String promptFormat, String promptGenerate, Long promptId, String apiKey, Consumer<String> onChunk);
 
+    /** BYOK + 用户选定 modelCode 版流式周报 */
+    String aiWeeklyReportStream(Long userId, String content, String promptFormat, String promptGenerate, Long promptId, String apiKey, String modelCode, Consumer<String> onChunk);
+
     /**
      * 流式会议纪要（SSE），内部统一管理历史记录
      */
@@ -52,10 +55,16 @@ public interface AiOfficeToolService {
     /** BYOK 版流式会议纪要 */
     String aiMeetingMinutesStream(Long userId, String content, String promptFormat, String promptGenerate, Long promptId, String apiKey, Consumer<String> onChunk);
 
+    /** BYOK + 用户选定 modelCode 版流式会议纪要 */
+    String aiMeetingMinutesStream(Long userId, String content, String promptFormat, String promptGenerate, Long promptId, String apiKey, String modelCode, Consumer<String> onChunk);
+
     /**
      * 流式文档重点提取（SSE），上传文档解析后调 AI 提炼重点，成功/失败均记录历史
      */
     String aiDocumentSummaryStream(Long userId, MultipartFile file, String promptFormat, String promptGenerate, Long promptId, Consumer<String> onChunk);
+
+    /** BYOK + 用户选定 modelCode 版文档重点提取（文件输入） */
+    String aiDocumentSummaryStream(Long userId, MultipartFile file, String promptFormat, String promptGenerate, Long promptId, String apiKey, String modelCode, Consumer<String> onChunk);
 
     /**
      * 流式重点提取（SSE，纯文字输入），成功/失败均记录历史
@@ -65,6 +74,9 @@ public interface AiOfficeToolService {
     /** BYOK 版流式纯文字重点提取 */
     String aiDocKeypointTextStream(Long userId, String content, String promptFormat, String promptGenerate, Long promptId, String apiKey, Consumer<String> onChunk);
 
+    /** BYOK + 用户选定 modelCode 版纯文字重点提取 */
+    String aiDocKeypointTextStream(Long userId, String content, String promptFormat, String promptGenerate, Long promptId, String apiKey, String modelCode, Consumer<String> onChunk);
+
     /**
      * 流式 OCR 智能识别（SSE）：上传图片 → 腾讯云 OCR 提取文字 → 调 AI 整理成结构化结果
      */
@@ -72,6 +84,9 @@ public interface AiOfficeToolService {
 
     /** BYOK 版流式 OCR 识别 */
     String aiOcrStream(Long userId, MultipartFile file, String promptFormat, String promptGenerate, Long promptId, String apiKey, Consumer<String> onChunk);
+
+    /** BYOK + 用户选定 modelCode 版 OCR 后的文本整理 */
+    String aiOcrStream(Long userId, MultipartFile file, String promptFormat, String promptGenerate, Long promptId, String apiKey, String modelCode, Consumer<String> onChunk);
 
     /**
      * 批量流式文档重点提取（B2）：逐文件解析 + AI 整理

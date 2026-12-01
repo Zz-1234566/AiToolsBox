@@ -143,8 +143,15 @@ public class AiOfficeToolServiceImpl implements AiOfficeToolService {
     @Override
     public String aiDocKeypointTextStream(Long userId, String content, String promptFormat,
                                           String promptGenerate, Long promptId, String apiKey, Consumer<String> onChunk) {
+        return aiDocKeypointTextStream(userId, content, promptFormat, promptGenerate, promptId, apiKey, null, onChunk);
+    }
+
+    @Override
+    public String aiDocKeypointTextStream(Long userId, String content, String promptFormat,
+                                          String promptGenerate, Long promptId, String apiKey,
+                                          String modelCode, Consumer<String> onChunk) {
         return aiTextProcessStream(userId, ToolCodes.DOC_KEYPOINT_EXTRACT, content,
-                promptFormat, promptGenerate, promptId, resolveTextCred(userId, apiKey, null), onChunk);
+                promptFormat, promptGenerate, promptId, resolveTextCred(userId, apiKey, modelCode), onChunk);
     }
 
     /**
@@ -157,7 +164,12 @@ public class AiOfficeToolServiceImpl implements AiOfficeToolService {
 
     @Override
     public String aiWeeklyReportStream(Long userId, String content, String promptFormat, String promptGenerate, Long promptId, String apiKey, Consumer<String> onChunk) {
-        return aiTextProcessStream(userId, ToolCodes.WEEKLY_REPORT, content, promptFormat, promptGenerate, promptId, resolveTextCred(userId, apiKey, null), onChunk);
+        return aiWeeklyReportStream(userId, content, promptFormat, promptGenerate, promptId, apiKey, null, onChunk);
+    }
+
+    @Override
+    public String aiWeeklyReportStream(Long userId, String content, String promptFormat, String promptGenerate, Long promptId, String apiKey, String modelCode, Consumer<String> onChunk) {
+        return aiTextProcessStream(userId, ToolCodes.WEEKLY_REPORT, content, promptFormat, promptGenerate, promptId, resolveTextCred(userId, apiKey, modelCode), onChunk);
     }
 
     /**
@@ -170,7 +182,12 @@ public class AiOfficeToolServiceImpl implements AiOfficeToolService {
 
     @Override
     public String aiMeetingMinutesStream(Long userId, String content, String promptFormat, String promptGenerate, Long promptId, String apiKey, Consumer<String> onChunk) {
-        return aiTextProcessStream(userId, ToolCodes.MEETING_MINUTES, content, promptFormat, promptGenerate, promptId, resolveTextCred(userId, apiKey, null), onChunk);
+        return aiMeetingMinutesStream(userId, content, promptFormat, promptGenerate, promptId, apiKey, null, onChunk);
+    }
+
+    @Override
+    public String aiMeetingMinutesStream(Long userId, String content, String promptFormat, String promptGenerate, Long promptId, String apiKey, String modelCode, Consumer<String> onChunk) {
+        return aiTextProcessStream(userId, ToolCodes.MEETING_MINUTES, content, promptFormat, promptGenerate, promptId, resolveTextCred(userId, apiKey, modelCode), onChunk);
     }
 
     /**
@@ -179,6 +196,11 @@ public class AiOfficeToolServiceImpl implements AiOfficeToolService {
      */
     @Override
     public String aiDocumentSummaryStream(Long userId, MultipartFile file, String promptFormat, String promptGenerate, Long promptId, Consumer<String> onChunk) {
+        return aiDocumentSummaryStream(userId, file, promptFormat, promptGenerate, promptId, null, null, onChunk);
+    }
+
+    @Override
+    public String aiDocumentSummaryStream(Long userId, MultipartFile file, String promptFormat, String promptGenerate, Long promptId, String apiKey, String modelCode, Consumer<String> onChunk) {
         // 文档拦截：空文件直接抛业务异常，不写历史
         if (file == null || file.isEmpty() || file.getOriginalFilename() == null || file.getOriginalFilename().isBlank()) {
             throw ErrorFactory.of(ResultCode.DOC_EMPTY, "请上传文档文件");
@@ -198,10 +220,11 @@ public class AiOfficeToolServiceImpl implements AiOfficeToolService {
             validatePrompts(formatPrompt, generatePrompt);
             String systemPrompt = buildSystemPrompt(formatPrompt, docText);
             String userPrompt = generatePrompt + "\n\n文档内容：\n" + docText;
+            ResolvedCredential cred = resolveTextCred(userId, apiKey, modelCode);
             aiClient.chatStream(systemPrompt, userPrompt, chunk -> {
                 sb.append(chunk);
                 onChunk.accept(chunk);
-            });
+            }, cred);
             long duration = System.currentTimeMillis() - start;
             historyService.completeHistory(historyId, sb.toString(), (int) duration);
             return sb.toString();
@@ -222,6 +245,11 @@ public class AiOfficeToolServiceImpl implements AiOfficeToolService {
 
     @Override
     public String aiOcrStream(Long userId, MultipartFile file, String promptFormat, String promptGenerate, Long promptId, String apiKey, Consumer<String> onChunk) {
+        return aiOcrStream(userId, file, promptFormat, promptGenerate, promptId, apiKey, null, onChunk);
+    }
+
+    @Override
+    public String aiOcrStream(Long userId, MultipartFile file, String promptFormat, String promptGenerate, Long promptId, String apiKey, String modelCode, Consumer<String> onChunk) {
         // 图片拦截
         if (file == null || file.isEmpty() || file.getOriginalFilename() == null || file.getOriginalFilename().isBlank()) {
             throw ErrorFactory.of(ResultCode.OCR_UNSUPPORTED, "请上传图片文件");
@@ -237,7 +265,7 @@ public class AiOfficeToolServiceImpl implements AiOfficeToolService {
             throw ErrorFactory.of(ResultCode.OCR_FAILED, "未识别出文字，请换一张更清晰的图片");
         }
         String input = "上传图片：" + fileName + "\n\nOCR 识别结果：\n" + ocrText;
-        return aiTextProcessStream(userId, ToolCodes.OCR_RECOGNIZE, input, promptFormat, promptGenerate, promptId, resolveTextCred(userId, apiKey, null), onChunk);
+        return aiTextProcessStream(userId, ToolCodes.OCR_RECOGNIZE, input, promptFormat, promptGenerate, promptId, resolveTextCred(userId, apiKey, modelCode), onChunk);
     }
 
     /**
