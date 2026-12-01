@@ -1,12 +1,17 @@
 package com.example.aitools.dto;
 
+import com.example.aitools.common.Constants;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
 public class AiWorkSummaryDTO {
 
     @NotBlank(message = "工作内容不能为空")
+    // 服务端长度上限：前端 textarea 有 maxlength，但接口可被直连，不设上限会白烧 token 并写爆历史
+    @Size(max = Constants.AI_INPUT_MAX_LENGTH,
+            message = "内容过长（最多 " + Constants.AI_INPUT_MAX_LENGTH + " 字）")
     private String content;
 
     /** 用户自定义提示词（兼容旧前端，未按用途拆分时按生成内容处理） */
