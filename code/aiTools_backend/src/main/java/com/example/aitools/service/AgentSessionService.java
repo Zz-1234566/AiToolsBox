@@ -32,7 +32,7 @@ public interface AgentSessionService {
     /** 删除（逻辑删除，连带消息） */
     void delete(Long userId, String sessionId);
 
-    /** 会话消息（按 seq 升序） */
+    /** 会话消息（按 seq 升序；limit 语义为「最近 N 条」，不是最早 N 条） */
     List<AgentMessageVO> messages(Long userId, String sessionId, int limit);
 
     /**

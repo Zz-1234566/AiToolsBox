@@ -93,11 +93,14 @@ public class AgentSessionServiceImpl implements AgentSessionService {
     public List<AgentMessageVO> messages(Long userId, String sessionId, int limit) {
         AgentSession s = requireSession(userId, sessionId);
         int size = limit <= 0 ? 200 : Math.min(limit, 500);
+        // 取「最近 N 条」而不是「最旧 N 条」：调用方注入上下文、恢复最后一条用户消息、
+        // 抽取画像都只关心近期对话。先倒序取，再在内存里翻回升序（对外仍按 seq 升序）。
         List<AgentMessage> list = messageMapper.selectList(new LambdaQueryWrapper<AgentMessage>()
                 .eq(AgentMessage::getSessionId, s.getSessionId())
                 .eq(AgentMessage::getUserId, userId)
-                .orderByAsc(AgentMessage::getSeq)
+                .orderByDesc(AgentMessage::getSeq)
                 .last("LIMIT " + size));
+        java.util.Collections.reverse(list);
         List<AgentMessageVO> out = new ArrayList<>(list.size());
         for (AgentMessage m : list) {
             AgentMessageVO vo = new AgentMessageVO();

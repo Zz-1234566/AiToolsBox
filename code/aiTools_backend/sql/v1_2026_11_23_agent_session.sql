@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS `sys_agent_message` (
   `seq`         INT         NOT NULL COMMENT '会话内序号（从 1 递增）',
   `role`        VARCHAR(16) NOT NULL COMMENT 'user / assistant',
   `content`     MEDIUMTEXT  NULL COMMENT '消息正文',
-  `meta`        TEXT        NULL COMMENT '附加信息 JSON（步骤/附件/耗时/runId）',
+  `meta`        MEDIUMTEXT  NULL COMMENT '附加信息 JSON（步骤/附件/耗时/runId）',
   `token_est`   INT         NOT NULL DEFAULT 0 COMMENT '估算 token 数',
   `create_time` DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `dr`          TINYINT     NOT NULL DEFAULT 0 COMMENT '0正常 1删除',
