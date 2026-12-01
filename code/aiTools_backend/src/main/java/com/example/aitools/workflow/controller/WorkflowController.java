@@ -27,6 +27,14 @@ public class WorkflowController {
     private final WorkflowService workflowService;
     private final AuthUtil authUtil;
 
+    /** 错误帧序列化：只用于拼 {"type":"error","message":...}，无状态，线程安全 */
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON =
+            new com.fasterxml.jackson.databind.ObjectMapper();
+
+    /** SSE 错误响应体：data: {json} + 空行（标准事件分隔） */
+    private static final org.springframework.http.MediaType TEXT_EVENT_STREAM =
+            org.springframework.http.MediaType.parseMediaType("text/event-stream;charset=UTF-8");
+
     /** 保存工作流（workflowId 为空 = 新建，否则覆盖） */
     @PostMapping("/save")
     public Result<String> save(@RequestBody SaveRequest body, HttpServletRequest request) {
@@ -72,7 +80,7 @@ public class WorkflowController {
      * <p>帧类型见 WorkflowService#runStream；前端逐帧渲染即可实现「边跑边展示」。
      */
     @PostMapping(value = "/{workflowId}/run/stream", produces = "text/event-stream;charset=UTF-8")
-    public org.springframework.web.servlet.mvc.method.annotation.SseEmitter runStream(
+    public Object runStream(
             @PathVariable String workflowId,
             @RequestBody(required = false) WorkflowRunRequest body,
             HttpServletRequest request) {
@@ -90,9 +98,48 @@ public class WorkflowController {
             }
         });
         emitter.onError(t -> log.warn("[workflow] SSE 连接异常: {}", t == null ? "unknown" : t.getMessage(), t));
-        // 校验/建记录在请求线程内同步完成，异常由 GlobalExceptionHandler 处理
-        workflowService.runStream(userId, workflowId, body, emitter);
+        // 校验/建记录在请求线程内同步完成。
+        // 注意：本端点 produces=text/event-stream，若让异常冒泡到 GlobalExceptionHandler，
+        // 返回的 Result 无法按该媒体类型写出，前端只会收到 406 空响应（「请求失败（406）」）。
+        // 因此这里把业务异常转成 SSE error 帧，前端能直接展示原因。
+        try {
+            workflowService.runStream(userId, workflowId, body, emitter);
+        } catch (com.example.aitools.exception.BusinessException e) {
+            log.warn("[workflow] 启动校验失败 workflowId={}: {}", workflowId, e.getMessage());
+            return errorResponse(e.getMessage());
+        } catch (Exception e) {
+            log.error("[workflow] 流式运行启动失败 workflowId={}", workflowId, e);
+            return errorResponse("工作流启动失败，请稍后重试");
+        }
         return emitter;
+    }
+
+    /**
+     * 校验阶段异常直接返回一个「只有 error 帧」的 SSE 响应。
+     * <p>
+     * 不能返回 SseEmitter：新建的 emitter 还没被 Spring 初始化，此时 send 会抛
+     * IllegalStateException；也不能让异常冒泡到 GlobalExceptionHandler ——
+     * 本端点 produces=text/event-stream，Result 无法按该媒体类型写出，客户端只会收到 406 空响应。
+     * 返回预置好 body 的 ResponseEntity 是唯一能保证前端拿到可读原因的方式。
+     */
+    private org.springframework.http.ResponseEntity<String> errorResponse(String message) {
+        org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+        headers.setContentType(TEXT_EVENT_STREAM);
+        return new org.springframework.http.ResponseEntity<>(
+                "data:" + errorFrameJson(message) + "\n\n", headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /** 错误帧 JSON（包可见便于单测）：{"type":"error","message":...} */
+    static String errorFrameJson(String message) {
+        String msg = (message == null || message.isBlank()) ? "工作流运行失败" : message;
+        java.util.Map<String, Object> frame = new java.util.LinkedHashMap<>();
+        frame.put("type", "error");
+        frame.put("message", msg);
+        try {
+            return JSON.writeValueAsString(frame);
+        } catch (Exception e) {
+            return "{\"type\":\"error\",\"message\":\"工作流运行失败\"}";
+        }
     }
 
     /**
@@ -105,7 +152,7 @@ public class WorkflowController {
      * 可选 {@code inputs}（覆盖源节点输入，默认沿用上一轮）。
      */
     @PostMapping(value = "/{workflowId}/run/resume", produces = "text/event-stream;charset=UTF-8")
-    public org.springframework.web.servlet.mvc.method.annotation.SseEmitter runResume(
+    public Object runResume(
             @PathVariable String workflowId,
             @RequestBody com.example.aitools.workflow.dto.WorkflowResumeRequest body,
             HttpServletRequest request) {
@@ -124,8 +171,15 @@ public class WorkflowController {
         });
         emitter.onError(t -> log.warn("[workflow] 节点重跑 SSE 连接异常: {}",
                 t == null ? "unknown" : t.getMessage(), t));
-        // 校验/建记录在请求线程内同步完成，异常由 GlobalExceptionHandler 处理
-        workflowService.runStreamResume(userId, workflowId, body, emitter);
+        try {
+            workflowService.runStreamResume(userId, workflowId, body, emitter);
+        } catch (com.example.aitools.exception.BusinessException e) {
+            log.warn("[workflow] 重跑校验失败 workflowId={}: {}", workflowId, e.getMessage());
+            return errorResponse(e.getMessage());
+        } catch (Exception e) {
+            log.error("[workflow] 重跑启动失败 workflowId={}", workflowId, e);
+            return errorResponse("工作流重跑失败，请稍后重试");
+        }
         return emitter;
     }
 
