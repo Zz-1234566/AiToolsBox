@@ -56,7 +56,9 @@ public class SkillController {
     /** 热重载：重扫 classpath:skills 并同步到库（管理端用） */
     @PostMapping("/reload")
     public Result<Map<String, Object>> reload(HttpServletRequest request) {
-        authUtil.getUserIdFromRequest(request);
+        Long userId = authUtil.getUserIdFromRequest(request);
+        // 管理端操作：重扫 classpath 并同步库，普通用户不得触发
+        authUtil.requireAdmin(userId);
         skillRegistry.load();
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("count", skillRegistry.all().size());
@@ -67,7 +69,8 @@ public class SkillController {
     /** 技能详情：线上内容 + 草稿 + 是否有未发布改动 */
     @GetMapping("/{code}")
     public Result<Map<String, Object>> detail(@PathVariable String code, HttpServletRequest request) {
-        authUtil.getUserIdFromRequest(request);
+        Long userId = authUtil.getUserIdFromRequest(request);
+        boolean admin = com.example.aitools.common.Constants.ROLE_ADMIN.equals(authUtil.getRole(userId));
         Skill s = findByCode(code);
         if (s == null) {
             return Result.fail(404, "技能不存在");
@@ -78,10 +81,11 @@ public class SkillController {
         m.put("icon", s.getIcon());
         m.put("version", s.getVersion());
         m.put("publishedBody", s.getPublishedBody());
-        m.put("draftBody", s.getDraftBody());
+        // 草稿是管理端资产：未发布的正文不能透给普通用户（否则等于提前泄露改写内容）
+        m.put("draftBody", admin ? s.getDraftBody() : null);
         m.put("publishedAt", s.getPublishedAt());
-        m.put("draftUpdatedAt", s.getDraftUpdatedAt());
-        m.put("dirty", s.getDraftHash() != null && !s.getDraftHash().equals(s.getPublishedHash()));
+        m.put("draftUpdatedAt", admin ? s.getDraftUpdatedAt() : null);
+        m.put("dirty", admin && s.getDraftHash() != null && !s.getDraftHash().equals(s.getPublishedHash()));
         m.put("source", s.getSource());
         return Result.success(m);
     }
@@ -91,7 +95,8 @@ public class SkillController {
     public Result<Boolean> saveDraft(@PathVariable String code,
                                      @RequestBody Map<String, String> body,
                                      HttpServletRequest request) {
-        authUtil.getUserIdFromRequest(request);
+        Long userId = authUtil.getUserIdFromRequest(request);
+        authUtil.requireAdmin(userId);
         Skill s = findByCode(code);
         if (s == null) {
             return Result.fail(404, "技能不存在");
@@ -111,6 +116,7 @@ public class SkillController {
     @PostMapping("/{code}/publish")
     public Result<Map<String, Object>> publish(@PathVariable String code, HttpServletRequest request) {
         Long userId = authUtil.getUserIdFromRequest(request);
+        authUtil.requireAdmin(userId);
         Skill s = findByCode(code);
         if (s == null) {
             return Result.fail(404, "技能不存在");
@@ -133,7 +139,8 @@ public class SkillController {
     /** 从文件重新导入（覆盖草稿，需前端二次确认） */
     @PostMapping("/{code}/reimport")
     public Result<Boolean> reimport(@PathVariable String code, HttpServletRequest request) {
-        authUtil.getUserIdFromRequest(request);
+        Long userId = authUtil.getUserIdFromRequest(request);
+        authUtil.requireAdmin(userId);
         skillRegistry.load();
         Skill s = findByCode(code);
         var fileSkill = skillRegistry.all().stream()
@@ -182,7 +189,8 @@ public class SkillController {
     /** 放弃修改：草稿回滚为线上版本 */
     @PostMapping("/{code}/discard")
     public Result<Boolean> discard(@PathVariable String code, HttpServletRequest request) {
-        authUtil.getUserIdFromRequest(request);
+        Long userId = authUtil.getUserIdFromRequest(request);
+        authUtil.requireAdmin(userId);
         Skill s = findByCode(code);
         if (s == null) {
             return Result.fail(404, "技能不存在");
@@ -203,6 +211,8 @@ public class SkillController {
                                                 @RequestBody Map<String, Object> body,
                                                 HttpServletRequest request) {
         Long userId = authUtil.getUserIdFromRequest(request);
+        // 试用会真实调用模型（消耗额度、占用智能体线程），只允许管理员触发
+        authUtil.requireAdmin(userId);
         Skill s = findByCode(code);
         if (s == null) {
             return Result.fail(404, "技能不存在");
