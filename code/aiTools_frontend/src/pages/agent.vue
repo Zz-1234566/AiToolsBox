@@ -139,9 +139,9 @@
 
             <view class="card card--answer">
               <MarkdownView :source="hm.content" />
-              <!-- 本轮产物：历史同步清空本地 answer 后，下载入口挂在这里，仍在回答卡内部 -->
-              <view v-if="hi === historyMessages.length - 1 && outFiles.length && !running" class="file-cards">
-                <view v-for="(f, fi) in outFiles" :key="'hf' + fi" class="file-card-out">
+              <!-- 产物：按消息自己的 meta.files 渲染（历史每条都有），实时那轮用 outFiles 兜底 -->
+              <view v-if="histFiles(hm).length || (hi === historyMessages.length - 1 && outFiles.length && !running)" class="file-cards">
+                <view v-for="(f, fi) in (histFiles(hm).length ? histFiles(hm) : outFiles)" :key="'hf' + fi" class="file-card-out">
                   <view class="file-card-out__ico">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
                       <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/>
