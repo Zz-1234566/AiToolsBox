@@ -421,11 +421,12 @@ class Deck:
         self.rect(s, 0, 0, 1280, 720, 'bg')
         self.header_right = sl.get('section_right','CONTENTS')
         ct = sl.get('title','Contents.')
+        _cf = self.fg_on('bg')
         h1t = self.fit_pt(ct, 760, self.T['h1'], .92)
         cper = max(1, int(760/(h1t/0.75)))
         clines = max(1, math.ceil(len(ct)/cper))
         cth = clines * h1t * 1.30
-        self.box(s, 83, 85, 760, cth+6, ct, h1t, color='cream', bold=True, spacing=1.1)
+        self.box(s, 83, 85, 760, cth+6, ct, h1t, color=_cf, bold=True, spacing=1.1)
         hb = 85 + cth
         if sl.get('sub'):
             self.box(s, 83, hb + 8, 420, 46, sl['sub'], self.T['body']+1, color='cream', op=.9, spacing=1.4)
@@ -457,7 +458,7 @@ class Deck:
             yy = y + max(10, (ch - block) / 2)
             self.box(s, x, yy, cw, 14, f"{k+1:02d}", self.T['label'], color='cream', op=.8, mono=True)
             yy += 18
-            self.box(s, x, yy, cw, t_pt*1.2+6, it['title'], max(14, t_pt), color='cream', bold=True)
+            self.box(s, x, yy, cw, t_pt*1.2+6, it['title'], max(14, t_pt), color=_cf, bold=True)
             yy += t_pt*1.15 + 8
             self.box(s, x, yy, cw, dh+6, d, self.T['small'], color='cream', op=.88, spacing=1.45)
             yy += dh

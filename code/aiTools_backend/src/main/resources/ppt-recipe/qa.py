@@ -17,6 +17,7 @@ TH = {
     "body_min_pt": 10.0,      # 投影可读下限
     "bottom_fill": 6.30,      # 内容底边 ≥ 6.45in（页面 7.5in，页脚 7.19in）
     "min_blocks": 4,          # 每页至少 4 个信息块（防半页空）
+    "min_chars": 60,          # 内容页正文合计最少字符数（防「只有几个字」的空壳页）
     "overlap_ratio": 0.35,    # 文本框互相压盖面积比
     "offslide_tol": 0.05,     # 出界容差（in）
     "contrast_body": 4.5,     # 正文字色与底色的最低对比度（WCAG AA）
@@ -160,6 +161,18 @@ def main(path):
                 rep["issues"].append({"page": pi, "kind": "sparse",
                                       "detail": f"只有 {len(vis)} 个内容块，页面信息量不足"})
 
+        # 正文密度：只放几个词的页面在投影上等于空白页
+        body_text = ""
+        for sh in texts:
+            b = box(sh)
+            if inch(b[1]) < HEAD or inch(b[1]) > FOOT:
+                continue          # 页眉/页脚不算正文
+            body_text += sh.text_frame.text.strip()
+        chars = len(re.sub(r"\s", "", body_text))
+        if not poster:
+            if chars < TH["min_chars"]:
+                rep["issues"].append({"page": pi, "kind": "too_thin",
+                                      "detail": f"正文只有 {chars} 字（低于 {TH['min_chars']} 字），页面像空壳"})
         # 占位文字：交付稿里不许留「待补充 / TODO / Lorem」这类东西
         for sh in texts:
             t = sh.text_frame.text
