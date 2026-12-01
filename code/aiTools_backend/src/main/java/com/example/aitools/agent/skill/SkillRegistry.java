@@ -217,7 +217,7 @@ public class SkillRegistry {
         return !md5(pub).equals(fileHash);
     }
 
-    /** 记录一次技能被读取 */
+    /** 记录一次技能被读取（统计失败只告警，不影响正文返回） */
     public void markUsed(String name) {
         try {
             var e = skillMapper.selectOne(
@@ -227,7 +227,9 @@ public class SkillRegistry {
                 e.setUseCount((e.getUseCount() == null ? 0 : e.getUseCount()) + 1);
                 skillMapper.updateById(e);
             }
-        } catch (Exception ignore) { }
+        } catch (Exception e) {
+            log.warn("[skill] 使用次数写入失败（不影响读取）name={}: {}", name, e.getMessage());
+        }
     }
 
     /** 启用中的技能（库里禁用后不进系统提示） */
@@ -239,7 +241,10 @@ public class SkillRegistry {
                     off.add(e.getSkillCode());
                 }
             }
-        } catch (Exception ignore) { }
+        } catch (Exception e) {
+            // 库读不到时不能装没事：至少留日志，否则「管理员禁用了却仍生效」无从发现
+            log.warn("[skill] 读取技能状态失败，本次按全部启用处理: {}", e.getMessage());
+        }
         List<Skill> out = new ArrayList<>();
         for (Skill s : skills.values()) {
             if (!off.contains(s.getName())) {
@@ -273,42 +278,57 @@ public class SkillRegistry {
 
     /** 带用户的读取：只命中自己设置过的草稿预览，避免多人试用互相串味 */
     public Skill get(String name, Long userId) {
-        Skill s = name == null ? null : skills.get(name.trim());
         String code = name == null ? null : name.trim();
-        Object[] pv = code == null ? null : preview.get(previewKey(userId, code));
-        if (pv != null && (long) pv[1] > System.currentTimeMillis() && s != null) {
-            Skill copy = new Skill();
-            copy.setName(s.getName());
-            copy.setTitle(s.getTitle());
-            copy.setIcon(s.getIcon());
-            copy.setWhen(s.getWhen());
-            copy.setTools(s.getTools());
-            copy.setOutputs(s.getOutputs());
-            copy.setBody(String.valueOf(pv[0]));
-            return copy;
-        }
+        Skill s = code == null ? null : skills.get(code);
         if (s == null) {
             return null;
         }
+        // 状态以库为准：停用的技能不允许通过 skillCode 指定或 read-skill 读取。
+        // 旧实现只在 indexText 里过滤，正文仍读得到 —— 管理员禁用形同虚设。
+        com.example.aitools.entity.Skill row = findRow(code);
+        if (row != null && row.getStatus() != null && row.getStatus() == 0) {
+            log.info("[skill] 技能已停用，忽略读取请求：{}", code);
+            return null;
+        }
+        // 草稿预览优先（试用时临时生效，不影响线上）
+        Object[] pv = preview.get(previewKey(userId, code));
+        if (pv != null && (long) pv[1] > System.currentTimeMillis()) {
+            Skill copy = copyOf(s);
+            copy.setBody(String.valueOf(pv[0]));
+            return copy;
+        }
         // 线上内容以库为准（运营发布后立即生效，无需重启）
-        try {
-            var e = skillMapper.selectOne(
-                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.example.aitools.entity.Skill>()
-                            .eq(com.example.aitools.entity.Skill::getSkillCode, s.getName()));
-            if (e != null && e.getPublishedBody() != null && !e.getPublishedBody().isBlank()) {
-                Skill copy = new Skill();
-                copy.setName(s.getName());
-                copy.setTitle(s.getTitle());
-                copy.setIcon(s.getIcon());
-                copy.setWhen(s.getWhen());
-                copy.setTools(s.getTools());
-                copy.setOutputs(s.getOutputs());
-                copy.setVersion(e.getVersion());
-                copy.setBody(e.getPublishedBody());
-                return copy;
-            }
-        } catch (Exception ignore) { }
+        if (row != null && row.getPublishedBody() != null && !row.getPublishedBody().isBlank()) {
+            Skill copy = copyOf(s);
+            copy.setVersion(row.getVersion());
+            copy.setBody(row.getPublishedBody());
+            return copy;
+        }
         return s;
+    }
+
+    /** 读库里的技能行；DB 异常返回 null 并留日志（回退文件正文，绝不静默） */
+    private com.example.aitools.entity.Skill findRow(String code) {
+        try {
+            return skillMapper.selectOne(
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.example.aitools.entity.Skill>()
+                            .eq(com.example.aitools.entity.Skill::getSkillCode, code));
+        } catch (Exception e) {
+            log.warn("[skill] 读取技能库失败，回退文件版本 code={}: {}", code, e.getMessage());
+            return null;
+        }
+    }
+
+    /** 复制文件侧的展示字段（正文/版本由调用方覆盖） */
+    private static Skill copyOf(Skill s) {
+        Skill copy = new Skill();
+        copy.setName(s.getName());
+        copy.setTitle(s.getTitle());
+        copy.setIcon(s.getIcon());
+        copy.setWhen(s.getWhen());
+        copy.setTools(s.getTools());
+        copy.setOutputs(s.getOutputs());
+        return copy;
     }
 
     public String indexText() {

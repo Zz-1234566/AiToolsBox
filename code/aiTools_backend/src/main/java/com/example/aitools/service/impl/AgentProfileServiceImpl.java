@@ -58,16 +58,16 @@ public class AgentProfileServiceImpl implements AgentProfileService {
     private final UserProfileMapper userProfileMapper;
     private final AiClient aiClient;
     private final ObjectMapper objectMapper;
-    private final ExecutorService agentExecutor;
+    private final ExecutorService profileExecutor;
 
     public AgentProfileServiceImpl(UserProfileMapper userProfileMapper,
                                    AiClient aiClient,
                                    ObjectMapper objectMapper,
-                                   @Qualifier(ExecutorConfig.AGENT_EXECUTOR) ExecutorService agentExecutor) {
+                                   @Qualifier(ExecutorConfig.PROFILE_EXECUTOR) ExecutorService profileExecutor) {
         this.userProfileMapper = userProfileMapper;
         this.aiClient = aiClient;
         this.objectMapper = objectMapper;
-        this.agentExecutor = agentExecutor;
+        this.profileExecutor = profileExecutor;
     }
 
     /**
@@ -137,7 +137,7 @@ public class AgentProfileServiceImpl implements AgentProfileService {
     public void updateAsync(Long userId, String sessionId, List<AgentMessageVO> messages, ResolvedCredential cred) {
         if (userId == null || messages == null || messages.isEmpty()) return;
         try {
-            agentExecutor.submit(() -> {
+            profileExecutor.submit(() -> {
                 try {
                     doUpdate(userId, sessionId, messages, cred);
                 } catch (Exception e) {

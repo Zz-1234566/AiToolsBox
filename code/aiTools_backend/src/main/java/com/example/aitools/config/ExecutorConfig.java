@@ -47,6 +47,15 @@ public class ExecutorConfig {
     public static final String AGENT_EXECUTOR = "agentExecutor";
 
     /**
+     * 画像抽取线程池 bean 名。
+     * <p>
+     * <b>为什么单开</b>：画像只是「下一次对话」的锦上添花，却与正式智能体运行共用
+     * agentExecutor（core 2 / max 4）。一次运行要占线程几十秒到几分钟，画像任务
+     * 排在队列里会挤掉真实运行，用户看到「服务繁忙」而队列里全是低优先级任务。
+     */
+    public static final String PROFILE_EXECUTOR = "profileExecutor";
+
+    /**
      * 批量任务池的<b>最大线程数</b>（= 同时处理的重任务数上限）。
      *
      * <p><b>为什么必须限制</b>：批量任务里最吃内存的不是上传（文件已流式落盘），
@@ -124,6 +133,23 @@ public class ExecutorConfig {
         executor.setAwaitTerminationSeconds(30);
         executor.initialize();
         log.info("Agent executor initialized: core=2, max=4, queue=20");
+        return executor.getThreadPoolExecutor();
+    }
+
+    @Bean(name = PROFILE_EXECUTOR)
+    public ExecutorService profileExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        // 低优先级、低并发：画像抽取慢一点没关系，但绝不能挤占正式运行
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(2);
+        executor.setQueueCapacity(100);
+        executor.setKeepAliveSeconds(120);
+        executor.setThreadNamePrefix("agent-profile-");
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy());
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(10);
+        executor.initialize();
+        log.info("Profile executor initialized: core=1, max=2, queue=100");
         return executor.getThreadPoolExecutor();
     }
 
