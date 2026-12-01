@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -34,6 +36,7 @@ import static org.mockito.Mockito.when;
  * 对象存储域名；其余一律拒绝。
  */
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class NodeExecutorInputSecurityTest {
 
     @Mock private TranscribeService transcribeService;

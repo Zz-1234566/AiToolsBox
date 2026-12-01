@@ -47,6 +47,7 @@ public class NodeExecutor {
     private final AiPromptTemplateService aiPromptTemplateService;
     private final AiToolMapper aiToolMapper;
     private final com.example.aitools.service.HistoryService historyService;
+    private final com.example.aitools.config.FileConfig fileConfig;
 
     /**
      * 执行节点：N 进 N 出（不含工作流来源信息，历史按「单工具调用」记录）。
@@ -326,6 +327,9 @@ public class NodeExecutor {
      * 的处理，不能另写一份（两处一旦口径不同，文件类工具就会时好时坏）。
      */
     public org.springframework.web.multipart.MultipartFile toMultipartFile(String pathOrDataUrl, String fallbackName) {
+        if (pathOrDataUrl == null || pathOrDataUrl.isBlank()) {
+            throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(), "节点输入为空，请重新上传");
+        }
         try {
             // 1) data URL（data:application/pdf;base64,xxxx）→ 解码
             if (pathOrDataUrl.startsWith("data:")) {
@@ -333,34 +337,30 @@ public class NodeExecutor {
                 if (comma < 0) throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(), "节点输入数据格式非法");
                 String meta = pathOrDataUrl.substring(5, comma);
                 byte[] bytes = java.util.Base64.getDecoder().decode(pathOrDataUrl.substring(comma + 1));
-                String name = meta.contains("/") ? meta.substring(meta.indexOf('/') + 1).split(";")[0] : fallbackName;
-                return payloadToMultipart(BatchFilePayload.ofBytes(bytes, name));
-            }
-            // 2) HTTP(S) URL（如 COS 签名地址）→ 下载字节
-            //    前端上传文件后拿到的是 COS 的 https 地址，不能当本地路径处理
-            if (pathOrDataUrl.startsWith("http://") || pathOrDataUrl.startsWith("https://")) {
-                byte[] bytes = downloadBytes(pathOrDataUrl);
-                if (bytes.length == 0) {
-                    throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(), "节点输入文件为空，请重新上传");
-                }
                 if (bytes.length > Constants.BATCH_SINGLE_FILE_MAX_SIZE) {
                     throw new BusinessException(ResultCode.FILE_TOO_LARGE.getCode(),
                             Constants.fileSizeLimitMessage("节点输入文件", Constants.BATCH_SINGLE_FILE_MAX_SIZE));
                 }
+                String name = meta.contains("/") ? meta.substring(meta.indexOf('/') + 1).split(";")[0] : fallbackName;
+                return payloadToMultipart(BatchFilePayload.ofBytes(bytes, name));
+            }
+            // 2) HTTP(S) URL（本站上传地址 / COS 签名地址）→ 下载字节
+            if (pathOrDataUrl.startsWith("http://") || pathOrDataUrl.startsWith("https://")) {
+                assertTrustedHttpUrl(pathOrDataUrl);
+                byte[] bytes = downloadBytes(pathOrDataUrl);
+                if (bytes.length == 0) {
+                    throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(), "节点输入文件为空，请重新上传");
+                }
                 return payloadToMultipart(BatchFilePayload.ofBytes(bytes, fileNameOf(pathOrDataUrl)));
             }
-            // 3) 本地文件路径
-            java.io.File f = new java.io.File(pathOrDataUrl);
-            if (!f.exists() || !f.isFile()) {
-                // 脱敏：pathOrDataUrl 可能是服务器本地路径；仅日志记录，不透给前端
-                log.warn("节点输入文件不存在: {}", pathOrDataUrl);
-                throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(), "节点输入文件不存在，请重新上传");
+            // 3) 本站上传目录的相对地址（本地存储模式：/uploads/file/1/x.pdf）
+            if (pathOrDataUrl.startsWith("/uploads/")) {
+                return readUploadedFile(pathOrDataUrl);
             }
-            if (f.length() > Constants.BATCH_SINGLE_FILE_MAX_SIZE) {
-                throw new BusinessException(ResultCode.FILE_TOO_LARGE.getCode(),
-                            Constants.fileSizeLimitMessage("节点输入文件", Constants.BATCH_SINGLE_FILE_MAX_SIZE));
-            }
-            return payloadToMultipart(BatchFilePayload.ofBytes(java.nio.file.Files.readAllBytes(f.toPath()), f.getName()));
+            // 4) 其余一律拒绝：输入来自用户请求，直接当本地路径读就是「任意文件读取」
+            log.warn("拒绝本地路径形式的节点输入: {}", pathOrDataUrl);
+            throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(),
+                    "节点输入必须是已上传文件的地址，不接受本地路径");
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -368,6 +368,64 @@ public class NodeExecutor {
             log.error("读取节点输入文件失败", e);
             throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(), "读取节点输入文件失败，请重新上传");
         }
+    }
+
+    /**
+     * 校验下载地址可信：只允许本站 {@code /uploads/} 路径或腾讯云 COS 域名，
+     * 并显式拦截云元数据/链路本地地址（SSRF）。
+     */
+    private static void assertTrustedHttpUrl(String url) {
+        java.net.URI uri;
+        try {
+            uri = java.net.URI.create(url);
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(), "节点输入文件地址非法");
+        }
+        String scheme = uri.getScheme();
+        if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
+            throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(), "节点输入只支持 http(s) 地址");
+        }
+        String host = uri.getHost();
+        if (host == null || host.isBlank()) {
+            throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(), "节点输入文件地址非法");
+        }
+        String h = host.toLowerCase(java.util.Locale.ROOT);
+        String path = uri.getPath() == null ? "" : uri.getPath();
+        boolean ownUpload = path.startsWith("/uploads/");
+        boolean objectStorage = h.endsWith(".myqcloud.com");
+        if (!ownUpload && !objectStorage) {
+            throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(),
+                    "节点输入只允许本站上传文件或对象存储地址");
+        }
+        // 云元数据 / 链路本地：即便路径伪装成 /uploads/ 也一律拒绝
+        if (h.equals("169.254.169.254") || h.startsWith("169.254.")
+                || h.equals("0.0.0.0") || h.equals("metadata.google.internal")) {
+            throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(),
+                    "节点输入文件地址不受信任");
+        }
+    }
+
+    /** 读取本站上传目录下的文件（归一化后必须仍在 uploadDir 内，防目录穿越） */
+    private org.springframework.web.multipart.MultipartFile readUploadedFile(String urlPath) throws java.io.IOException {
+        String key = urlPath.substring("/uploads/".length());
+        if (key.isBlank() || key.contains("..") || key.indexOf('\\') >= 0) {
+            throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(), "节点输入文件地址非法");
+        }
+        java.nio.file.Path root = java.nio.file.Paths.get(fileConfig.getUploadDir())
+                .toAbsolutePath().normalize();
+        java.nio.file.Path target = root.resolve(key).normalize();
+        if (!target.startsWith(root)) {
+            throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(), "节点输入文件地址非法");
+        }
+        if (!java.nio.file.Files.isRegularFile(target)) {
+            throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(), "节点输入文件不存在，请重新上传");
+        }
+        if (java.nio.file.Files.size(target) > Constants.BATCH_SINGLE_FILE_MAX_SIZE) {
+            throw new BusinessException(ResultCode.FILE_TOO_LARGE.getCode(),
+                    Constants.fileSizeLimitMessage("节点输入文件", Constants.BATCH_SINGLE_FILE_MAX_SIZE));
+        }
+        return payloadToMultipart(BatchFilePayload.ofBytes(
+                java.nio.file.Files.readAllBytes(target), target.getFileName().toString()));
     }
 
     /** 下载 http(s) 资源字节（COS 签名 URL 等），失败抛业务异常 */
@@ -378,6 +436,8 @@ public class NodeExecutor {
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(10_000);
             conn.setReadTimeout(30_000);
+            // 不跟随重定向：否则白名单校验过的地址可被 30x 带到任意目标（SSRF 绕过）
+            conn.setInstanceFollowRedirects(false);
             int code = conn.getResponseCode();
             if (code < 200 || code >= 300) {
                 throw new BusinessException(ResultCode.FILE_NOT_FOUND.getCode(), "节点输入文件下载失败，可能链接已过期，请重新上传");
@@ -386,7 +446,14 @@ public class NodeExecutor {
                  java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
                 byte[] buf = new byte[8192];
                 int n;
+                long total = 0;
                 while ((n = in.read(buf)) != -1) {
+                    total += n;
+                    // 边读边限：不能先整包读进内存再校验（大文件/无限流会打爆堆）
+                    if (total > Constants.BATCH_SINGLE_FILE_MAX_SIZE) {
+                        throw new BusinessException(ResultCode.FILE_TOO_LARGE.getCode(),
+                                Constants.fileSizeLimitMessage("节点输入文件", Constants.BATCH_SINGLE_FILE_MAX_SIZE));
+                    }
                     out.write(buf, 0, n);
                 }
                 return out.toByteArray();
