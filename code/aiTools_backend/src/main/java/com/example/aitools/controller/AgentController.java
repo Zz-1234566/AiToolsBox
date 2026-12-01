@@ -54,6 +54,7 @@ public class AgentController {
 
     private final AgentService agentService;
     private final AuthUtil authUtil;
+    private final com.example.aitools.service.FileStorageService fileStorageService;
 
     /** 智能体专用线程池（长任务，不能和普通 SSE 工具共用） */
     @Qualifier(ExecutorConfig.AGENT_EXECUTOR)
@@ -166,10 +167,16 @@ public class AgentController {
             if (f == null || f.getUrl() == null || f.getUrl().isBlank()) {
                 continue;
             }
+            // 签名 URL 会过期（重放旧会话/隔一段时间再发就会 403），入参一律重新签发
+            String url = f.getUrl();
+            String fresh = fileStorageService.signUrl(url);
+            if (fresh != null && fresh.startsWith("http")) {
+                url = fresh;
+            }
             list.add(new AgentAttachment(
                     "file_" + (i + 1),
                     (f.getName() == null || f.getName().isBlank()) ? ("附件" + (i + 1)) : f.getName(),
-                    f.getUrl(),
+                    url,
                     null));
         }
         return list;

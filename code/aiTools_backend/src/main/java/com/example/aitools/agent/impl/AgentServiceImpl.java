@@ -88,6 +88,7 @@ public class AgentServiceImpl implements AgentService {
     /** 用户画像服务：注入画像 + 运行后异步抽取 */
     private final com.example.aitools.service.AgentProfileService agentProfileService;
     private final com.example.aitools.agent.skill.SkillRegistry skillRegistry;
+    private final com.example.aitools.service.FileStorageService fileStorageService;
 
     @Override
     public String run(Long userId, String sessionId, String goal, List<AgentAttachment> attachments,
@@ -1102,6 +1103,11 @@ public class AgentServiceImpl implements AgentService {
                     continue;
                 }
                 String name = f.path("name").asText("附件" + (i + 1));
+                // 会话里存的是当初的签名 URL，早就过期了；恢复时重签
+                String fresh = fileStorageService.signUrl(url);
+                if (fresh != null && fresh.startsWith("http")) {
+                    url = fresh;
+                }
                 out.add(new AgentAttachment("file_" + (i + 1), name, url, null));
                 i++;
             }
