@@ -4,7 +4,7 @@ title: 撰写并导出办公文档
 icon: icon.svg
 version: 0.1.1
 when: 用户提供了项目/业务资料，要求产出「介绍书 / 技术方案 / 需求说明书 / 周报 / 会议纪要」等整份文档
-tools: [doc-to-text, doc-keypoint-extract, doc-render]
+tools: [doc-to-text, doc-render]
 outputs: [docx]
 ---
 
@@ -19,7 +19,6 @@ outputs: [docx]
 | 工具 | 参数 | 说明 |
 |---|---|---|
 | `doc-to-text` | `file` | 附件 → 纯文本 |
-| `doc-keypoint-extract` | `file` | 提要点（素材多时可选） |
 | `doc-render` | `markdown`，`title` | **注意不是 `content`/`template`**；`markdown` 是整篇正文 |
 
 ## 流程

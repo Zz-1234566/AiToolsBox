@@ -21,7 +21,14 @@ import java.util.Map;
 @Slf4j
 public final class AgentActionParser {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    /**
+     * 容错解析：模型经常在 JSON 字符串里直接换行（"output":"第一行
+     * 第二行"），严格模式会报
+     * Illegal unquoted character ((CTRL-CHAR, code 10)) 并让整轮失败。
+     * 这里放开「字符串内裸控制字符」，换行由 Jackson 自行吞掉。
+     */
+    private static final ObjectMapper MAPPER = new ObjectMapper()
+            .configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
 
     private AgentActionParser() {
     }
