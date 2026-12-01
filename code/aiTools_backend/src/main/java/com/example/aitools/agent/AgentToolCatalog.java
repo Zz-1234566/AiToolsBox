@@ -533,8 +533,9 @@ public class AgentToolCatalog {
         String fileName = title + (title.endsWith(".pptx") ? "" : ".pptx");
         com.example.aitools.dto.FileUploadResponse up = fileStorageService.store(pptx, fileName, null, "file");
         // 把真实页数带回给模型：回答里写「共 N 页」就不会和文件对不上
+        // 不在文本里放签名长链接：前端已经有文件卡，链接贴进回答又长又丑，模型还会照着抄
         StringBuilder msg = new StringBuilder("演示文稿已生成：" + fileName + "（共 " + rendered.pages() + " 页，"
-                + pptx.length + " 字节）；回答里写页数时必须用这个数。可直接下载：" + up.getFileUrl());
+                + pptx.length + " 字节）。文件卡已推给用户，回答里**只要说文件名和页数**，不要贴任何链接。");
         // 渲染前自动修过字段的，回灌给模型：下一轮就知道该按什么写，不用再猜
         List<String> fixes = rendered.fixes();
         if (fixes != null && !fixes.isEmpty()) {
@@ -565,7 +566,7 @@ public class AgentToolCatalog {
             String fileName = title + (title.endsWith(".docx") ? "" : ".docx");
             com.example.aitools.dto.FileUploadResponse up = fileStorageService.store(docx, fileName, null, "file");
             String url = up.getFileUrl();
-            return ToolResult.files("文档已生成：" + fileName + "（" + docx.length + " 字节），可直接下载：" + url,
+            return ToolResult.files("文档已生成：" + fileName + "（" + docx.length + " 字节）。文件卡已推给用户，回答里不要贴链接。",
                     List.of(new ToolResult.FileArtifact(url, fileName, docx.length)));
         } catch (Exception e) {
             throw new IllegalStateException("渲染失败：" + e.getMessage(), e);
@@ -604,7 +605,7 @@ public class AgentToolCatalog {
                     conv.getBytes(), conv.getFileName(), null, "file");
             String url = up.getFileUrl();
             String text = "转换完成，新文件：" + conv.getFileName() + "（" + conv.getBytes().length
-                    + " 字节），可直接下载：" + url;
+                    + " 字节）。文件卡已推给用户，回答里不要贴链接。";
             return ToolResult.files(text,
                     List.of(new ToolResult.FileArtifact(url, conv.getFileName(), conv.getBytes().length)));
         } catch (Exception e) {

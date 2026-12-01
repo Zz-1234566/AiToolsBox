@@ -361,6 +361,27 @@ class Deck:
                 self.box(s, 83 + i*180, 655, 170, 18, v, 14, color='cream', op=.95)
         self.header(s, sl.get('section',''), sl.get('section_right','THESIS PROPOSAL'), page, total)
 
+
+    # ---------- 配色 ----------
+    def fg_on(self, token='bg'):
+        """在 ink / cream 之间选对比度更高的那个，避免浅底上写米白字（QA 会判 3.5）"""
+        bg = self.C.get(token) if token else self.C.get('bg')
+        if bg is None:
+            return 'cream'
+
+        def _lum(c):
+            def f(v):
+                v = v / 255
+                return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+            return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
+
+        def _ratio(a, b):
+            la, lb = _lum(a), _lum(b)
+            hi, lo = max(la, lb), min(la, lb)
+            return (hi + 0.05) / (lo + 0.05)
+
+        return 'ink' if _ratio(self.C['ink'], bg) >= _ratio(self.C['cream'], bg) else 'cream'
+
     def closing(self, sl, page, total):
         s = self.new()
         self.rect(s, 0, 0, 1280, 720, 'bg')
@@ -558,6 +579,7 @@ class Deck:
     def timeline(self, sl, rc, page, total):
         s = self.new(); self.section_head(s, sl)
         items = sl['items']; n = len(items)
+        _fg = self.fg_on('bg')
         if rc['family'] == 'timeline' and n <= 6:
             y = max(400, self._head + 120)
             self.hr(s, 110, 1190, y, 'cream', 1.5, .6)
@@ -573,8 +595,8 @@ class Deck:
                 lh = max(1, math.ceil(len(lab) / per)) * lab_pt * 1.35
                 self.box(s, x-80, y-24-lh, 160, lh+4, lab, lab_pt, color='yellow', mono=True,
                          align=PP_ALIGN.CENTER, bold=True)
-                self.box(s, x-90, y+24, 180, 30, it['title'], self.T['small']+3, color='cream', bold=True, align=PP_ALIGN.CENTER)
-                if desc: self.box(s, x-90, y+58, 180, 62, desc, self.T['small'], color='cream', op=.85, align=PP_ALIGN.CENTER, spacing=1.35)
+                self.box(s, x-90, y+24, 180, 30, it['title'], self.T['small']+3, color=_fg, bold=True, align=PP_ALIGN.CENTER)
+                if desc: self.box(s, x-90, y+58, 180, 62, desc, self.T['small'], color=_fg, op=1.0, align=PP_ALIGN.CENTER, spacing=1.35)
             self.hr(s, 83, 1203, 628, 'cream', 1.0, .4)
         else:
             top, bottom = 200, 650
