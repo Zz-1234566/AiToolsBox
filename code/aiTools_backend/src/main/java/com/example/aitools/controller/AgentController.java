@@ -187,21 +187,78 @@ public class AgentController {
         }
         for (int i = 0; i < files.size(); i++) {
             AgentRunRequest.Attachment f = files.get(i);
+            int no = i + 1;
             if (f == null || f.getUrl() == null || f.getUrl().isBlank()) {
-                continue;
+                // 静默跳过会让用户以为附件已带上，模型却看不到；直接说明是第几个
+                throw new BusinessException(ResultCode.PARAM_ERROR.getCode(),
+                        "第 " + no + " 个附件缺少地址，请重新上传");
             }
             // 签名 URL 会过期（重放旧会话/隔一段时间再发就会 403），入参一律重新签发
-            String url = f.getUrl();
-            String fresh = fileStorageService.signUrl(url);
-            if (fresh != null && fresh.startsWith("http")) {
-                url = fresh;
+            String fresh = fileStorageService.signUrl(f.getUrl());
+            // 必须使用存储层签发的地址：客户端原值直通会把任务带向任意本地路径 / 内网 URL
+            if (fresh == null || fresh.isBlank() || !isSafeAttachmentUrl(fresh)) {
+                log.warn("[agent] 附件地址不可信，已拒绝 index={} url={}", no, f.getUrl());
+                throw new BusinessException(ResultCode.PARAM_ERROR.getCode(),
+                        "第 " + no + " 个附件地址无效，请重新上传");
             }
             list.add(new AgentAttachment(
-                    "file_" + (i + 1),
-                    (f.getName() == null || f.getName().isBlank()) ? ("附件" + (i + 1)) : f.getName(),
-                    url,
+                    "file_" + no,
+                    (f.getName() == null || f.getName().isBlank()) ? ("附件" + no) : f.getName(),
+                    fresh,
                     null));
         }
         return list;
+    }
+
+    /**
+     * 附件地址必须来自本站存储：{@code /uploads/} 相对路径，或 http(s) 公网地址。
+     * <p>
+     * <b>为什么必须校验</b>：附件地址最终会交给 {@code NodeExecutor#toMultipartFile}，
+     * 它既接受本地绝对路径也接受 http URL。客户端传入 {@code C:/.../application-dev.yml}
+     * 或 {@code http://127.0.0.1:8080/...} 就能读任意文件 / 打内网（本地存储部署时）。
+     * 这里拒绝绝对路径、{@code file:}、反斜杠、{@code ..} 与内网地址。
+     */
+    static boolean isSafeAttachmentUrl(String url) {
+        if (url == null || url.isBlank()) {
+            return false;
+        }
+        if (url.indexOf('\\') >= 0 || url.contains("..")) {
+            return false;
+        }
+        if (url.startsWith("/uploads/")) {
+            return true;
+        }
+        if (!(url.startsWith("http://") || url.startsWith("https://"))) {
+            return false;
+        }
+        try {
+            java.net.URI uri = java.net.URI.create(url);
+            String host = uri.getHost();
+            return host != null && !host.isBlank() && !isInternalHost(host);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** 内网 / 回环 / 链路本地地址：SSRF 防护 */
+    private static boolean isInternalHost(String host) {
+        String h = host.toLowerCase(java.util.Locale.ROOT);
+        if (h.equals("localhost") || h.endsWith(".localhost") || h.equals("0.0.0.0")) {
+            return true;
+        }
+        if (h.startsWith("[") || h.contains(":")) {
+            // IPv6 字面量（含 ::1）：保守拒绝，正常对象存储走域名
+            return true;
+        }
+        if (h.matches("\\d{1,3}(\\.\\d{1,3}){3}")) {
+            String[] p = h.split("\\.");
+            int a = Integer.parseInt(p[0]);
+            int b = Integer.parseInt(p[1]);
+            return a == 0 || a == 10 || a == 127
+                    || (a == 169 && b == 254)
+                    || (a == 192 && b == 168)
+                    || (a == 172 && b >= 16 && b <= 31);
+        }
+        return false;
     }
 }

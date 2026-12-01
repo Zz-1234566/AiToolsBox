@@ -113,7 +113,8 @@ public class AiClient {
             JsonNode root = objectMapper.readTree(response.getBody());
             JsonNode choices = root.get("choices");
             if (choices == null || choices.isEmpty()) {
-                throw new RuntimeException("AI 返回结果为空");
+                throw new AiServiceException(AiServiceException.CODE_EMPTY, true,
+                        "模型未返回内容，请稍后重试");
             }
             JsonNode message = choices.get(0).get("message");
             String content = message.get("content").asText();
@@ -121,8 +122,36 @@ public class AiClient {
             return content;
         } catch (Exception e) {
             log.error("AI 调用失败", e);
-            throw new RuntimeException("AI 服务调用失败，请稍后重试", e);
+            throw classify(e);
         }
+    }
+
+    /**
+     * 把底层异常归类成用户能理解、且能判断「要不要重试」的错误。
+     * <p>
+     * 超时 / 连接失败 / 上游 5xx 都属可重试；未知异常保守地按可重试处理
+     * （AI 调用多为瞬时故障，重试成本远低于让用户以为功能坏了）。
+     */
+    private static AiServiceException classify(Exception e) {
+        if (e instanceof AiServiceException ase) {
+            return ase;
+        }
+        if (e instanceof org.springframework.web.client.ResourceAccessException) {
+            boolean timeout = e.getCause() instanceof java.net.SocketTimeoutException
+                    || (e.getMessage() != null
+                    && e.getMessage().toLowerCase(java.util.Locale.ROOT).contains("timed out"));
+            return new AiServiceException(
+                    timeout ? AiServiceException.CODE_TIMEOUT : AiServiceException.CODE_NETWORK,
+                    true,
+                    timeout ? "模型响应超时，请稍后重试" : "模型服务连接失败，请稍后重试",
+                    e);
+        }
+        if (e instanceof org.springframework.web.client.RestClientException) {
+            return new AiServiceException(AiServiceException.CODE_UPSTREAM, true,
+                    "模型服务暂时不可用，请稍后重试", e);
+        }
+        return new AiServiceException(AiServiceException.CODE_FAILED, true,
+                "模型服务调用失败，请稍后重试", e);
     }
 
     /**
@@ -250,12 +279,13 @@ public class AiClient {
             // 此时循环不产生任何 chunk 却被当作成功——会在调用方存成"成功但内容为空"的历史记录。
             if (chunkCount[0] == 0) {
                 log.error("AI 流式调用未返回任何内容（可能上游返回了非 SSE 响应）");
-                throw new RuntimeException("AI 服务未返回内容，请稍后重试");
+                throw new AiServiceException(AiServiceException.CODE_EMPTY, true,
+                        "模型未返回内容，请稍后重试");
             }
             log.info("AI stream completed, chunks={}", chunkCount[0]);
         } catch (Exception e) {
             log.error("AI 流式调用失败", e);
-            throw new RuntimeException("AI 服务调用失败，请稍后重试", e);
+            throw classify(e);
         }
     }
 }

@@ -135,7 +135,12 @@ public final class StreamHelper {
      * 提取给用户看的错误文案：业务异常用其可读文案，其他异常统一通用文案。
      * <p>原始异常（含堆栈）已由调用处写入日志，不透给前端。
      */
-    private static String userMessageOf(Throwable e) {
+    static String userMessageOf(Throwable e) {
+        // AI 服务的分类错误（超时/上游不可用/空响应）直接给用户看，前端据此提示是否重试
+        if (e instanceof com.example.aitools.ai.AiServiceException ai) {
+            log.debug("AI 调用失败分类 code={} retryable={}", ai.getCode(), ai.isRetryable());
+            return ai.getMessage();
+        }
         if (e instanceof com.example.aitools.exception.BusinessException) {
             return e.getMessage();
         }
