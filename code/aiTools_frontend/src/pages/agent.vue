@@ -139,6 +139,25 @@
 
             <view class="card card--answer">
               <MarkdownView :source="hm.content" />
+              <!-- 本轮产物：历史同步清空本地 answer 后，下载入口挂在这里，仍在回答卡内部 -->
+              <view v-if="hi === historyMessages.length - 1 && outFiles.length && !running" class="file-cards">
+                <view v-for="(f, fi) in outFiles" :key="'hf' + fi" class="file-card-out">
+                  <view class="file-card-out__ico">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+                      <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/>
+                    </svg>
+                  </view>
+                  <view class="file-card-out__body">
+                    <text class="file-card-out__name">{{ f.name }}</text>
+                    <text class="file-card-out__tip">点击下载</text>
+                  </view>
+                  <view class="file-card-out__dl" @click="downloadTurnFile(f)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>
+                    </svg>
+                  </view>
+                </view>
+              </view>
               <view class="ans-foot">
                 <text class="ans-disclaimer">本回答由AI生成，内容仅供参考，请仔细甄别</text>
                 <view class="ans-acts">
@@ -269,25 +288,6 @@
 
       <view id="agent-bottom" class="bottom-anchor"></view>
 
-      <!-- 本轮产物：放在消息流末尾，历史同步清空 answer 也不会丢下载入口 -->
-      <view v-if="outFiles.length && !running" class="file-cards file-cards--dock">
-        <view v-for="(f, fi) in outFiles" :key="'dock' + fi" class="file-card-out">
-          <view class="file-card-out__ico">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-              <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/>
-            </svg>
-          </view>
-          <view class="file-card-out__body">
-            <text class="file-card-out__name">{{ f.name }}</text>
-            <text class="file-card-out__tip">点击下载</text>
-          </view>
-          <view class="file-card-out__dl" @click="downloadTurnFile(f)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>
-            </svg>
-          </view>
-        </view>
-      </view>
     </scroll-view>
 
     <!-- 模型浮层：贴着输入框上方展开（不用底部抽屉） -->
@@ -2121,12 +2121,4 @@ $ref-sub: var(--text-secondary);
 .ai-avatar__svg .ai-av-mask { fill: var(--ai-mask); }
 .ai-avatar__svg .ai-av-eye { fill: var(--ai-eye); }
 
-
-/* 产物卡停靠在消息流末尾：历史同步会重渲染 answer，卡片不能跟着消失 */
-.file-cards--dock {
-  padding: 0 32rpx 16rpx;
-}
-.file-cards--dock .file-card-out {
-  margin-top: 12rpx;
-}
 </style>
