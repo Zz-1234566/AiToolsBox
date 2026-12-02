@@ -80,7 +80,7 @@ export function useNotifications() {
       uni.navigateTo({ url: '/pages/agent-history' })
     } else if (item.linkType === 'workflow') {
       const url = item.linkId
-        ? `/pages/workflow-run?runId=${encodeURIComponent(item.linkId)}`
+        ? `/pages/workflow-run?mode=detail&runId=${encodeURIComponent(item.linkId)}`
         : '/pages/workflow'
       uni.navigateTo({ url })
     } else if (item.linkType === 'batch') {
