@@ -67,10 +67,16 @@
     <!-- 新建/编辑 -->
     <view v-if="form.visible" class="cal-mask" @click.self="form.visible = false">
       <view class="cal-form">
-        <text class="cal-form__title">{{ form.id ? '编辑日程' : '新建日程' }}</text>
+        <!-- 标题输入固定在不滚动的头部：表单滚动时不会被顶出可视区域 -->
+        <view class="cal-form__head">
+          <text class="cal-form__title">{{ form.id ? '编辑日程' : '新建日程' }}</text>
+          <input v-model="form.title" class="cal-input" maxlength="200" placeholder="日程标题"
+                 :cursor-spacing="24" />
+        </view>
 
-        <input v-model="form.title" class="cal-input" maxlength="200" placeholder="日程标题" />
-        <textarea v-model="form.description" class="cal-textarea" maxlength="1000" placeholder="备注（可选）" />
+        <view class="cal-form__body">
+        <textarea v-model="form.description" class="cal-textarea" maxlength="1000" placeholder="备注（可选）"
+                  :cursor-spacing="24" />
 
         <view class="cal-row">
           <text class="cal-label">日期</text>
@@ -104,6 +110,7 @@
         <view class="cal-form__acts">
           <text class="cal-cancel" @click="form.visible = false">取消</text>
           <text class="cal-save" @click="submit">保存</text>
+        </view>
         </view>
       </view>
     </view>
@@ -305,11 +312,20 @@ onMounted(load)
 .cal-form {
   width: 100%;
   max-height: 86vh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--bg-card);
   border-radius: 28rpx 28rpx 0 0;
   padding: 32rpx 28rpx calc(28rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
+}
+.cal-form__head { flex-shrink: 0; }
+.cal-form__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .cal-form__title { display: block; font-size: 32rpx; font-weight: 700; color: var(--text-primary); margin-bottom: 20rpx; }
 .cal-input, .cal-textarea {
