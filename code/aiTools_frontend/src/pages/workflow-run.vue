@@ -299,7 +299,7 @@ import { streamRaw } from '@/api/stream'
 import { realizedToolListApi } from '@/api/prompt'
 import { hasToolDetailPage, toolDetailUrl } from '@/config/tools'
 import {
-  workflowDetailApi, workflowRunApi, workflowRunDetailApi
+  workflowDetailApi, workflowRunApi, workflowRunDetailApi, workflowRunsApi
 } from '@/api/workflow'
 import { takeWorkflowRunTarget } from '@/utils/workflowRunContext'
 import {
@@ -1004,10 +1004,35 @@ const streamMode = ref(false)
  * SSE 拿不到任何帧时的降级：转同步接口，并**如实告诉用户实时进度没了**。
  * 降级后节点一律显示「等待运行完成」，只有总耗时在走 —— 不假装任何节点在跑。
  */
-const fallbackToSync = (inputs, reason) => {
+const fallbackToSync = async (inputs, reason) => {
+  // 关键：status=0 只说明「传输层失败」，**不代表服务端没收到**。
+  // 请求可能已建了 RUNNING 记录并在后台执行；此时再调同步接口 = 同一条工作流跑两遍（重复计费）。
+  // 先查最近的运行记录：若确实有一条新鲜的 RUNNING，说明服务端已在跑，绝不重跑。
+  try {
+    const res = await workflowRunsApi(workflowId.value, 1)
+    const latest = ((res && res.data) || [])[0]
+    if (latest && latest.status === 1 && isFreshRun(latest.createTime)) {
+      lastRunId.value = latest.runId || lastRunId.value
+      runAlert.value = '网络中断：本次运行仍在后台继续，请勿重复发起；完成后可在「运行历史」查看结果'
+      pushLog('服务端运行仍在进行，已阻止重复执行（避免重复计费）', 'err', { i: '✕' })
+      stopTimer()
+      streamMode.value = false
+      return
+    }
+  } catch (e) {
+    // 查询失败无法确认：按原逻辑降级（宁可让用户重试，也不吞掉可用性）
+  }
   pushLog(`${reason}，正在等待完成`, 'err', { i: '✕' })
   runAlert.value = '实时进度不可用，正在等待工作流完成'
   startSync(inputs)
+}
+
+/** 运行记录创建时间是否是「刚刚」（15 分钟内），避免把历史遗留的 RUNNING 当成本轮 */
+const isFreshRun = (createTime) => {
+  if (!createTime) return false
+  const t = new Date(String(createTime).replace(' ', 'T')).getTime()
+  if (!Number.isFinite(t)) return false
+  return Date.now() - t < 15 * 60 * 1000
 }
 
 const startRun = () => {
