@@ -345,6 +345,7 @@ onMounted(load)
   padding: 0 24rpx;
   font-size: 32rpx;
   line-height: 96rpx;
+  margin-bottom: 24rpx;
 }
 .cal-input :deep(input) { font-size: 32rpx; line-height: 96rpx; }
 .cal-textarea { height: 140rpx; }
