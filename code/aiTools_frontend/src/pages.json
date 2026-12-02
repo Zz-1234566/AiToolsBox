@@ -283,6 +283,34 @@
           "animationDuration": 300
         }
       }
+    },
+    {
+      "path": "pages/notifications-light",
+      "style": {
+        "navigationBarTitleText": "消息通知",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/notifications-brutal",
+      "style": {
+        "navigationBarTitleText": "消息通知",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/calendar-light",
+      "style": {
+        "navigationBarTitleText": "我的日程",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/calendar-brutal",
+      "style": {
+        "navigationBarTitleText": "我的日程",
+        "navigationStyle": "custom"
+      }
     }
   ],
   "globalStyle": {
