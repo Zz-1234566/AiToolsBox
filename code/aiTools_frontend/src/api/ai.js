@@ -276,7 +276,7 @@ async function transcribeMeetingH5(filePath, opts = {}) {
   })
   const json = await res.json()
   if (!res.ok) {
-    const e = new Error(json.msg || '上传失败')
+    const e = new Error(json.message || '上传失败')
     e.data = json
     throw e
   }
