@@ -7,7 +7,7 @@
     <view class="forget-card animate-fade-in-up">
       <!-- 标题 -->
       <!-- 品牌 LOGO -->
-      <image class="auth-logo-img" :class="{ 'auth-logo-img--dark': isDarkMode }" src="/static/ref/logo.png" mode="widthFix" />
+      <image class="auth-logo-img"  src="/static/ref/logo.png" mode="widthFix" />
     <brand-logo class="auth-logo-brutal" size="112rpx" />
       <view class="title-section">
         <text class="title">智汇工具箱</text>
@@ -76,7 +76,6 @@ import BrandLogo from '@/components/BrandLogo.vue'
 import { ref, nextTick, onUnmounted } from 'vue'
 import { findAccountApi, sendCodeApi } from '@/api/user'
 import { safeBack } from '@/utils/pageTransition'
-import { isDarkMode } from '@/utils/theme'
 
 const email = ref('')
 const code = ref('')
@@ -387,8 +386,5 @@ const goBack = () => {
   width: 180rpx;
   height: auto;
   margin: 0 auto 28rpx;
-}
-.auth-logo-img--dark {
-  filter: brightness(0) invert(1);
 }
 </style>

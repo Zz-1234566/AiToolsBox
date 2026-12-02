@@ -5,7 +5,7 @@
       <text class="auth-back__icon">‹</text>
     </view>
 
-    <image class="auth-logo-img" :class="{ 'auth-logo-img--dark': isDarkMode }" src="/static/ref/logo.png" mode="widthFix" />
+    <image class="auth-logo-img"  src="/static/ref/logo.png" mode="widthFix" />
     <brand-logo class="auth-logo-brutal" size="112rpx" />
     <text class="auth-brand">AI Tools Box</text>
 
@@ -91,7 +91,6 @@ import BrandLogo from '@/components/BrandLogo.vue'
 import { ref, nextTick, onBeforeUnmount } from 'vue'
 import { safeBack } from '@/utils/pageTransition'
 import { request } from '../api/request'
-import { isDarkMode } from '@/utils/theme'
 import { sendCodeApi } from '../api/user'
 
 const form = ref({
@@ -285,9 +284,6 @@ const goBack = () => safeBack('/pages/login')
   width: 210rpx;
   height: auto;
   margin: 8rpx auto 24rpx;
-}
-.auth-logo-img--dark {
-  filter: brightness(0) invert(1);
 }
 .auth-brand {
   display: block;

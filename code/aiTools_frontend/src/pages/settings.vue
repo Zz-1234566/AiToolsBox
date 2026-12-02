@@ -301,7 +301,6 @@ const goToAbout = () => {
 .theme-swatch { width: 56rpx; height: 56rpx; border-radius: 12rpx; border: 1rpx solid var(--border-color);
   display: flex; align-items: center; justify-content: center; gap: 4rpx; }
 .theme-swatch--light { background: #FFFFFF; }
-.theme-swatch--dark { background: #14130F; }
 .theme-swatch--brutal { background: #F3F1EC; border: 2rpx solid #111111; }
 .swatch-dot { width: 16rpx; height: 16rpx; border-radius: 50%; }
 .swatch-dot--a { background: #F5671D; }

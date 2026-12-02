@@ -3,7 +3,7 @@
     <!-- 顶部品牌栏 -->
     <view class="brandbar">
       <view class="brandbar__mark">
-        <image class="logo-img" :class="{ 'logo-img--dark': isDarkMode }" src="/static/ref/logo.png" mode="heightFix" />
+        <image class="logo-img"  src="/static/ref/logo.png" mode="heightFix" />
         <brand-logo class="brandbar__mark-brutal" size="88rpx" />
       </view>
       <text class="brandbar__name">AI Tools Box</text>
@@ -58,7 +58,7 @@
         <text class="tcell__n">{{ tool.name }}</text>
         <text class="tcell__d">{{ tool.desc }}</text>
       </view>
-    
+  
       <view v-for="(tool, i) in hotTools" :key="'dup' + tool.id" class="tcell" @click="goToTool(tool.id)">
         <view class="tcell__ico" :class="{ 'tcell__ico--dark': i === 1 }">
           <app-icon :name="getToolIcon(tool.id)" size="40rpx" />
@@ -113,7 +113,7 @@
 </template>
 
 <script setup>
-import { themeStyle, refreshTabBarStyle, isDarkMode } from '@/utils/theme'
+import { themeStyle, refreshTabBarStyle } from '@/utils/theme'
 import BrandLogo from '@/components/BrandLogo.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { ref, computed } from 'vue'
@@ -314,10 +314,6 @@ $ref-bg: var(--bg-page);
 .logo-img {
   height: 54rpx;
   width: 134rpx;
-}
-/* 深色底上深色 logo 看不清 → 反白（橙色点同变白，换取可读性） */
-.logo-img--dark {
-  filter: brightness(0) invert(1);
 }
 .brandbar__name {
   font-size: 30rpx;

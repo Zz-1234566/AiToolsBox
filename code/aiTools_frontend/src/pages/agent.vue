@@ -510,7 +510,7 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import { showModal } from '@/utils/dialog'
 import { onShow } from '@dcloudio/uni-app'
-import { refreshTabBarStyle, isDarkMode } from '@/utils/theme'
+import { refreshTabBarStyle } from '@/utils/theme'
 import MarkdownView from '@/components/MarkdownView.vue'
 import TemplatePreview from '@/components/TemplatePreview.vue'
 import { agentRun, uploadAgentFile, cancelAgentRun, listAgentSessions, createAgentSession, listAgentMessages, deleteAgentSession } from '@/api/agent'

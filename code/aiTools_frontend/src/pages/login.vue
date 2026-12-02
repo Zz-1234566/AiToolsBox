@@ -1,7 +1,7 @@
 <template>
   <view class="auth-wrap">
     <!-- 顶部 LOGO -->
-    <image class="auth-logo-img" :class="{ 'auth-logo-img--dark': isDarkMode }" src="/static/ref/logo.png" mode="widthFix" />
+    <image class="auth-logo-img"  src="/static/ref/logo.png" mode="widthFix" />
     <brand-logo class="auth-logo-brutal" size="112rpx" />
     <text class="auth-brand">AI Tools Box</text>
 
@@ -59,7 +59,6 @@ import BrandLogo from '@/components/BrandLogo.vue'
 import { ref, nextTick } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { request } from '../api/request'
-import { isDarkMode } from '@/utils/theme'
 import { switchTab } from '@/utils/pageTransition'
 
 const form = ref({
@@ -169,10 +168,6 @@ const goToResetPassword = () => {
   width: 210rpx;
   height: auto;
   margin: 64rpx auto 24rpx;
-}
-/* 深色底上深色 logo 看不清 → 反白 */
-.auth-logo-img--dark {
-  filter: brightness(0) invert(1);
 }
 .auth-brand {
   display: block;
