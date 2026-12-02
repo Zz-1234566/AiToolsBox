@@ -86,13 +86,13 @@
         </view>
         <view class="cal-row">
           <text class="cal-label">时间</text>
-          <picker mode="time" :value="form.time" @change="(e) => form.time = e.detail.value">
-            <view class="cal-value">{{ form.allDay ? '全天' : form.time }}</view>
+          <picker mode="time" :value="form.time" @change="onTimeChange">
+            <view class="cal-value">{{ form.allDay ? '全天（点此选时间）' : form.time }}</view>
           </picker>
         </view>
         <view class="cal-row">
           <text class="cal-label">全天</text>
-          <switch :checked="form.allDay === 1" @change="(e) => form.allDay = e.detail.value ? 1 : 0" />
+          <switch :checked="form.allDay === 1" @change="onAllDayChange" />
         </view>
         <view class="cal-row">
           <text class="cal-label">提醒</text>
@@ -190,6 +190,22 @@ const openEdit = (item) => {
     remindIndex,
     repeatIndex
   })
+}
+
+/** 选具体时间 = 自动关闭“全天”，否则选了时间仍显示全天 */
+const onTimeChange = (e) => {
+  form.time = e.detail.value
+  form.allDay = 0
+}
+
+/** 开关全天：开时把时间归零，关时给一个默认上午时间，避免显示 00:00 */
+const onAllDayChange = (e) => {
+  form.allDay = e.detail.value ? 1 : 0
+  if (form.allDay === 1) {
+    form.time = '00:00'
+  } else if (form.time === '00:00') {
+    form.time = '09:00'
+  }
 }
 
 const onRemind = (e) => { form.remindIndex = Number(e.detail.value) || 0 }
