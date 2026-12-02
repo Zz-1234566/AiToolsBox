@@ -77,6 +77,7 @@ Graduation project/
 | 12 | `sql/v1_2026_12_02_user_profile_manual_keys.sql` | `sys_user_profile` 加 `manual_keys` 列（**缺失时画像接口与智能体运行会报 Unknown column**） |
 | 13 | `sql/v1_2026_12_03_fix_ai_model_comments.sql` | 修复 `sys_ai_model` / `sys_user_ai_model` 的中文注释乱码（幂等） |
 | 14 | `sql/v1_2026_12_04_switch_default_text_to_deepseek.sql` | 下线 MiniMax 配置，默认文本模型切到 `deepseek-chat`（Key 需自行配置） |
+| 15 | `sql/v1_2026_12_05_notification_calendar.sql` | 站内通知 `sys_notification`、日程 `sys_schedule`、提醒 `sys_schedule_reminder` |
 
 ```bash
 # 登录 MySQL 后依次执行（务必带 utf8mb4，避免中文列注释写成乱码）
@@ -94,6 +95,7 @@ mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2
 mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_02_user_profile_manual_keys.sql
 mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_03_fix_ai_model_comments.sql
 mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_04_switch_default_text_to_deepseek.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_05_notification_calendar.sql
 ```
 
 > 若历史脚本已用错误编码执行、注释显示为 `鏈嶅姟鍟?` 之类，执行
@@ -447,6 +449,26 @@ RMBG-1.4 的 ONNX 由 HF 官方镜像仓库直接提供：
 `segmentation.model-path` 支持 `classpath:models/x.onnx`、绝对路径或 `file:` 前缀，
 解析统一走 Spring `ResourceLoader`。部署时把模型外挂到包外、改配置即可**热更模型不动包**。
 
+## 通知与日程
+
+**站内通知 + 个人日历**，不依赖第三方推送；两套 UI 主题（浅色 / 黑白橙）各一套页面。
+
+| 能力 | 说明 |
+|---|---|
+| 消息通知 | 未读角标、全部/未读筛选、单条/全部已读、删除、业务跳转 |
+| 日程日历 | 月视图、当日列表、新建/编辑/删除、全天、提前提醒、简单重复（每天/每周/每月） |
+| 提醒送达 | `ScheduleReminderJob` 每分钟扫描 `sys_schedule_reminder`，条件更新 `sent 0→1` 抢占后写站内通知，多实例不重复 |
+| 渠道扩展 | `NotificationChannel` 接口 + `notification.channels` 配置；本期仅 `in-app`，邮件实现该接口即可接入，业务调用方不变 |
+
+**页面**（主题在设置页切换，页面内不放切换控件）：
+
+```
+pages/notifications-light.vue   pages/notifications-brutal.vue
+pages/calendar-light.vue        pages/calendar-brutal.vue
+```
+
+**表**：`sys_notification`、`sys_schedule`、`sys_schedule_reminder`（见迁移脚本 15）。
+
 ## 工作流模块
 
 用户可把多个工具编排成流水线：**上游节点输出 → 下游节点输入**，一次运行跑完整条链。
@@ -575,6 +597,8 @@ error        {message}          -- 校验失败 / 执行失败 / 超时取消
 |---|---|---|
 | 用户 | `/api/user` | 登录/注册/找回账号/改密/资料（JWT 鉴权）。登录同一账号 15 分钟内失败 5 次会临时锁定；找回账号需先通过 `POST /api/mail/send-code`（type=`find-account`）验证邮箱归属 |
 | 我的 AI 模型 | `/api/user-ai-model` | 用户自填 Key 的模型 CRUD + 设默认（见「用户自选 AI 模型」） |
+| 站内通知 | `/api/notification` | 列表、未读数、单条已读、全部已读、删除（`GET /list`、`GET /unread-count`、`POST /{id}/read`、`POST /read-all`、`DELETE /{id}`） |
+| 日程 | `/api/schedule` | 月视图列表、即将开始、保存、删除（`GET /list?from=&to=`、`GET /upcoming`、`POST /save`、`DELETE /{id}`） |
 | 历史记录 | `/api/history` | 工具调用历史（主表 + 明细 + 文件）；`GET /api/history/{id}` 单条详情（带归属校验，详情页不再受列表 50 条上限影响） |
 | 提示词 | `/api/prompt` | 系统提示词查询 + 用户自定义提示词 CRUD + AI 生成 |
 | 收藏 | `/api/favorite` | 工具/提示词收藏（`sys_user_favorite`，DDL 见 `sql/init.sql`） |

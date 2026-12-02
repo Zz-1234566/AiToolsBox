@@ -46,6 +46,17 @@
         <text class="me-item__label">我的 AI 模型</text>
         <text class="me-item__chev">›</text>
       </view>
+      <view class="me-item" @click="goToNotifications">
+        <view class="me-item__icon"><view class="ICO"><svg viewBox="0 0 24 24" style="width:100%;height:100%;fill:var(--text-secondary)"><path d="M12 22a2.5 2.5 0 002.45-2h-4.9A2.5 2.5 0 0012 22zm7-6V11a7 7 0 10-14 0v5l-2 2v1h18v-1l-2-2z"/></svg></view></view>
+        <text class="me-item__label">消息通知</text>
+        <text v-if="unreadCount > 0" class="me-item__badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</text>
+        <text class="me-item__chev">›</text>
+      </view>
+      <view class="me-item" @click="goToCalendar">
+        <view class="me-item__icon"><view class="ICO"><svg viewBox="0 0 24 24" style="width:100%;height:100%;fill:var(--text-secondary)"><path d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg></view></view>
+        <text class="me-item__label">我的日程</text>
+        <text class="me-item__chev">›</text>
+      </view>
       <view class="me-item" @click="goToSettings">
         <view class="me-item__icon"><view class="ICO"><svg viewBox="0 0 24 24" style="width:100%;height:100%;fill:var(--text-secondary)"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.488.488 0 00-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 00-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1112 8.4a3.6 3.6 0 010 7.2z"/></svg></view></view>
         <text class="me-item__label">账号设置</text>
@@ -63,10 +74,13 @@
 <script setup>
 import { STORAGE_KEYS } from '@/utils/auth'
 import { themeStyle, refreshTabBarStyle } from '@/utils/theme'
+import { notificationUnreadCountApi } from '@/api/notification'
+import { themedPage } from '@/utils/themedPages'
 import { ref, computed } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 
 const userInfo = ref(null)
+const unreadCount = ref(0)
 
 const initials = computed(() => {
   if (!userInfo.value) return '登'
@@ -109,11 +123,32 @@ const goToMyModels = () => {
   if (!isLoggedIn()) return go('/pages/login')
   go('/pages/my-models')
 }
+const goToNotifications = () => {
+  if (!isLoggedIn()) return go('/pages/login')
+  uni.navigateTo({ url: themedPage('notifications') })
+}
+const goToCalendar = () => {
+  if (!isLoggedIn()) return go('/pages/login')
+  uni.navigateTo({ url: themedPage('calendar') })
+}
+const loadUnread = async () => {
+  if (!isLoggedIn()) {
+    unreadCount.value = 0
+    return
+  }
+  try {
+    const res = await notificationUnreadCountApi()
+    unreadCount.value = Number((res && res.data && res.data.count) || 0)
+  } catch (e) {
+    unreadCount.value = 0
+  }
+}
 
 onShow(() => {
   // tabBar 配色与主题同步（主题是在 settings 这个非 tabBar 页切换的）
   refreshTabBarStyle()
   loadUserInfo()
+  loadUnread()
 })
 </script>
 
@@ -249,6 +284,19 @@ onShow(() => {
   flex: 1;
   font-size: 32rpx;
   color: var(--text-primary, #111827);
+}
+.me-item__badge {
+  min-width: 34rpx;
+  height: 34rpx;
+  line-height: 34rpx;
+  text-align: center;
+  padding: 0 10rpx;
+  border-radius: 999rpx;
+  background: var(--brand-primary);
+  color: #fff;
+  font-size: 20rpx;
+  margin-left: auto;
+  margin-right: 10rpx;
 }
 .me-item__chev {
   color: var(--text-tertiary, #9CA3AF);
