@@ -1041,6 +1041,7 @@ const startSync = async (inputs) => {
     n._startedAt = 0
     n._elapsed = 0
     n._text = ''
+    n._texts = []
   })
   deriveStates()
   startTimer()
@@ -1128,8 +1129,17 @@ const runStreamWith = (path, body, names, allowFallback) => {
     } else if (t === 'node_start') {
       const n = byId.value[obj.nodeId]
       if (n) {
+        // 多文件：每个文件的 node_start 不能把上一段正文清掉（否则最终只剩最后一个文件）
+        const fi = obj.fileIndex || 0
+        if (!Array.isArray(n._texts)) n._texts = []
+        if (fi === 0) {
+          n._texts = []
+          n._text = ''
+        } else if (n._text) {
+          n._text += '\n\n'
+        }
+        n._curFile = fi
         n._live = ST.RUN
-        n._text = ''
         n._chunkCount = 0
         n._progBase = 0
         n._startedAt = Date.now()
@@ -1142,7 +1152,11 @@ const runStreamWith = (path, body, names, allowFallback) => {
     } else if (t === 'chunk') {
       const n = byId.value[obj.nodeId]
       if (n) {
-        n._text = (n._text || '') + (obj.text || '')
+        const fi = typeof obj.fileIndex === 'number' ? obj.fileIndex : (n._curFile || 0)
+        if (!Array.isArray(n._texts)) n._texts = []
+        n._texts[fi] = (n._texts[fi] || '') + (obj.text || '')
+        // 展示用整段：各文件按顺序拼接，空段跳过
+        n._text = n._texts.filter(t => t).join('\n\n')
         n._chunkCount = (n._chunkCount || 0) + 1
         // 首块到达后给一个起始基线，之后按块数推进（真实反映内容增长，不跳到 100%）
         if (n._chunkCount === 1) n._progBase = 24
@@ -1156,7 +1170,12 @@ const runStreamWith = (path, body, names, allowFallback) => {
         n._live = obj.ok ? ST.DONE : ST.FAIL
         n.errorMsg = obj.ok ? '' : (obj.errMsg || '执行失败')
         // 非 text 节点通过 output 带回完整内容（text 节点已由 chunk 累积）
-        if (obj.output) n._text = (n._text || '') + obj.output
+        if (obj.output) {
+          const fi = typeof obj.fileIndex === 'number' ? obj.fileIndex : (n._curFile || 0)
+          if (!Array.isArray(n._texts)) n._texts = []
+          n._texts[fi] = (n._texts[fi] || '') + obj.output
+          n._text = n._texts.filter(t => t).join('\n\n')
+        }
         n._progBase = 100
         const label = n.name
         const cost = secText(n.costMs)
@@ -1187,7 +1206,10 @@ const runStreamWith = (path, body, names, allowFallback) => {
             status: n._live === ST.DONE ? 2 : 4,
             costMs: n.costMs || 0,
             errorMsg: n.errorMsg || '',
-            outputs: n._text ? [n._text] : []
+            // 每个文件一个输出：与后端 nodeResults.outputs 的数组语义保持一致
+            outputs: Array.isArray(n._texts) && n._texts.some(t => t)
+              ? n._texts.filter(t => t)
+              : (n._text ? [n._text] : [])
           }
           return acc
         }, {}),
