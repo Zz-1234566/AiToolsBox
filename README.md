@@ -4,7 +4,7 @@
 
 ## 项目简介
 
-一个面向移动端 / H5 的 AI 工具箱 App，当前已实现 **7 个工具**：文档提取、录音转写、会议纪要、重点提取、工作总结、周报生成（AI 办公），以及图片背景去除（本地 ONNX 抠图，不走云端 AI）。加工层工具与工作流节点调用 DeepSeek V4.1 Flash（OpenCode Go 套餐，OpenAI 兼容协议），图片理解走同一多模态模型，录音转写走腾讯云 ASR，结果支持 SSE 流式打字机效果。各工具可被编排成**工作流流水线**一次跑完。
+一个面向移动端 / H5 的 AI 工具箱 App，当前已实现 **9 个工具**：文档提取、录音转写、会议纪要、重点提取、工作总结、周报生成、文件格式转换（AI 办公），以及图片背景去除、证件照换底色（本地 ONNX 抠图，不走云端 AI）。加工层工具与工作流节点调用 DeepSeek V4.1 Flash（OpenCode Go 套餐，OpenAI 兼容协议），图片理解走同一多模态模型，录音转写走腾讯云 ASR，结果支持 SSE 流式打字机效果。各工具可被编排成**工作流流水线**一次跑完。
 
 ## 技术栈
 
@@ -216,7 +216,7 @@ powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter 'ProcessId
 ## 已实现的 AI 工具
 
 工具以 `sys_aitools_tool` 为唯一数据源，前端 `src/config/tools.js` 与之 1:1 对应
-（`CATEGORIES` 中列出的即为当前**已实现并可运行**的工具，共 8 个）。
+（`realized: true` 的即为当前**已实现并可运行**的工具，共 9 个）。
 
 AI 办公类工具划分为两层，**目的是让每个工具都能作为工作流的原子节点自由编排**：
 
@@ -228,14 +228,16 @@ AI 办公类工具划分为两层，**目的是让每个工具都能作为工作
 | 工具编码 | 名称 | 分类 | 层 | 输入 | 输出 | 接口 |
 |---|---|---|---|---|---|---|
 | `doc-to-text` | 文档提取 | AI办公助手 | 解析 | 文档 / **图片** | 文本 | `POST /api/ai-office/doc-to-text`（纯解析） |
-| `audio-transcribe` | 录音转写 | AI办公助手 | 解析 | 音频（≤10 个） | 文本 | `POST /api/ai-office/meeting-minutes/transcribe`（ffmpeg + **双引擎**）<br>`POST /api/ai-office/meeting-minutes/batch-transcribe`（多文件批量） |
+| `audio-transcribe` | 录音转写 | AI办公助手 | 解析 | 音频（≤10 个） | 文本 | `POST /api/ai-office/meeting-minutes/transcribe`（ffmpeg 转码 + 腾讯云 ASR，当前唯一通道）<br>`POST /api/ai-office/meeting-minutes/batch-transcribe`（多文件批量） |
 | `meeting-minutes` | 会议纪要 | AI办公助手 | 加工 | 文本 | 文本 | `POST /api/ai-office/meeting-minutes/decide-route`（路由决策）<br>`POST /api/ai-office/meeting-minutes/stream`（SSE）<br>`POST /api/ai-office/meeting-minutes/json`（结构化） |
 | `doc-keypoint-extract` | 重点提取 | AI办公助手 | 加工 | 文本 | 文本 | `POST /api/ai-office/document-summary/text-stream`（SSE，纯文字） |
 | `work-summary` | 工作总结 | AI办公助手 | 加工 | 文本 | 文本 | `POST /api/ai-office/work-summary/stream`（SSE） |
 | `weekly-report` | 周报生成 | AI办公助手 | 加工 | 文本 | 文本 | `POST /api/ai-office/weekly-report/stream`（SSE） |
+| `file-convert` | 文件格式转换 | AI办公助手 | 转发 | 图片 / PDF / Word / PPT / 表格 | 对应目标格式 | `POST /api/file-convert/upload` → `/do` → `/download`（转发本地转换服务） |
 | `image-bg-remover` | 图片背景去除 | 图片创意工具 | 本地推理 | 图片 | 图片 / 透明底 PNG | `POST /api/ai-office/image-bg-remover`（3 种模式合一：去背景 / 换背景 / 保留主体） |
+| `id-photo-bg-change` | 证件照换底色 | 图片创意工具 | 本地推理 | 图片 | 图片 / 指定底色 PNG | `POST /api/ai-office/image-bg-remover`（`mode=change-bg` + `backgroundColor`） |
 
-> 7 个工具分属 2 个分类：AI办公助手 6 个 + 图片创意工具 1 个。
+> 9 个工具分属 2 个分类：AI办公助手 7 个（含文件格式转换）+ 图片创意工具 2 个。
 > 图片类工具**不调用任何云端 AI**，由后端 ONNX Runtime 本地 CPU 推理完成（见「图片工具与本地模型」）。
 
 ### 已下线的工具（`dr=1`，保留可回滚）
@@ -429,10 +431,12 @@ RMBG-1.4 的 ONNX 由 HF 官方镜像仓库直接提供：
 用户可把多个工具编排成流水线：**上游节点输出 → 下游节点输入**，一次运行跑完整条链。
 
 - **节点 = 工具**：节点引用 `tool_code`，参数（提示词等）存 `params` JSON
-- **数组语义**：N 个输入 → N 个输出，逐项独立处理（并行汇聚时各上游输出保持分离，不合并字符串）
-- **执行模型**：按 `deps` 拓扑分层，同层并行，**最多 5 层**
+- **数组语义**：N 个输入 → N 个输出，逐项独立处理
+- **多上游汇聚**：所有上游产物都会参与。同步接口把各上游产物逐项作为多个输入（并行执行）；流式接口按「文件」串行，把各上游在当前文件的产物用 `\n\n` 合并为一段文本
+- **执行模型**：按 `deps` 拓扑分层，**最多 5 层**；同步接口同层并行，流式接口逐文件、逐层串行（前端运行页恒走流式）
 - **类型校验**：保存与运行双重校验连线类型匹配
 - **提示词**：节点参数只存 `promptIdFormat` / `promptIdGenerate`（跟随提示词更新）；提示词失效时**明确报错提示重选**，不静默回退
+- **输入来源**：节点输入只接受本站上传地址（`/uploads/...` 或对象存储域名）或 `data:` URL，**不接受本地路径**（防任意文件读取 / SSRF）
 
 | 接口 | 说明 |
 |---|---|
@@ -440,11 +444,41 @@ RMBG-1.4 的 ONNX 由 HF 官方镜像仓库直接提供：
 | `GET /api/workflow/list` | 列表（含节点信息） |
 | `GET /api/workflow/{workflowId}` | 详情 |
 | `DELETE /api/workflow/{workflowId}` | 删除 |
-| `POST /api/workflow/{workflowId}/run` | 运行（同步返回结果） |
+| `POST /api/workflow/{workflowId}/run` | 运行（同步返回结果；仅作 SSE 不可用时的降级） |
+| `POST /api/workflow/{workflowId}/run/stream` | **运行（SSE 实时进度）**，运行页默认使用 |
+| `POST /api/workflow/{workflowId}/run/resume` | **节点重跑（SSE）**：只执行指定节点及其后代 |
 | `GET /api/workflow/runs` | 运行历史列表 |
 | `GET /api/workflow/runs/{runId}` | 运行详情（含每节点输入输出） |
 
+**SSE 帧协议**（每个事件一条 `data:`，内容是 JSON）：
+
+```
+run_start    {runId}
+file_start   {fileIndex, fileTotal}
+node_start   {nodeId, nodeRef, fileIndex, fileTotal}
+chunk        {nodeId, fileIndex, text}
+node_done    {nodeId, fileIndex, ok, output?, errMsg?}
+file_done    {fileIndex, ok, errMsg?}
+all_done     {runId, status, successCount, failCount, duration}
+error        {message}          -- 校验失败 / 执行失败 / 超时取消
+```
+
+**错误码**（7xxxx「工作流 / 智能体编排」中工作流部分）：`70001` 配置有误 / `70002` 运行失败 /
+`70003` 层数超限 / `70004` 循环依赖 / `70005` 连线类型不匹配 / `70006` 节点执行失败。
+
+**线程池与可靠性**：
+
+- 运行走独立 `workflowExecutor`（core 2 / max 4 / queue 20），不占「一问一答」的工具 SSE 池；
+  池满直接返回 `SERVICE_UNAVAILABLE`，并把已建任务置失败、清理临时文件
+- 运行中每个文件/节点刷新 `sys_workflow_run.heartbeat_at`；进程重启或心跳超过 30 分钟未更新会被自动置失败
+- SSE 超时 10 分钟：超时会置取消信号，引擎在下一个检查点停止，落「已取消（运行超时，已停止）」并回 error 帧
+- 前端只有在「确认服务端没有已开始的运行」时才降级到同步接口，避免同一条工作流被跑两遍
+
 **相关表**：`sys_workflow`（工作流定义）、`sys_workflow_run`（运行历史）、`sys_tool_output`（节点产物）；DDL 均在 `code/aiTools_backend/sql/init.sql`（本地另有 `init_workflow.sql` 等拆分脚本，**未入库**）。
+
+> **存量库迁移**：`sys_workflow_run` 需包含 `heartbeat_at` 列与 `idx_status_heartbeat` 索引，
+> 执行 `sql/v1_2026_12_02_workflow_run_heartbeat.sql`；`sys_agent_message.meta` 与
+> `sys_agent_run.heartbeat_at` 见智能体章节。
 
 ## 智能体模块（Agent）
 
