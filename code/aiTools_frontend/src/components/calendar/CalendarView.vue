@@ -328,11 +328,25 @@ onMounted(load)
   -webkit-overflow-scrolling: touch;
 }
 .cal-form__title { display: block; font-size: 32rpx; font-weight: 700; color: var(--text-primary); margin-bottom: 20rpx; }
-.cal-input, .cal-textarea {
+.cal-textarea {
   width: 100%; box-sizing: border-box;
   background: var(--bg-gray); color: var(--text-primary);
   border-radius: 14rpx; padding: 18rpx 20rpx; font-size: 28rpx; margin-bottom: 16rpx;
 }
+/* 标题输入：单独放大，避免“字号小 + 高度不够”导致输入内容看不清 */
+.cal-input {
+  width: 100%;
+  height: 96rpx;
+  min-height: 96rpx;
+  box-sizing: border-box;
+  background: var(--bg-gray);
+  color: var(--text-primary);
+  border-radius: 14rpx;
+  padding: 0 24rpx;
+  font-size: 32rpx;
+  line-height: 96rpx;
+}
+.cal-input :deep(input) { font-size: 32rpx; line-height: 96rpx; }
 .cal-textarea { height: 140rpx; }
 .cal-row { display: flex; align-items: center; justify-content: space-between; padding: 16rpx 4rpx; border-bottom: 1rpx solid var(--divider-color); }
 .cal-label { font-size: 26rpx; color: var(--text-secondary); }
