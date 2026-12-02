@@ -511,20 +511,24 @@ public class WorkflowEngine {
      *   <p>原因：流式执行时 outputsByNode 在「文件循环」内重建，只保存当前文件产生的输出，
      *   因此数组长度恒为 1，必须取索引 0；用全局 fileIndex 会越界导致下游拿不到输入。
      */
-    private String inputForFile(WorkflowNode node, int fileIndex,
+    String inputForFile(WorkflowNode node, int fileIndex,
                                 Map<String, List<String>> sourceInputs,
                                 Map<String, List<String>> outputsByNode) {
         if (node.getDeps() == null || node.getDeps().isEmpty()) {
             List<String> src = sourceInputs == null ? null : sourceInputs.get(node.getNodeId());
             return (src == null || fileIndex >= src.size()) ? null : src.get(fileIndex);
         }
+        // 多上游汇聚：把所有 dep 在当前文件的产物合并，而不是只取第一个。
+        // 旧实现命中第一个非空 dep 就 return，b 的产物被静默丢弃，与同步路径（collectInputs）
+        // 「合并全部 dep」的语义不一致 —— 同一工作流两个接口结果不同。
+        List<String> parts = new ArrayList<>();
         for (String dep : node.getDeps()) {
             List<String> out = outputsByNode.get(dep);
-            if (out != null && !out.isEmpty()) {
-                return out.get(0);
+            if (out != null && !out.isEmpty() && out.get(0) != null && !out.get(0).isBlank()) {
+                parts.add(out.get(0));
             }
         }
-        return null;
+        return parts.isEmpty() ? null : String.join("\n\n", parts);
     }
 
     /** 执行单个节点：算输入数组 → 调 NodeExecutor → 组装结果 */
