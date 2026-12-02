@@ -48,6 +48,8 @@ public class NodeExecutor {
     private final AiToolMapper aiToolMapper;
     private final com.example.aitools.service.HistoryService historyService;
     private final com.example.aitools.config.FileConfig fileConfig;
+    private final com.example.aitools.service.SegmentationService segmentationService;
+    private final com.example.aitools.service.FileStorageService fileStorageService;
 
     /**
      * 执行节点：N 进 N 出（不含工作流来源信息，历史按「单工具调用」记录）。
@@ -138,6 +140,43 @@ public class NodeExecutor {
     }
 
     /** 写历史前的输入截断（与 HistoryServiceImpl 的上限保持一致，避免超长文本写库失败） */
+    /**
+     * image 输入的节点：按<b>工具编码</b>分派，而不是一律 OCR。
+     * <p>
+     * 旧实现只按 input_type 的第一段分派，导致「图片背景去除 / 证件照换底」节点
+     * 实际调用的是腾讯云 OCR（付费文本接口），产出与声明的 output_type=image 不符。
+     */
+    String runImageNode(String toolCode, String input, Map<String, String> params) {
+        if ("image-bg-remover".equals(toolCode)) {
+            com.example.aitools.dto.SegmentResult r =
+                    segmentationService.removeBackgroundTransparent(bytesOf(input));
+            return storeImageResult(r, "背景已去除");
+        }
+        if ("id-photo-bg-change".equals(toolCode)) {
+            String color = params == null ? null : params.get("backgroundColor");
+            com.example.aitools.dto.SegmentResult r = segmentationService.removeBackground(
+                    bytesOf(input), (color == null || color.isBlank()) ? "white" : color);
+            return storeImageResult(r, "换底色完成（" + ((color == null || color.isBlank()) ? "white" : color) + "）");
+        }
+        // 其余 image → text 工具（OCR 识别等）保持原行为
+        return ocrService.recognizeText(toMultipartFile(input, fileNameOf(input)));
+    }
+
+    private String storeImageResult(com.example.aitools.dto.SegmentResult r, String what) {
+        com.example.aitools.dto.FileUploadResponse up = fileStorageService.store(
+                r.getImageBytes(), "result.png", "image/png", "ai-bg");
+        return what + "，结果文件：" + up.getFileUrl()
+                + "\n文件卡已推给用户，回答里不要贴链接。";
+    }
+
+    private byte[] bytesOf(String input) {
+        try {
+            return toMultipartFile(input, fileNameOf(input)).getBytes();
+        } catch (java.io.IOException e) {
+            throw new BusinessException(ResultCode.WORKFLOW_NODE_FAILED.getCode(), "读取图片失败，请重新上传");
+        }
+    }
+
     private String truncateForHistory(String input) {
         if (input == null) {
             return null;
@@ -232,7 +271,7 @@ public class NodeExecutor {
                 return documentParser.parse(toMultipartFile(input, fileNameOf(input)));
             }
             case "image":
-                return ocrService.recognizeText(toMultipartFile(input, fileNameOf(input)));
+                return runImageNode(toolCode, input, params);
             case "text":
                 return aiText(toolCode, input, params);
             case "none":

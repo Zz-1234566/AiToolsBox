@@ -7,6 +7,8 @@ import com.example.aitools.mapper.AiToolMapper;
 import com.example.aitools.service.AiPromptTemplateService;
 import com.example.aitools.service.HistoryService;
 import com.example.aitools.service.OcrService;
+import com.example.aitools.service.FileStorageService;
+import com.example.aitools.service.SegmentationService;
 import com.example.aitools.service.TranscribeService;
 import com.example.aitools.service.document.DocumentParser;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +49,8 @@ class NodeExecutorInputSecurityTest {
     @Mock private AiToolMapper aiToolMapper;
     @Mock private HistoryService historyService;
     @Mock private FileConfig fileConfig;
+    @Mock private SegmentationService segmentationService;
+    @Mock private FileStorageService fileStorageService;
 
     @TempDir Path uploadRoot;
 
@@ -55,7 +59,8 @@ class NodeExecutorInputSecurityTest {
     @BeforeEach
     void setUp() {
         executor = new NodeExecutor(transcribeService, documentParser, ocrService, aiClient,
-                aiPromptTemplateService, aiToolMapper, historyService, fileConfig);
+                aiPromptTemplateService, aiToolMapper, historyService, fileConfig,
+                segmentationService, fileStorageService);
         when(fileConfig.getUploadDir()).thenReturn(uploadRoot.toString());
     }
 
