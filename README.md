@@ -75,22 +75,27 @@ Graduation project/
 | 10 | `sql/v1_2026_12_01_agent_run_heartbeat.sql` | `sys_agent_run` 加心跳列（中断恢复） |
 | 11 | `sql/v1_2026_12_02_workflow_run_heartbeat.sql` | `sys_workflow_run` 加心跳列（中断恢复） |
 | 12 | `sql/v1_2026_12_02_user_profile_manual_keys.sql` | `sys_user_profile` 加 `manual_keys` 列（**缺失时画像接口与智能体运行会报 Unknown column**） |
+| 13 | `sql/v1_2026_12_03_fix_ai_model_comments.sql` | 修复 `sys_ai_model` / `sys_user_ai_model` 的中文注释乱码（幂等） |
 
 ```bash
-# 登录 MySQL 后依次执行
-mysql -u root -p < code/aiTools_backend/sql/init.sql
-mysql -u root -p < code/aiTools_backend/sql/v1_2026_10_12_ai_model_upgrade.sql
-mysql -u root -p < code/aiTools_backend/sql/v1_2026_10_12_ai_model_seeds.sql
-mysql -u root -p < code/aiTools_backend/sql/v1_2026_10_12_ai_model_deepseek_seed.sql
-mysql -u root -p < code/aiTools_backend/sql/v1_2026_10_12_image_bg_remover_seed.sql
-mysql -u root -p < code/aiTools_backend/sql/v1_2026_10_26_batch_task_error_msg.sql
-mysql -u root -p < code/aiTools_backend/sql/v1_2026_10_27_agent_run.sql
-mysql -u root -p < code/aiTools_backend/sql/v1_2026_11_23_agent_session.sql
-mysql -u root -p < code/aiTools_backend/sql/v1_2026_12_01_agent_message_meta_mediumtext.sql
-mysql -u root -p < code/aiTools_backend/sql/v1_2026_12_01_agent_run_heartbeat.sql
-mysql -u root -p < code/aiTools_backend/sql/v1_2026_12_02_workflow_run_heartbeat.sql
-mysql -u root -p < code/aiTools_backend/sql/v1_2026_12_02_user_profile_manual_keys.sql
+# 登录 MySQL 后依次执行（务必带 utf8mb4，避免中文列注释写成乱码）
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/init.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_10_12_ai_model_upgrade.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_10_12_ai_model_seeds.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_10_12_ai_model_deepseek_seed.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_10_12_image_bg_remover_seed.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_10_26_batch_task_error_msg.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_10_27_agent_run.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_11_23_agent_session.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_01_agent_message_meta_mediumtext.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_01_agent_run_heartbeat.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_02_workflow_run_heartbeat.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_02_user_profile_manual_keys.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_03_fix_ai_model_comments.sql
 ```
+
+> 若历史脚本已用错误编码执行、注释显示为 `鏈嶅姟鍟?` 之类，执行
+> `v1_2026_12_03_fix_ai_model_comments.sql` 即可修复（可重复执行）。
 
 > ⚠️ **漏执行第 5 个脚本的后果**：`sys_batch_task` 缺 `error_msg` 列 →
 > 批量任务落库时抛 `Unknown column 'error_msg' in 'field list'` →
