@@ -154,7 +154,8 @@ onShow(() => {
 
 <style lang="scss" scoped>
 .page {
-  min-height: 100vh;
+  /* tabBar 页：uni 的 tabBar 在 100vh 之外，直接 100vh 会多出一条 50px 的滚动条 */
+  min-height: calc(100vh - var(--window-bottom, 0px));
   background: var(--bg-page, #F9FAFB);
   /* App 端自绘导航栏（navigationStyle: custom）：顶部避让状态栏/刘海。
      uni 注入 --status-bar-height，H5 端为 0，不影响布局。
