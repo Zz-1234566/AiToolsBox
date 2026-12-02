@@ -18,8 +18,6 @@ import com.example.aitools.common.Constants;
 import com.example.aitools.exception.BusinessException;
 import com.example.aitools.exception.ErrorFactory;
 import com.example.aitools.service.ModelCredentialResolver;
-import com.example.aitools.service.notification.NotificationDispatcher;
-import com.example.aitools.service.notification.NotificationMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -58,7 +56,6 @@ import java.util.function.Consumer;
 @Service
 @RequiredArgsConstructor
 public class AgentServiceImpl implements AgentService {
-    private final NotificationDispatcher notificationDispatcher;
 
     /** 时间格式化（与工作流运行记录同口径） */
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -746,10 +743,7 @@ public class AgentServiceImpl implements AgentService {
                                   String errorMsg, List<AgentStep> steps, long start) {
         for (int attempt = 1; attempt <= 2; attempt++) {
             try {
-                boolean updated = doUpdateRunRecord(runId, status, finalOutput, errorMsg, steps, start);
-                if (updated) {
-                    notifyRunFinished(runId, status, steps == null ? 0 : steps.size(), start, errorMsg);
-                }
+                doUpdateRunRecord(runId, status, finalOutput, errorMsg, steps, start);
                 return;
             } catch (Exception e) {
                 if (attempt >= 2) {
@@ -788,44 +782,6 @@ public class AgentServiceImpl implements AgentService {
             log.warn("[agent] 运行记录已是终态或不存在，跳过写入 runId={} status={}", runId, status);
         }
         return n > 0;
-    }
-
-    /** 智能体运行级通知：一次运行一条，dedupe_key 幂等 */
-    private void notifyRunFinished(String runId, AgentRunStatusEnum status, int stepCount,
-                                   long start, String errorMsg) {
-        try {
-            AgentRun run = agentRunMapper.selectOne(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<AgentRun>()
-                    .eq(AgentRun::getRunId, runId)
-                    .last("LIMIT 1"));
-            if (run == null || run.getUserId() == null) {
-                return;
-            }
-            String title = status == AgentRunStatusEnum.COMPLETED ? "智能体执行完成"
-                    : (status == AgentRunStatusEnum.CANCELLED ? "智能体运行已取消" : "智能体执行失败");
-            StringBuilder content = new StringBuilder();
-            if (run.getGoal() != null && !run.getGoal().isBlank()) {
-                String goal = run.getGoal().length() > 120 ? run.getGoal().substring(0, 120) : run.getGoal();
-                goal = goal.replaceAll("[。！？.!?]+$", "");
-                content.append(goal).append("。");
-            }
-            content.append("步数 ").append(stepCount)
-                    .append("，耗时 ").append((System.currentTimeMillis() - start) / 1000).append(" 秒");
-            if (errorMsg != null && !errorMsg.isBlank()) {
-                content.append("。").append(errorMsg.length() > 200 ? errorMsg.substring(0, 200) : errorMsg);
-            }
-            notificationDispatcher.send(NotificationMessage.builder()
-                    .userId(run.getUserId())
-                    .type("agent")
-                    .title(title)
-                    .content(content.toString())
-                    .linkType("agent")
-                    .linkId(runId)
-                    .dedupeKey("agent:" + runId)
-                    .expireTime(LocalDateTime.now().plusDays(30))
-                    .build());
-        } catch (Exception e) {
-            log.warn("[agent] 运行通知发送失败 runId={}: {}", runId, e.getMessage());
-        }
     }
 
     /** 心跳：运行中的记录每步刷新一次，供周期回收判断是否还活着（失败只告警） */
