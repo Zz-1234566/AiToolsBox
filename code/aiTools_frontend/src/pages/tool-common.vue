@@ -502,84 +502,6 @@ const applyQuickPrompt = (text) => { inputText.value = text }
 
 const askText = ref('')
 const applySuggested = (text) => { askText.value = text }
-const uploadedFiles = ref([])   // 批量工具已选文件（mockup 阶段的示例数据已移除）
-/** 批量工具选文件（文档重点提取 / 智能识别 / AI 文件解读）：H5 原生多选；图片走 chooseImage，文档/音频走 chooseMessageFile（App 端不可用，见下方能力探测） */
-const onFilePickerClick = async () => {
-  const rule = toolInfo.value.fileRule || {}
-  const maxCount = rule.maxCount || 10
-  const accept = rule.accept || '.pdf,.docx,.txt'
-  /** 单文件大小上限（字节）；0 = 不限制。需与后端 multipart max-file-size 一致 */
-  const maxFileSize = rule.maxFileSize || 0
-  /** 本次上传总大小上限（字节）；0 = 不限制。需与后端 max-request-size 一致 */
-  const maxTotalSize = rule.maxTotalSize || 0
-  const isImage = toolInfo.value.fileType === 'image'
-  const isAudio = toolInfo.value.fileType === 'audio'
-
-  const addPicked = (items) => {
-    if (!items.length) return
-    const merged = uploadedFiles.value.filter(f => f && f.fileName).concat(items)
-    if (merged.length > maxCount) {
-      uni.showToast({ title: `最多 ${maxCount} 个文件，已截断`, icon: 'none' })
-      merged.splice(maxCount)
-    }
-    // 单文件大小校验（与后端 multipart 的 max-file-size 一致）
-    if (maxFileSize > 0) {
-      const tooBig = merged.find(f => (f.size || 0) > maxFileSize)
-      if (tooBig) {
-        uni.showToast({
-          title: `${tooBig.fileName || '文件'} 超过 ${Math.round(maxFileSize / 1024 / 1024)}MB`,
-          icon: 'none', duration: 2500
-        })
-        return
-      }
-    }
-    // 本次上传总大小校验（与后端 multipart 的 max-request-size、
-    // 后端 Constants.BATCH_MAX_TOTAL_SIZE 一致 —— 三处必须同值）
-    if (maxTotalSize > 0) {
-      const total = merged.reduce((sum, f) => sum + (f.size || 0), 0)
-      if (total > maxTotalSize) {
-        uni.showToast({
-          title: `本次上传总大小不能超过 ${Math.round(maxTotalSize / 1024 / 1024)}MB`,
-          icon: 'none', duration: 2500
-        })
-        return
-      }
-    }
-    uploadedFiles.value = merged
-  }
-
-  // 跨端选择统一走 utils/filePicker（平台分支只在那一处，见该文件的平台能力表）
-  const res = await pickFiles({
-    count: maxCount,
-    accept,
-    fileType: isImage ? 'image' : isAudio ? 'audio' : 'file',
-    fileLabel: isAudio ? '录音文件' : '文件'
-  })
-  if (res.ok) {
-    addPicked(res.files)
-    return
-  }
-  if (res.reason === 'unsupported') {
-    // App 端（Android/iOS）没有文件选择器 —— 明确告知，不静默失败
-    uni.showToast({
-      title: isAudio ? '当前平台暂不支持选择录音文件'
-                     : '当前平台暂不支持选择文档，可改用 H5 端或微信小程序',
-      icon: 'none', duration: 2500
-    })
-    return
-  }
-  if (res.reason === 'empty') {
-    uni.showToast({ title: res.message || '没有符合要求的文件', icon: 'none', duration: 2500 })
-    return
-  }
-  if (res.reason === 'error') {
-    // 权限被拒等真实错误：必须提示，否则用户以为「点了没反应」
-    uni.showToast({ title: res.message || '选择文件失败', icon: 'none', duration: 2500 })
-    return
-  }
-  // cancelled：用户主动取消，不提示
-}
-const removeFile = (idx) => { uploadedFiles.value.splice(idx, 1) }
 
 /** 文件大小格式化（0 或未知显示「—」） */
 const formatFileSize = (size) => {
@@ -689,7 +611,6 @@ const aiRequirementPlaceholder = computed(() => {
 
 
 // 是否是支持多文件批量上传的工具（tools.js 中定义了 fileRule）
-const isBatchTool = computed(() => !!toolInfo.value.fileRule)
 
 // 纯转换工具（文档转文本 / 录音转写）：单文件上传，无提示词（提示词后端内置或纯解析）
 /** 上传前展示的支持格式（与 pickFiles 的 accept 保持同一份定义） */
@@ -864,7 +785,7 @@ const runValidation = () => validate(toolId.value, currentInputType.value, {
   filePath: isPureConvert.value
     ? (pureConvertFiles.value.length ? 'selected' : '')
     : filePath.value,
-  batchFiles: isPureConvert.value ? pureConvertFiles.value : uploadedFiles.value,
+  batchFiles: isPureConvert.value ? pureConvertFiles.value : [],
   inputText: inputText.value,
   promptFormat: promptFormatText.value,
   promptGenerate: promptGenerateText.value,
@@ -911,9 +832,6 @@ const resetPageState = () => {
   // 纯转换工具的单选 / 多选
   pureConvertFile.value = null
   pureConvertFiles.value = []
-  // 批量工具已选文件
-  uploadedFiles.value = []
-
   // 结果区（通用 + 会议纪要两套渲染状态都要清）
   resultContent.value = ''
   batchCards.value = []
@@ -1113,8 +1031,6 @@ const switchInputType = (type) => {
   pureConvertFiles.value = []
   pureConvertFile.value = null
   fileUrl.value = ''
-  // 清空批量工具已选文件（原 BatchFilePicker 组件未渲染，改由 uploadedFiles 维护）
-  uploadedFiles.value = []
 }
 
 const onFileChoose = async (info) => {
@@ -1738,7 +1654,7 @@ const handleGenerate = async () => {
     // 而后端仍在跑满最多 5 分钟并计费；批量端点先建任务再轮询，不会误报失败。
     const audioBatchFiles = pureConvertFiles.value.length
       ? pureConvertFiles.value.slice()
-      : uploadedFiles.value.slice()
+      : []
     if (id === 'audio-transcribe' && audioBatchFiles.length > 0) {
       // 录音转写：B2 多文件批量（轮询方案）；整批共用同一引擎
       const { batchId, fileCount } = await audioBatchUpload({

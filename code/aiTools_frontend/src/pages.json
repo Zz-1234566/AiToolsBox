@@ -200,26 +200,6 @@
       }
     },
     {
-      "path": "pages/tool-custom",
-      "style": {
-        "navigationStyle": "custom",
-        "app-plus": {
-          "animationType": "slide-in-right",
-          "animationDuration": 300
-        }
-      }
-    },
-    {
-      "path": "pages/tool-processing",
-      "style": {
-        "navigationStyle": "custom",
-        "app-plus": {
-          "animationType": "slide-in-right",
-          "animationDuration": 300
-        }
-      }
-    },
-    {
       "path": "pages/my-models",
       "style": {
         "navigationBarTitleText": "我的 AI 模型",

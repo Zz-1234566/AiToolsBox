@@ -91,7 +91,7 @@ const keyword = ref('')
 
 // 全部工具：由顶层配置派生
 const allTools = Object.entries(TOOLS).map(([id, t]) => ({
-  toolId: id, icon: t.icon, name: t.name, desc: t.desc || '', isCustom: false
+  toolId: id, icon: t.icon, name: t.name, desc: t.desc || ''
 }))
 
 // 热门工具：优先取已实现工具，不足时取前 4 个
@@ -117,11 +117,7 @@ const clearKeyword = () => {
 const goBack = () => uni.navigateBack()
 
 const goToTool = (tool) => {
-  if (tool.isCustom) {
-    uni.navigateTo({ url: `/pages/tool-custom?id=${tool.toolId}` })
-  } else {
-    uni.navigateTo({ url: `/pages/tool-common?id=${tool.toolId}` })
-  }
+  uni.navigateTo({ url: `/pages/tool-common?id=${tool.toolId}` })
 }
 </script>
 

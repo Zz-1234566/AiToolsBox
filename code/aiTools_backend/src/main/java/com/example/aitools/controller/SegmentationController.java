@@ -222,15 +222,4 @@ public class SegmentationController {
         resp.setFileCount(files.size());
         return Result.success("任务已创建", resp);
     }
-
-    /**
-     * 按 toolCode 查 {@code sys_aitools_tool.id}，供历史记录归类用。
-     * <p>
-     * 查不到返回 null 而不抛异常：历史表的 {@code tool_id} 列允许为空，
-     * 工具数据缺失不应阻断用户真正要的「去背景」这件事。
-     * 口径与 {@code NodeExecutor#workflowToolId} 保持一致。
-     */
-    /**
-     * 兜底：刚建的批量任务若启动失败，必须置为完成态（success=0/fail=count），
-     * 否则永久停留在 PENDING，前端已拿到的 batchId 会一直轮询等不到终态。
-     */}
+}
