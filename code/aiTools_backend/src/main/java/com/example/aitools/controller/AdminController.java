@@ -1,5 +1,6 @@
 package com.example.aitools.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.example.aitools.common.Result;
 import com.example.aitools.common.ResultCode;
 import com.example.aitools.entity.User;
@@ -54,28 +55,35 @@ public class AdminController {
     @GetMapping("/profiles")
     public Result<List<Map<String, Object>>> listProfiles(
             @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", required = false) Integer size,
             HttpServletRequest request) {
         requireAdmin(request);
 
-        List<User> users = userMapper.selectList(null);
+        // DB 侧过滤 + 分页：此前全表用户/画像一次性拉进内存，用户量大时既慢又可能打爆堆
+        int pageNo = (page == null || page < 1) ? 1 : page;
+        int pageSize = (size == null || size < 1) ? 50 : Math.min(size, 200);
+        LambdaQueryWrapper<User> userQuery = new LambdaQueryWrapper<>();
+        userQuery.eq(User::getDr, 0);
+        if (keyword != null && !keyword.isBlank()) {
+            String k = keyword.trim();
+            userQuery.and(w -> w.like(User::getAccount, k).or().like(User::getUsername, k));
+        }
+        userQuery.orderByDesc(User::getId)
+                .last("LIMIT " + pageSize + " OFFSET " + ((pageNo - 1) * pageSize));
+        List<User> users = userMapper.selectList(userQuery);
+        if (users.isEmpty()) {
+            return Result.success(List.of());
+        }
+        List<Long> userIds = users.stream().map(User::getId).toList();
         Map<Long, UserProfile> profileMap = new LinkedHashMap<>();
-        for (UserProfile p : userProfileMapper.selectList(null)) {
+        for (UserProfile p : userProfileMapper.selectList(
+                new LambdaQueryWrapper<UserProfile>().in(UserProfile::getUserId, userIds))) {
             profileMap.put(p.getUserId(), p);
         }
 
         List<Map<String, Object>> out = new ArrayList<>();
         for (User u : users) {
-            if (u.getDr() != null && u.getDr() == 1) {
-                continue;
-            }
-            if (keyword != null && !keyword.isBlank()) {
-                String k = keyword.trim().toLowerCase();
-                String acc = u.getAccount() == null ? "" : u.getAccount().toLowerCase();
-                String name = u.getUsername() == null ? "" : u.getUsername().toLowerCase();
-                if (!acc.contains(k) && !name.contains(k)) {
-                    continue;
-                }
-            }
             UserProfile p = profileMap.get(u.getId());
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("userId", u.getId());
@@ -118,10 +126,30 @@ public class AdminController {
         }
         if (body != null && body.containsKey("profileText")) {
             Object v = body.get("profileText");
-            p.setProfileText(v == null ? "" : String.valueOf(v));
+            String text = v == null ? "" : String.valueOf(v);
+            if (text.length() > 4000) {
+                throw new BusinessException(ResultCode.PARAM_ERROR.getCode(), "画像摘要过长（最多 4000 字）");
+            }
+            p.setProfileText(text);
         }
         if (body != null && body.containsKey("preferences")) {
             Object v = body.get("preferences");
+            if (v != null && !(v instanceof Map<?, ?>)) {
+                throw new BusinessException(ResultCode.PARAM_ERROR.getCode(), "词条必须是对象");
+            }
+            if (v instanceof Map<?, ?> m) {
+                if (m.size() > 50) {
+                    throw new BusinessException(ResultCode.PARAM_ERROR.getCode(), "词条数量不能超过 50 条");
+                }
+                for (Map.Entry<?, ?> e : m.entrySet()) {
+                    String key = String.valueOf(e.getKey());
+                    String val = e.getValue() == null ? "" : String.valueOf(e.getValue());
+                    if (key.length() > 64 || val.length() > 500) {
+                        throw new BusinessException(ResultCode.PARAM_ERROR.getCode(),
+                                "词条键最多 64 字、值最多 500 字");
+                    }
+                }
+            }
             try {
                 p.setPreferences(v == null ? "{}" : JSON.writeValueAsString(v));
                 // 管理员手工改的键记为「手工键」，避免被 AI 抽取覆盖

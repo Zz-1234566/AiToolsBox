@@ -232,9 +232,12 @@ public class Constants {
     /** 验证码场景：重置密码 */
     public static final String CODE_TYPE_RESET_PASSWORD = "reset-password";
 
+    /** 找回账号：先验证邮箱归属，再返回账号，避免公开接口枚举邮箱 */
+    public static final String CODE_TYPE_FIND_ACCOUNT = "find-account";
+
     /** 验证码场景白名单（Controller / Service 校验共用） */
     public static final java.util.Set<String> CODE_TYPE_ALLOWED =
-            java.util.Set.of(CODE_TYPE_REGISTER, CODE_TYPE_RESET_PASSWORD);
+            java.util.Set.of(CODE_TYPE_REGISTER, CODE_TYPE_RESET_PASSWORD, CODE_TYPE_FIND_ACCOUNT);
 
     // ==================== 验证码失败锁定 ====================
 

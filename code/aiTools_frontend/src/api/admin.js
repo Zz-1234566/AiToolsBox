@@ -9,7 +9,7 @@ import { request } from './request'
 
 /** 用户画像词条列表 */
 export const listAdminProfiles = (keyword = '') =>
-  request({ url: '/api/admin/profiles', method: 'GET', data: keyword ? { keyword } : {} })
+  request({ url: '/api/admin/profiles', method: 'GET', data: { size: 200, ...(keyword ? { keyword } : {}) } })
 
 /** 修改某用户的画像（profileText / preferences） */
 export const updateAdminProfile = (userId, body) =>

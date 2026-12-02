@@ -49,12 +49,11 @@ public class SysUserAiModelServiceImpl implements SysUserAiModelService {
             throw new BusinessException(ResultCode.PARAM_ERROR.getCode(), "modelCode 不存在: " + dto.getModelCode());
         }
 
-        // 2) capability 优先取 DTO，其次从系统表推
-        String capability = dto.getCapability() != null && !dto.getCapability().isBlank()
-                ? dto.getCapability()
-                : sysModel.getCapability();
+        // 2) capability 以系统模型注册表为准：客户端提交值可被篡改，
+        //    一旦写错（如把 vision 标成 text），后续 requireCapability 与实际调用都会错位。
+        String capability = sysModel.getCapability();
         if (capability == null || capability.isBlank()) {
-            throw new BusinessException(ResultCode.PARAM_ERROR.getCode(), "capability 不能为空");
+            throw new BusinessException(ResultCode.PARAM_ERROR.getCode(), "系统模型未配置 capability: " + dto.getModelCode());
         }
 
         // 3) 加密 apiKey（仅在新增 / 修改时需要；id 已存在且未传新 apiKey = 不更新加密值）

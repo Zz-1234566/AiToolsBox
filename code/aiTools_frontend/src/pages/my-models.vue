@@ -52,38 +52,18 @@
       <view class="redesign-card form-card">
         <view class="form-row">
           <text class="form-row__label">模型编码 *</text>
-          <input class="form-row__input" v-model="form.modelCode" placeholder="如 glm-4-flash / deepseek-chat"
-                 :cursor-spacing="24" />
+          <input class="form-row__input" v-model="form.modelCode" placeholder="如 deepseek-chat"
+                 maxlength="64" :cursor-spacing="24" />
         </view>
         <view class="form-row">
           <text class="form-row__label">API Key *</text>
           <input class="form-row__input" v-model="form.apiKey" password placeholder="只在这里输入，仅写入本次保存"
-                 :cursor-spacing="24" />
-        </view>
-        <view class="form-row">
-          <text class="form-row__label">能力 *</text>
-          <view class="form-row__picker" @click="capPickerVisible = true">
-            <text>{{ capLabel(form.capability) || '请选择' }}</text>
-            <WfIcon name="chevron-down" :size="28" />
-          </view>
-          <AppPicker
-            :visible="capPickerVisible"
-            title="能力"
-            :options="capOptions"
-            :model-value="form.capability"
-            @close="capPickerVisible = false"
-            @select="onCapPick"
-          />
+                 maxlength="400" :cursor-spacing="24" />
         </view>
         <view class="form-row">
           <text class="form-row__label">别名</text>
-          <input class="form-row__input" v-model="form.nickname" placeholder="如 我的 GLM / 公司 DeepSeek"
-                 :cursor-spacing="24" />
-        </view>
-        <view class="form-row">
-          <text class="form-row__label">API URL（可选）</text>
-          <input class="form-row__input" v-model="form.apiUrl" placeholder="留空走系统默认"
-                 :cursor-spacing="24" />
+          <input class="form-row__input" v-model="form.nickname" placeholder="如 我的 DeepSeek"
+                 maxlength="64" :cursor-spacing="24" />
         </view>
         <view class="form-row form-row--inline">
           <text class="form-row__label">设为默认</text>
@@ -98,7 +78,6 @@
 </template>
 
 <script setup>
-import AppPicker from '@/components/AppPicker.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { showModal } from '@/utils/dialog'
 import WfIcon from '@/components/WfIcon.vue'
@@ -123,25 +102,19 @@ const saving = ref(false)
  * 凭空多出一段可滚动空间，用户就能把「保存」按钮滚到键盘上方。
  */
 const { keyboardHeight } = useKeyboardHeight()
-const capPickerVisible = ref(false)
-
+// 语音转写固定走服务端腾讯云 ASR，OCR 走文本模型，均不需要用户配置独立能力
 const capOptions = [
   { value: 'text',   label: '文本生成' },
   { value: 'vision', label: '视觉理解' },
-  { value: 'asr',    label: '语音转写' },
-  { value: 'ocr',    label: 'OCR' },
 ]
 
 const form = reactive({
   modelCode: '',
   apiKey: '',
-  capability: 'text',
   nickname: '',
-  apiUrl: '',
   isDefault: 0,
 })
 
-const onCapPick = (v) => { form.capability = v }
 const capLabel = (v) => capOptions.find((c) => c.value === v)?.label || v || ''
 // 复用 redesign.scss 的 tool-avatar 渐变色（text/doc/audio/image/ocr/code）
 const avatarType = (cap) => ({ text: 'text', vision: 'image', asr: 'audio', ocr: 'doc' }[cap] || 'code')
@@ -172,18 +145,15 @@ const loadList = async () => {
 }
 
 const onSave = async () => {
-  if (!form.modelCode || !form.apiKey || !form.capability) {
-    uni.showToast({ title: '请填写必填项', icon: 'none' }); return
+  if (!form.modelCode || !form.apiKey) {
+    uni.showToast({ title: '请填写模型编码和 API Key', icon: 'none' }); return
   }
   saving.value = true
   try {
     await saveUserAiModel({
       modelCode: form.modelCode.trim(),
       apiKey: form.apiKey,
-      apiUrl: form.apiUrl || undefined,
-      apiModel: form.modelCode.trim(),
       nickname: form.nickname || undefined,
-      capability: form.capability,
       isDefault: form.isDefault,
     })
     uni.showToast({ title: '保存成功', icon: 'success' })

@@ -18,11 +18,32 @@
       <view class="form-section" v-if="!result">
         <view class="input-group" :class="{ shake: shakeField === 'email' }">
           <text class="input-label">邮箱</text>
+          <view class="code-row">
+            <input
+              class="input-field code-input"
+              type="text"
+              v-model="email"
+              maxlength="64"
+              placeholder="请输入注册时使用的邮箱"
+              placeholder-class="placeholder"
+            />
+            <button
+              class="code-btn"
+              :disabled="countdown > 0 || sendingCode"
+              @click="handleSendCode"
+            >
+              {{ countdown > 0 ? `重新发送(${countdown}s)` : '发送验证码' }}
+            </button>
+          </view>
+        </view>
+        <view class="input-group" :class="{ shake: shakeField === 'code' }">
+          <text class="input-label">邮箱验证码</text>
           <input
             class="input-field"
             type="text"
-            v-model="email"
-            placeholder="请输入注册时使用的邮箱"
+            v-model="code"
+            maxlength="6"
+            placeholder="请输入邮箱收到的验证码"
             placeholder-class="placeholder"
           />
         </view>
@@ -52,13 +73,21 @@
 <script setup>
 import { STORAGE_KEYS } from '@/utils/auth'
 import BrandLogo from '@/components/BrandLogo.vue'
-import { ref, nextTick } from 'vue'
-import { findAccountApi } from '@/api/user'
+import { ref, nextTick, onUnmounted } from 'vue'
+import { findAccountApi, sendCodeApi } from '@/api/user'
 import { safeBack } from '@/utils/pageTransition'
 import { isDarkMode } from '@/utils/theme'
 
 const email = ref('')
+const code = ref('')
 const loading = ref(false)
+const sendingCode = ref(false)
+const countdown = ref(0)
+let countdownTimer = null
+
+onUnmounted(() => {
+  if (countdownTimer) clearInterval(countdownTimer)
+})
 const shakeField = ref('')
 const result = ref(null)
 
@@ -73,6 +102,38 @@ const triggerShake = (field) => {
   }, 400)
 }
 
+const handleSendCode = async () => {
+  if (!email.value) {
+    triggerShake('email')
+    uni.showToast({ title: '请输入邮箱', icon: 'none' })
+    return
+  }
+  const emailRegex = /^[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}$/
+  if (!emailRegex.test(email.value)) {
+    triggerShake('email')
+    uni.showToast({ title: '邮箱格式不正确', icon: 'none' })
+    return
+  }
+  sendingCode.value = true
+  try {
+    await sendCodeApi({ email: email.value.trim(), type: 'find-account' })
+    uni.showToast({ title: '验证码已发送', icon: 'success' })
+    countdown.value = 60
+    if (countdownTimer) clearInterval(countdownTimer)
+    countdownTimer = setInterval(() => {
+      countdown.value -= 1
+      if (countdown.value <= 0) {
+        clearInterval(countdownTimer)
+        countdownTimer = null
+      }
+    }, 1000)
+  } catch (e) {
+    // request.js 已统一提示
+  } finally {
+    sendingCode.value = false
+  }
+}
+
 const handleFind = async () => {
   if (!email.value) {
     triggerShake('email')
@@ -85,10 +146,15 @@ const handleFind = async () => {
     uni.showToast({ title: '邮箱格式不正确', icon: 'none' })
     return
   }
+  if (!code.value) {
+    triggerShake('code')
+    uni.showToast({ title: '请输入邮箱验证码', icon: 'none' })
+    return
+  }
 
   loading.value = true
   try {
-    const res = await findAccountApi(email.value.trim())
+    const res = await findAccountApi(email.value.trim(), code.value.trim())
     result.value = res.data
   } catch (e) {
     // request.js 已经统一弹出错误提示，页面无需重复提示
@@ -204,6 +270,39 @@ const goBack = () => {
 .placeholder {
   color: $text-tertiary;
   font-size: $font-size-md;
+}
+
+.code-row {
+  display: flex;
+  align-items: center;
+
+  .code-input {
+    flex: 1;
+    width: auto;
+  }
+
+  .code-btn {
+    flex-shrink: 0;
+    height: 96rpx;
+    line-height: 96rpx;
+    padding: 0 $spacing-md;
+    margin-left: $spacing-sm;
+    font-size: $font-size-sm;
+    font-weight: 600;
+    color: #FFFFFF;
+    background-color: var(--brand-primary);
+    border-radius: $radius-md;
+    border: none;
+    transition: opacity 0.2s;
+
+    &:active {
+      opacity: 0.8;
+    }
+
+    &[disabled] {
+      opacity: 0.5;
+    }
+  }
 }
 
 .btn-primary {

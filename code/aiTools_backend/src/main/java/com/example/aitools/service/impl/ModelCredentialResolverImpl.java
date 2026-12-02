@@ -84,9 +84,10 @@ public class ModelCredentialResolverImpl implements ModelCredentialResolver {
 
         // -------- 3. 系统默认 --------
         AiModel sysModel = findSystemDefault(capability);
-        if (sysModel != null && sysModel.getApiKey() != null && !sysModel.getApiKey().isBlank()) {
+        String systemKey = sysModel == null ? null : systemKeyOf(sysModel);
+        if (systemKey != null && !systemKey.isBlank()) {
             return new ResolvedCredential(
-                    sysModel.getApiKey(),
+                    systemKey,
                     sysModel.getApiUrl(),
                     sysModel.getApiModel(),
                     sysModel.getProvider(),
@@ -97,6 +98,28 @@ public class ModelCredentialResolverImpl implements ModelCredentialResolver {
         log.warn("[Resolver] 未找到可用凭据 userId={} capability={}", userId, capability);
         throw new BusinessException(ResultCode.SERVICE_UNAVAILABLE.getCode(),
                 "未配置可用 AI 模型，请联系管理员");
+    }
+
+    /**
+     * 读取系统模型 Key：优先 AES 加密列，兼容历史明文列。
+     * <p>
+     * 历史数据只写了 {@code api_key} 明文；新写入应使用 {@code api_key_encrypted}。
+     * 仍读到明文时记 warn，提示运维迁移，绝不把明文打进日志。
+     */
+    private String systemKeyOf(AiModel model) {
+        if (model.getApiKeyEncrypted() != null && model.getApiKeyEncrypted().length > 0) {
+            try {
+                return AesKeyUtils.decrypt(model.getApiKeyEncrypted());
+            } catch (Exception e) {
+                log.error("[Resolver] 系统模型 key 解密失败 modelCode={}", model.getModelCode());
+                return null;
+            }
+        }
+        if (model.getApiKey() != null && !model.getApiKey().isBlank()) {
+            log.warn("[Resolver] 系统模型 {} 的 key 仍是明文存储，建议改为 api_key_encrypted", model.getModelCode());
+            return model.getApiKey();
+        }
+        return null;
     }
 
     /**

@@ -57,8 +57,10 @@ export const TOOL_CAPABILITY_MAP = {
   // audio-transcribe 不走用户模型：录音转写固定走服务端腾讯云 ASR（ASR_ENGINE=tencent），
   // OpenCode Go 套餐不含语音识别模型。移除映射 = 页面不再渲染「AI 模型」选择器。
 
-  'ocr-recognize': 'ocr',
-  'ocr-recognition': 'ocr',
+  // OCR 后整理走文本模型（后端 AiOfficeToolController 按 text 校验），
+  // 不能用 'ocr'：用户按 OCR 能力添加的模型会被后端拒绝
+  'ocr-recognize': 'text',
+  'ocr-recognition': 'text',
 }
 
 /**

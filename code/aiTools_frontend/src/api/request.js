@@ -15,6 +15,15 @@ import { handleBusiness401, handleAuthError } from '../utils/auth-error-handler'
  * @param {String} fallback 连错误码也查不到时的兜底文案
  * @returns {String} 可直接展示给用户的中文文案
  */
+/** 非 2xx 响应体可能是 JSON 字符串（responseType=text），尽量解析成对象 */
+const parseBody = (raw) => {
+  if (raw && typeof raw === 'object') return raw
+  if (typeof raw === 'string') {
+    try { return JSON.parse(raw) } catch (e) { return null }
+  }
+  return null
+}
+
 const resolveErrorMessage = (data, fallback) => {
   if (data && data.message) return data.message
   if (data && data.code !== undefined && data.code !== null) {
@@ -66,8 +75,10 @@ export const request = (options) => {
           handleAuthError('登录已过期，请重新登录')
           reject(new Error('未登录'))
         } else {
-          uni.showToast({ title: '请求失败', icon: 'none' })
-          reject(new Error('请求失败'))
+          // 非 2xx（如 400 参数校验）优先展示后端 message，而不是统一「请求失败」
+          const msg = resolveErrorMessage(parseBody(res.data), '请求失败')
+          uni.showToast({ title: msg, icon: 'none' })
+          reject(new Error(msg))
         }
       },
       fail: (err) => {

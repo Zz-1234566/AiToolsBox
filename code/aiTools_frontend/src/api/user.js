@@ -11,12 +11,13 @@ export const logoutApi = () => {
 }
 
 /**
- * 通过邮箱找回账号
+ * 通过邮箱找回账号（需邮箱验证码，避免公开接口枚举用户）
  * @param {String} email - 注册邮箱
+ * @param {String} code  - type=find-account 的邮箱验证码
  * @returns {Promise} { account, username }
  */
-export const findAccountApi = (email) => {
-  return request({ url: '/api/user/find-account', method: 'POST', data: { email } })
+export const findAccountApi = (email, code) => {
+  return request({ url: '/api/user/find-account', method: 'POST', data: { email, code } })
 }
 
 /**

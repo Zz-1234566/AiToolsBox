@@ -13,20 +13,19 @@ import org.springframework.stereotype.Component;
  * P0-A2 改造：原本每个 Controller 自己从 Authorization 头解析 token（重复 4 处）。
  * 现在 JwtAuthFilter 提前解析，AuthUtil 直接读 attribute（已校验过）。
  * <p>
- * 兼容：attribute 缺失（Filter 未生效或白名单端点）时仍能走老的"从 header 解析"路径。
+ * 安全：<b>不再</b>在 attribute 缺失时从 header 重新解析 —— Filter 已统一校验
+ * jti 黑名单与改密失效时间点，回退解析会绕过吊销（登出/改密后的旧 token 仍可用）。
  */
 @Component
 @RequiredArgsConstructor
 public class AuthUtil {
 
-    private final JwtUtil jwtUtil;
     private final com.example.aitools.mapper.UserMapper userMapper;
 
     /**
      * 获取当前登录用户 ID
-     * - 优先从 request attribute 读（P0-A2 后 JwtAuthFilter 写入）
-     * - 缺失则回退到 header 解析（兼容 Filter 未生效的边界场景）
-     * - 都没有 → 抛 401
+     * - 只从 request attribute 读（JwtAuthFilter 已校验签名、jti 黑名单、改密失效）
+     * - 缺失 → 抛 401（不回退 header，避免绕过吊销）
      */
     public Long getUserIdFromRequest(HttpServletRequest request) {
         Object attr = request.getAttribute(Constants.REQ_ATTR_USER_ID);
@@ -36,9 +35,7 @@ public class AuthUtil {
         if (attr instanceof Number) {
             return ((Number) attr).longValue();
         }
-        // 回退：从 header 解析（Filter 未生效时）
-        String token = getTokenFromRequest(request);
-        return jwtUtil.getUserIdFromToken(token);
+        throw new BusinessException(ResultCode.UNAUTHORIZED);
     }
 
     /**
@@ -52,7 +49,7 @@ public class AuthUtil {
         if (user == null) {
             throw new BusinessException(ResultCode.USER_NOT_FOUND);
         }
-        if (!Constants.ROLE_ADMIN.equals(user.getRole())) {
+        if (user.getRole() == null || !Constants.ROLE_ADMIN.equalsIgnoreCase(user.getRole())) {
             throw new BusinessException(ResultCode.FORBIDDEN.getCode(), "该操作仅管理员可用");
         }
     }

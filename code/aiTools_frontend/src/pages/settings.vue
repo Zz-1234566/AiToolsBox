@@ -116,19 +116,6 @@
       <view class="settings-group">
         <view class="group-title">{{ $t('settings.general') }}</view>
         <view class="group-card">
-          <view class="setting-item" @click="clearCache">
-            <view class="item-left">
-              <view class="item-icon cache-icon">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M3 6H21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                  <path d="M8 6V4C8 3.44772 8.44772 3 9 3H15C15.5523 3 16 3.44772 16 4V6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                  <path d="M19 6V20C19 20.5523 18.5523 21 18 21H6C5.44772 21 5 20.5523 5 20V6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
-              </view>
-              <text class="item-text">{{ $t('settings.clearCache') }}</text>
-            </view>
-            <text class="item-extra">12.5 MB</text>
-          </view>
           <view class="setting-item" @click="goToAbout">
             <view class="item-left">
               <view class="item-icon about-icon">
@@ -201,8 +188,9 @@ const serverUrl = ref(getBaseUrl())
 
 onShow(() => {
   serverUrl.value = getBaseUrl()
-  if (!requireLogin()) return
-  isLoggedIn.value = !!uni.getStorageSync(STORAGE_KEYS.TOKEN)
+  // 服务器地址/外观/语言无需登录即可修改（App 首次启动默认 localhost 不可达时，
+  // 必须先能进设置页改地址，否则无法登录 → 死锁）。只有账号操作才校验登录。
+  isLoggedIn.value = requireLogin(false)
 })
 
 /**
@@ -255,24 +243,16 @@ const toggleLanguage = () => {
 }
 
 const handleLogin = () => {
-  uni.showToast({ title: t('toast.featureDev', { name: 'Login' }), icon: 'none' })
+  if (isLoggedIn.value) {
+    uni.switchTab({ url: '/pages/my' })
+    return
+  }
+  uni.navigateTo({ url: '/pages/login' })
 }
 
 const goToChangePassword = () => {
+  if (!requireLogin()) return
   uni.navigateTo({ url: '/pages/change-password' })
-}
-
-const clearCache = () => {
-  showModal({
-    title: t('modal.clearCacheTitle'),
-    content: t('modal.clearCacheContent'),
-    confirmColor: 'var(--text-primary)',
-    success: (res) => {
-      if (res.confirm) {
-        uni.showToast({ title: t('toast.cacheCleared'), icon: 'none' })
-      }
-    }
-  })
 }
 
 /**

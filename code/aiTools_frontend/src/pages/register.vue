@@ -17,7 +17,7 @@
       <view class="af-icon"><svg viewBox="0 0 24 24" style="width:36rpx;height:36rpx;fill:var(--text-tertiary)"><path d="M20 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V6a2 2 0 00-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></view>
       <view class="af-body">
         <text class="af-label">邮箱</text>
-        <input class="af-input" v-model="form.email" placeholder="请输入邮箱" placeholder-class="af-placeholder" />
+        <input class="af-input" v-model="form.email" placeholder="请输入邮箱" maxlength="64" placeholder-class="af-placeholder" />
       </view>
     </view>
 
@@ -38,7 +38,7 @@
       <view class="af-icon"><svg viewBox="0 0 24 24" style="width:36rpx;height:36rpx;fill:var(--text-tertiary)"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-5 0-9 2.5-9 5.5V22h18v-2.5c0-3-4-5.5-9-5.5z"/></svg></view>
       <view class="af-body">
         <text class="af-label">用户名</text>
-        <input class="af-input" v-model="form.username" placeholder="请输入用户名" placeholder-class="af-placeholder" />
+        <input class="af-input" v-model="form.username" placeholder="请输入用户名" maxlength="32" placeholder-class="af-placeholder" />
       </view>
     </view>
 
@@ -47,7 +47,7 @@
       <view class="af-icon"><svg viewBox="0 0 24 24" style="width:36rpx;height:36rpx;fill:var(--text-tertiary)"><path d="M17 9V7a5 5 0 10-10 0v2H5v12h14V9h-2zM9 7a3 3 0 116 0v2H9V7z"/></svg></view>
       <view class="af-body">
         <text class="af-label">设置密码</text>
-        <input class="af-input" :type="showPwd ? 'text' : 'password'" v-model="form.password" placeholder="请输入 6-16 位密码" placeholder-class="af-placeholder" />
+        <input class="af-input" :type="showPwd ? 'text' : 'password'" v-model="form.password" placeholder="请输入 6-20 位密码" maxlength="20" placeholder-class="af-placeholder" />
       </view>
       <view class="af-eye" @click="showPwd = !showPwd"><template v-if="showPwd"><svg class="af-eye-svg" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6c2 0 3.7.6 5.2 1.5M22 12s-3.6 6-10 6c-2 0-3.7-.6-5.2-1.5" fill="none" stroke="#9A9AA4" stroke-width="1.8" stroke-linecap="round"/><path d="M4 4l16 16" fill="none" stroke="#9A9AA4" stroke-width="1.8" stroke-linecap="round"/></svg></template><template v-else><svg class="af-eye-svg" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="#9A9AA4" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="#9A9AA4" stroke-width="1.8"/></svg></template></view>
     </view>
@@ -57,7 +57,7 @@
       <view class="af-icon"><svg viewBox="0 0 24 24" style="width:36rpx;height:36rpx;fill:var(--text-tertiary)"><path d="M17 9V7a5 5 0 10-10 0v2H5v12h14V9h-2zM9 7a3 3 0 116 0v2H9V7z"/></svg></view>
       <view class="af-body">
         <text class="af-label">确认密码</text>
-        <input class="af-input" :type="showPwd2 ? 'text' : 'password'" v-model="form.confirmPassword" placeholder="请再次输入密码" placeholder-class="af-placeholder" />
+        <input class="af-input" :type="showPwd2 ? 'text' : 'password'" v-model="form.confirmPassword" placeholder="请再次输入密码" maxlength="20" placeholder-class="af-placeholder" />
       </view>
       <view class="af-eye" @click="showPwd2 = !showPwd2"><template v-if="showPwd2"><svg class="af-eye-svg" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6c2 0 3.7.6 5.2 1.5M22 12s-3.6 6-10 6c-2 0-3.7-.6-5.2-1.5" fill="none" stroke="#9A9AA4" stroke-width="1.8" stroke-linecap="round"/><path d="M4 4l16 16" fill="none" stroke="#9A9AA4" stroke-width="1.8" stroke-linecap="round"/></svg></template><template v-else><svg class="af-eye-svg" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="#9A9AA4" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="#9A9AA4" stroke-width="1.8"/></svg></template></view>
     </view>
@@ -185,6 +185,16 @@ const handleRegister = async () => {
   if (!form.value.password) {
     triggerShake('password')
     uni.showToast({ title: '请输入密码', icon: 'none' })
+    return
+  }
+  if (form.value.username.length > 32) {
+    triggerShake('username')
+    uni.showToast({ title: '用户名长度不能超过 32 个字符', icon: 'none' })
+    return
+  }
+  if (form.value.password.length < 6 || form.value.password.length > 20) {
+    triggerShake('password')
+    uni.showToast({ title: '密码长度需在6-20位之间', icon: 'none' })
     return
   }
   if (!form.value.confirmPassword) {

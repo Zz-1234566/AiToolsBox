@@ -24,9 +24,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import cn.hutool.crypto.digest.BCrypt;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
+import java.util.concurrent.TimeUnit;
 // 原本 P0-A3 阶段使用 ConcurrentHashMap 维护内存 token 黑名单，但全代码库没有任何 .get() 读取该 Map，
 // 属于"写不读"的死代码。删除后：JWT 自身 7 天过期 + 客户端 logout 清本地缓存。
 // 真要吊销 token：升级方案 A 接 Redis（已配置好 StringRedisTemplate 但未使用）。
@@ -41,6 +43,12 @@ public class UserServiceImpl implements UserService {
     private final CodeService codeService;
     private final CosConfig cosConfig;
     private final TokenBlacklistService tokenBlacklistService;
+    private final StringRedisTemplate redisTemplate;
+
+    /** 登录失败锁定：同一账号 15 分钟内失败 5 次后拒绝，阻断在线撞库 */
+    private static final int LOGIN_MAX_FAILS = 5;
+    private static final long LOGIN_LOCK_MINUTES = 15L;
+    private static final String LOGIN_FAIL_PREFIX = "aitoolbox:login:fail:";
 
     // P0-A3 删除：原内存 tokenStore（写不读的死代码）
     // private final Map<String, Long> tokenStore = new ConcurrentHashMap<>();
@@ -54,24 +62,33 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public LoginResponse login(LoginRequest request) {
+        String account = request.getAccount() == null ? null : request.getAccount().trim();
+        assertLoginNotLocked(account);
+
         // 根据账号查找用户
         LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(User::getAccount, request.getAccount())
+        wrapper.eq(User::getAccount, account)
                 .eq(User::getDr, Constants.DR_NORMAL);
         User user = userMapper.selectOne(wrapper);
 
         if (user == null) {
-            throw new BusinessException(ResultCode.USER_NOT_FOUND);
-        }
-
-        if (user.getStatus() == Constants.USER_STATUS_DISABLED) {
-            throw new BusinessException(ResultCode.USER_DISABLED);
+            // 账号不存在与密码错误返回同一文案 + 近似耗时，避免枚举账号
+            fakeWorkToPreventTimingLeak();
+            recordLoginFailure(account);
+            throw loginFailed();
         }
 
         // 校验密码
         if (!BCrypt.checkpw(request.getPassword(), user.getPassword())) {
-            throw new BusinessException(ResultCode.PASSWORD_ERROR);
+            recordLoginFailure(account);
+            throw loginFailed();
         }
+
+        // 密码正确后才暴露禁用状态（避免未认证即可探测账号状态）
+        if (user.getStatus() == Constants.USER_STATUS_DISABLED) {
+            throw new BusinessException(ResultCode.USER_DISABLED);
+        }
+        clearLoginFailures(account);
 
         // 生成 token
         String token = jwtUtil.generateToken(user.getId(), user.getAccount());
@@ -86,8 +103,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public RegisterResponse register(RegisterRequest request) {
+        // 统一 trim：验证码校验/唯一性查询/落库用同一份归一化值，
+        // 否则带前后空格的邮箱注册后将无法找回账号或重置密码。
+        String username = request.getUsername() == null ? null : request.getUsername().trim();
+        String email = request.getEmail() == null ? null : request.getEmail().trim();
         // 校验邮箱验证码
-        if (!codeService.verify(com.example.aitools.common.Constants.CODE_TYPE_REGISTER, request.getEmail().trim(), request.getCode())) {
+        if (!codeService.verify(com.example.aitools.common.Constants.CODE_TYPE_REGISTER, email, request.getCode())) {
             throw new BusinessException(ResultCode.CODE_ERROR);
         }
         // 验证码一次性消费：P0 用户反馈后已移到 CodeServiceImpl.verify 内部自动 delete
@@ -99,7 +120,7 @@ public class UserServiceImpl implements UserService {
 
         // 校验用户名唯一性
         LambdaQueryWrapper<User> nameWrapper = new LambdaQueryWrapper<>();
-        nameWrapper.eq(User::getUsername, request.getUsername())
+        nameWrapper.eq(User::getUsername, username)
                 .eq(User::getDr, Constants.DR_NORMAL);
         if (userMapper.selectCount(nameWrapper) > 0) {
             throw new BusinessException(ResultCode.USER_ALREADY_EXISTS);
@@ -107,7 +128,7 @@ public class UserServiceImpl implements UserService {
 
         // 校验邮箱唯一性（服务层第一道校验）
         LambdaQueryWrapper<User> emailWrapper = new LambdaQueryWrapper<>();
-        emailWrapper.eq(User::getEmail, request.getEmail())
+        emailWrapper.eq(User::getEmail, email)
                 .eq(User::getDr, Constants.DR_NORMAL);
         if (userMapper.selectCount(emailWrapper) > 0) {
             throw new BusinessException(ResultCode.EMAIL_ALREADY_EXISTS);
@@ -120,8 +141,8 @@ public class UserServiceImpl implements UserService {
         User user = new User();
         user.setAvatar(defaultAvatarUrl());
         user.setAccount(account);
-        user.setUsername(request.getUsername());
-        user.setEmail(request.getEmail());
+        user.setUsername(username);
+        user.setEmail(email);
         user.setPassword(BCrypt.hashpw(request.getPassword(), BCrypt.gensalt()));
         user.setStatus(Constants.USER_STATUS_NORMAL);
         user.setRole(Constants.ROLE_USER);
@@ -133,16 +154,21 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException(ResultCode.EMAIL_ALREADY_EXISTS);
         }
 
-        log.info("User registered: account={}, username={}, email={}", account, request.getUsername(), request.getEmail());
+        log.info("User registered: account={}, username={}, email={}", account, username, email);
 
-        return new RegisterResponse(account, request.getUsername());
+        return new RegisterResponse(account, username);
     }
 
     @Override
     public FindAccountResponse findAccount(FindAccountRequest request) {
+        String email = request.getEmail() == null ? null : request.getEmail().trim();
+        // 先验证邮箱归属：公开接口直接按邮箱返回账号会被用来枚举用户
+        if (!codeService.verify(Constants.CODE_TYPE_FIND_ACCOUNT, email, request.getCode())) {
+            throw new BusinessException(ResultCode.CODE_ERROR);
+        }
         // 根据邮箱查找用户
         LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(User::getEmail, request.getEmail())
+        wrapper.eq(User::getEmail, email)
                 .eq(User::getDr, Constants.DR_NORMAL);
         User user = userMapper.selectOne(wrapper);
 
@@ -272,6 +298,49 @@ public class UserServiceImpl implements UserService {
      */
     private void revokeTokensIssuedBeforeNow(Long userId) {
         tokenBlacklistService.invalidateAllBefore(userId, System.currentTimeMillis() / 1000L);
+    }
+
+    private BusinessException loginFailed() {
+        return new BusinessException(ResultCode.PASSWORD_ERROR.getCode(), "账号或密码错误");
+    }
+
+    /** 登录前检查锁定；Redis 不可用时 fail-open（不因缓存故障阻断登录） */
+    private void assertLoginNotLocked(String account) {
+        if (account == null || account.isBlank()) return;
+        try {
+            String raw = redisTemplate.opsForValue().get(LOGIN_FAIL_PREFIX + account);
+            if (raw != null && Integer.parseInt(raw) >= LOGIN_MAX_FAILS) {
+                throw new BusinessException(ResultCode.PARAM_ERROR.getCode(),
+                        "登录失败次数过多，请 " + LOGIN_LOCK_MINUTES + " 分钟后再试");
+            }
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.warn("登录限流检查失败（fail-open）: {}", e.getMessage());
+        }
+    }
+
+    /** 记录一次失败；首次失败时设置窗口 TTL */
+    private void recordLoginFailure(String account) {
+        if (account == null || account.isBlank()) return;
+        try {
+            String key = LOGIN_FAIL_PREFIX + account;
+            Long n = redisTemplate.opsForValue().increment(key);
+            if (n != null && n == 1L) {
+                redisTemplate.expire(key, LOGIN_LOCK_MINUTES, TimeUnit.MINUTES);
+            }
+        } catch (Exception e) {
+            log.warn("记录登录失败次数失败（fail-open）: {}", e.getMessage());
+        }
+    }
+
+    private void clearLoginFailures(String account) {
+        if (account == null || account.isBlank()) return;
+        try {
+            redisTemplate.delete(LOGIN_FAIL_PREFIX + account);
+        } catch (Exception e) {
+            log.warn("清除登录失败次数失败: {}", e.getMessage());
+        }
     }
 
     /**

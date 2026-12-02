@@ -943,7 +943,8 @@ const loadModels = async () => {
   try {
     const res = await listUserAiModels()
     const list = (res && res.data) || []
-    const usable = list.filter(m => m.capability === 'text' || m.capability === 'vision')
+    // 后端智能体只接受 text 能力（vision 模型会在运行时被拒绝）
+    const usable = list.filter(m => m.capability === 'text')
     if (usable.length) {
       modelNames.value = ['默认模型', ...usable.map(m => m.nickname || m.modelCode)]
       modelCodes.value = ['', ...usable.map(m => m.modelCode)]

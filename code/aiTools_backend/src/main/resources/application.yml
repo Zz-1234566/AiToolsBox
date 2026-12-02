@@ -44,9 +44,16 @@ jwt:
   secret: ${JWT_SECRET}
   expiration: 604800000  # 7 days in milliseconds
 
+# 系统模型 Key 加密迁移（一次性，默认关闭；迁移完成后移除）
+aitools:
+  crypto:
+    migrate-system-keys: ${MIGRATE_SYSTEM_MODEL_KEYS:false}
+
 # 文件存储
 file:
   upload-dir: uploads
+  # 本地存储对外基址；cos.enabled=false 且 App/跨端访问时必须配置（如 http://192.168.1.100:8080）
+  public-base-url: ${FILE_PUBLIC_BASE_URL:}
 
 # 人像分割（image-bg-remover）
 segmentation:

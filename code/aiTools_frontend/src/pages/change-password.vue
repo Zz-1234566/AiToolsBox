@@ -59,6 +59,7 @@
 import { ref, computed, nextTick } from 'vue'
 import { safeBack } from '@/utils/pageTransition'
 import { changePasswordApi } from '@/api/user'
+import { STORAGE_KEYS } from '@/utils/auth'
 
 const form = ref({
   oldPassword: '',
@@ -126,9 +127,13 @@ const handleSubmit = async () => {
   loading.value = true
   try {
     await changePasswordApi(form.value.oldPassword, form.value.newPassword)
-    uni.showToast({ title: '密码修改成功', icon: 'success' })
+    // 后端已吊销旧 token（invalidBefore），本地必须同步退出，否则下一次请求才被动 401
+    uni.removeStorageSync(STORAGE_KEYS.TOKEN)
+    uni.removeStorageSync(STORAGE_KEYS.USER_INFO)
+    uni.$emit('loginStatusChanged')
+    uni.showToast({ title: '密码修改成功，请重新登录', icon: 'success' })
     setTimeout(() => {
-      safeBack('/pages/my')
+      uni.reLaunch({ url: '/pages/login' })
     }, 800)
   } catch (e) {
     // request.js 已经统一弹出错误提示（旧密码错误返回 1003）
