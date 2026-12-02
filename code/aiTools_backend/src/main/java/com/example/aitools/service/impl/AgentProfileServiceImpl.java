@@ -60,6 +60,14 @@ public class AgentProfileServiceImpl implements AgentProfileService {
     private final ObjectMapper objectMapper;
     private final ExecutorService profileExecutor;
 
+    /** 同一用户的「手工保存」与「AI 抽取」串行化，避免整行覆盖互相丢写 */
+    private final java.util.concurrent.ConcurrentHashMap<Long, Object> profileLocks =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private Object lockOf(Long userId) {
+        return profileLocks.computeIfAbsent(userId, k -> new Object());
+    }
+
     public AgentProfileServiceImpl(UserProfileMapper userProfileMapper,
                                    AiClient aiClient,
                                    ObjectMapper objectMapper,
@@ -79,17 +87,23 @@ public class AgentProfileServiceImpl implements AgentProfileService {
      */
     @Override
     public String getProfileText(Long userId) {
-        UserProfile p = find(userId);
-        if (p == null) return "";
-        java.util.Map<String, Object> prefs = parseMap(p.getPreferences());
-        StringBuilder sb = new StringBuilder();
-        // 输出全部词条：AI 抽取的已按白名单过滤，用户手工添加的是其显式表达
-        prefs.forEach((key, v) -> {
-            if (v == null || String.valueOf(v).isBlank()) return;
-            sb.append("- ").append(KEY_LABELS.getOrDefault(key, key))
-              .append("：").append(v).append('\n');
-        });
-        return sb.toString().trim();
+        try {
+            UserProfile p = find(userId);
+            if (p == null) return "";
+            java.util.Map<String, Object> prefs = parseMap(p.getPreferences());
+            StringBuilder sb = new StringBuilder();
+            // 输出全部词条：AI 抽取的已按白名单过滤，用户手工添加的是其显式表达
+            prefs.forEach((key, v) -> {
+                if (v == null || String.valueOf(v).isBlank()) return;
+                sb.append("- ").append(KEY_LABELS.getOrDefault(key, key))
+                  .append("：").append(v).append('\n');
+            });
+            return sb.toString().trim();
+        } catch (Exception e) {
+            // 画像只是「下一次对话」的锦上添花：读取失败（缺列/DB 抖动）不应阻断智能体运行
+            log.warn("[agent-profile] 读取画像失败，已降级为空 userId={}: {}", userId, e.getMessage());
+            return "";
+        }
     }
 
     @Override
@@ -102,14 +116,8 @@ public class AgentProfileServiceImpl implements AgentProfileService {
     }
 
     @Override
-    public void savePreferences(Long userId, java.util.Map<String, String> preferences) {
-        UserProfile p = find(userId);
-        boolean insert = p == null;
-        if (insert) {
-            p = new UserProfile();
-            p.setUserId(userId);
-            p.setDr(0);
-        }
+    public void savePreferences(Long userId, java.util.Map<String, String> preferences,
+                                java.util.Collection<String> manualKeys) {
         java.util.Map<String, String> clean = new java.util.LinkedHashMap<>();
         if (preferences != null) {
             preferences.forEach((k, v) -> {
@@ -117,20 +125,38 @@ public class AgentProfileServiceImpl implements AgentProfileService {
                 clean.put(k.trim(), String.valueOf(v).trim());
             });
         }
-        try {
-            p.setPreferences(objectMapper.writeValueAsString(clean));
-            // 用户手工维护的键全部记入 manualKeys，AI 抽取时跳过
-            p.setManualKeys(objectMapper.writeValueAsString(new java.util.ArrayList<>(clean.keySet())));
-        } catch (Exception e) {
-            log.warn("[agent-profile] 序列化偏好失败 userId={}: {}", userId, e.getMessage());
-            return;
-        }
-        if (insert) {
-            userProfileMapper.insert(p);
+        // 只钉住用户实际编辑/新增的键；未传 manualKeys 的旧客户端按全部键处理
+        java.util.Set<String> pinned = new java.util.LinkedHashSet<>();
+        if (manualKeys == null) {
+            pinned.addAll(clean.keySet());
         } else {
-            userProfileMapper.updateById(p);
+            manualKeys.forEach(k -> {
+                if (k != null && !k.isBlank()) pinned.add(k.trim());
+            });
+            pinned.retainAll(clean.keySet());
         }
-        log.info("[agent-profile] 用户手工保存偏好 userId={} keys={}", userId, clean.keySet());
+        synchronized (lockOf(userId)) {
+            UserProfile p = find(userId);
+            boolean insert = p == null;
+            if (insert) {
+                p = new UserProfile();
+                p.setUserId(userId);
+                p.setDr(0);
+            }
+            try {
+                p.setPreferences(objectMapper.writeValueAsString(clean));
+                p.setManualKeys(objectMapper.writeValueAsString(new java.util.ArrayList<>(pinned)));
+            } catch (Exception e) {
+                log.warn("[agent-profile] 序列化偏好失败 userId={}: {}", userId, e.getMessage());
+                return;
+            }
+            if (insert) {
+                userProfileMapper.insert(p);
+            } else {
+                userProfileMapper.updateById(p);
+            }
+        }
+        log.info("[agent-profile] 用户保存偏好 userId={} keys={} pinned={}", userId, clean.keySet(), pinned);
     }
 
     @Override
@@ -163,24 +189,26 @@ public class AgentProfileServiceImpl implements AgentProfileService {
         String profileText = root.path("profile_text").asText("");
         String preferences = filterPreferences(root.has("preferences") ? root.get("preferences") : null);
 
-        UserProfile p = find(userId);
-        boolean insert = p == null;
-        if (insert) {
-            p = new UserProfile();
-            p.setUserId(userId);
-            p.setDr(0);
-        }
-        if (!profileText.isBlank()) p.setProfileText(profileText);
-        // 偏好合并而不是覆盖：新出现的键覆盖旧值，旧键保留（避免画像随最近对话漂移）
-        p.setPreferences(mergePreferences(p.getPreferences(), preferences, p.getManualKeys()));
-        p.setSourceSessionId(sessionId);
-        if (insert) {
-            userProfileMapper.insert(p);
-        } else {
-            userProfileMapper.updateById(p);
+        synchronized (lockOf(userId)) {
+            UserProfile p = find(userId);
+            boolean insert = p == null;
+            if (insert) {
+                p = new UserProfile();
+                p.setUserId(userId);
+                p.setDr(0);
+            }
+            if (!profileText.isBlank()) p.setProfileText(profileText);
+            // 偏好合并而不是覆盖：新出现的键覆盖旧值，旧键保留（避免画像随最近对话漂移）
+            p.setPreferences(mergePreferences(p.getPreferences(), preferences, p.getManualKeys()));
+            p.setSourceSessionId(sessionId);
+            if (insert) {
+                userProfileMapper.insert(p);
+            } else {
+                userProfileMapper.updateById(p);
+            }
         }
         log.info("[agent-profile] 画像已更新 userId={} profileLen={}", userId,
-                p.getProfileText() == null ? 0 : p.getProfileText().length());
+                profileText.length());
     }
 
     /**

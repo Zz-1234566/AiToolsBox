@@ -61,9 +61,15 @@ const KEY_OPTIONS = [
 ]
 
 const prefs = ref({})
+/** 用户手工维护过的键（只有这些键 AI 不再覆盖） */
+const manualKeys = ref([])
 const keyIndex = ref(0)
 const newValue = ref('')
 const saving = ref(false)
+
+const markManual = (k) => {
+  if (!manualKeys.value.includes(k)) manualKeys.value = [...manualKeys.value, k]
+}
 
 const keyLabels = computed(() => KEY_OPTIONS.map(o => o.label))
 const keys = computed(() => Object.keys(prefs.value))
@@ -85,6 +91,7 @@ const addChip = () => {
   }
   const k = KEY_OPTIONS[keyIndex.value].key
   prefs.value = { ...prefs.value, [k]: v }
+  markManual(k)
   newValue.value = ''
 }
 
@@ -99,6 +106,7 @@ const editChip = (k) => {
       const v = String(r.content || '').trim()
       if (!v) return
       prefs.value = { ...prefs.value, [k]: v }
+      markManual(k)
     }
   })
 }
@@ -107,12 +115,15 @@ const removeChip = (k) => {
   const next = { ...prefs.value }
   delete next[k]
   prefs.value = next
+  // 删除后不再钉住：若 AI 之后又抽到该偏好，允许它重新出现
+  manualKeys.value = manualKeys.value.filter((x) => x !== k)
 }
 
 const load = async () => {
   try {
     const res = await getAgentProfile()
     prefs.value = (res && res.data && res.data.preferences) || {}
+    manualKeys.value = (res && res.data && Array.isArray(res.data.manualKeys)) ? [...res.data.manualKeys] : []
   } catch (e) {
     prefs.value = {}
   }
@@ -122,7 +133,7 @@ const save = async () => {
   if (saving.value) return
   saving.value = true
   try {
-    const res = await saveAgentProfile(prefs.value)
+    const res = await saveAgentProfile(prefs.value, manualKeys.value)
     if (res && res.code === 200) {
       uni.showToast({ title: '已保存', icon: 'success' })
       setTimeout(() => uni.navigateBack(), 600)

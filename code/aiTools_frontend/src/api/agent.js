@@ -121,6 +121,6 @@ export const deleteAgentSession = (sessionId) =>
 export const getAgentProfile = () =>
   request({ url: '/api/agent/profile', method: 'GET' })
 
-/** 保存偏好词条（整体覆盖） */
-export const saveAgentProfile = (preferences) =>
-  request({ url: '/api/agent/profile', method: 'PUT', data: { preferences } })
+/** 保存偏好词条（整体覆盖；manualKeys = 本次由用户手工维护、AI 不再覆盖的键） */
+export const saveAgentProfile = (preferences, manualKeys = []) =>
+  request({ url: '/api/agent/profile', method: 'PUT', data: { preferences, manualKeys } })

@@ -15,6 +15,9 @@ public class AgentProfileVO {
     /** 偏好词条 */
     private Map<String, String> preferences;
 
+    /** 用户手工维护（AI 不覆盖）的键 */
+    private java.util.List<String> manualKeys;
+
     /** 画像摘要（展示用，不注入模型） */
     private String profileText;
 }

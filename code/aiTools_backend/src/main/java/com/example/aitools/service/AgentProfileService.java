@@ -26,10 +26,12 @@ public interface AgentProfileService {
 
     /**
      * 保存用户手工编辑的偏好（整体覆盖）。
-     * <p>
-     * 这些键会记入 manualKeys，后续 AI 抽取不会覆盖。
+     *
+     * @param preferences 完整词条表（不在表中 = 删除）
+     * @param manualKeys  本次由用户手工维护的键；为 null 时兼容旧客户端，全部键视为手工
      */
-    void savePreferences(Long userId, java.util.Map<String, String> preferences);
+    void savePreferences(Long userId, java.util.Map<String, String> preferences,
+                         java.util.Collection<String> manualKeys);
 
     /**
      * 异步从最近对话中抽取画像并落库（不阻塞回答）。
