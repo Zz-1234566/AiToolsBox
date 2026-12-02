@@ -71,7 +71,13 @@ public class ToolOutputServiceImpl implements ToolOutputService {
         o.setHeight(height);
         o.setDurationMs(durationMs);
         o.setDr(Constants.DR_NORMAL);
-        workflowOutputMapper.insert(o);
+        try {
+            workflowOutputMapper.insert(o);
+        } catch (RuntimeException e) {
+            // 先写存储再写库：入库失败必须回收刚上传的对象，否则留下无 DB 引用的孤儿文件
+            fileStorageService.delete(up.getCosKey());
+            throw e;
+        }
 
         log.info("[tool-output] 产物已保存 runId={} nodeId={} idx={} type={} name={} size={}B",
                 runId, nodeId, fileIndex, outputType, o.getFileName(), content.length);
@@ -104,7 +110,13 @@ public class ToolOutputServiceImpl implements ToolOutputService {
         o.setHeight(height);
         o.setDurationMs(durationMs);
         o.setDr(Constants.DR_NORMAL);
-        workflowOutputMapper.insert(o);
+        try {
+            workflowOutputMapper.insert(o);
+        } catch (RuntimeException e) {
+            // 先写存储再写库：入库失败必须回收刚上传的对象，否则留下无 DB 引用的孤儿文件
+            fileStorageService.delete(up.getCosKey());
+            throw e;
+        }
 
         log.info("[tool-output] 批量任务产物已保存 batchId={} toolCode={} idx={} type={} name={} size={}B",
                 batchId, toolCode, fileIndex, outputType, o.getFileName(), content.length);

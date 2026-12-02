@@ -22,6 +22,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 import java.util.Map;
@@ -38,6 +41,7 @@ public class HistoryServiceImpl implements HistoryService {
     private final AiToolMapper aiToolMapper;
     private final FileStorageService fileStorageService;
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Long record(Long userId, Long toolId, Long modelId, String aiCode,
                        String inputContent, String outputContent, Integer status, Integer duration) {
@@ -84,6 +88,7 @@ public class HistoryServiceImpl implements HistoryService {
         return text.substring(0, end) + Constants.TRUNCATE_SUFFIX;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void recordWithFiles(Long userId, Long toolId, Long modelId, String aiCode,
                                 String inputContent, String outputContent, Integer status, Integer duration,
@@ -103,11 +108,13 @@ public class HistoryServiceImpl implements HistoryService {
         }
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Long createPendingHistory(Long userId, Long toolId, Long modelId, String aiCode, String inputContent) {
         return createPendingHistory(userId, toolId, modelId, aiCode, inputContent, null, null);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Long createPendingHistory(Long userId, Long toolId, Long modelId, String aiCode,
                                      String inputContent, String promptFormat, String promptGenerate) {
@@ -133,6 +140,7 @@ public class HistoryServiceImpl implements HistoryService {
         return history.getId();
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Long createWorkflowNodeHistory(Long userId, Long toolId, Long modelId, String aiCode,
                                           String inputContent, String runId, String nodeId, String nodeName) {
@@ -140,6 +148,7 @@ public class HistoryServiceImpl implements HistoryService {
                 nodeName, Constants.HISTORY_SOURCE_WORKFLOW);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Long createAgentToolHistory(Long userId, Long toolId, Long modelId, String aiCode,
                                        String inputContent, String runId, String stepName) {
@@ -175,6 +184,7 @@ public class HistoryServiceImpl implements HistoryService {
         return history.getId();
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void completeHistory(Long historyId, String outputContent, Integer duration) {
         // 更新主表 status=1 + duration
@@ -192,6 +202,7 @@ public class HistoryServiceImpl implements HistoryService {
         historyDetailMapper.update(null, wrapper);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void failHistory(Long historyId, String errorMsg) {
         // 主表置为明确的失败态（2），与「处理中」（0）区分，避免失败记录永久显示为处理中。
@@ -204,9 +215,12 @@ public class HistoryServiceImpl implements HistoryService {
 
         // 更新明细 errorMsg
         LambdaUpdateWrapper<HistoryDetail> wrapper = new LambdaUpdateWrapper<>();
+        // error_msg 是 VARCHAR(500)：超长错误信息在严格模式下会让 failHistory 自身抛异常，
+        // 掩盖原始错误。按列宽截断（含统一截断后缀）。
         wrapper.eq(HistoryDetail::getHistoryId, historyId)
                 .eq(HistoryDetail::getDr, Constants.DR_NORMAL)
-                .set(HistoryDetail::getErrorMsg, errorMsg);
+                .set(HistoryDetail::getErrorMsg,
+                        truncate(errorMsg, 500 - Constants.TRUNCATE_SUFFIX.length()));
         historyDetailMapper.update(null, wrapper);
     }
 
@@ -271,6 +285,47 @@ public class HistoryServiceImpl implements HistoryService {
         return histories.stream().map(h -> toVO(h, toolMap, detailMap, fileMap)).toList();
     }
 
+    @Override
+    public HistoryVO getDetail(Long id, Long userId) {
+        if (id == null || userId == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND.getCode(), "历史记录不存在或无权操作");
+        }
+        History h = historyMapper.selectOne(new LambdaQueryWrapper<History>()
+                .eq(History::getId, id)
+                .eq(History::getUserId, userId)
+                .eq(History::getDr, Constants.DR_NORMAL)
+                .last("LIMIT 1"));
+        if (h == null) {
+            // 不区分「不存在」与「无权」，避免探测他人历史 id
+            throw new BusinessException(ResultCode.NOT_FOUND.getCode(), "历史记录不存在或无权操作");
+        }
+
+        Map<Long, AiTool> toolMap = new java.util.HashMap<>();
+        if (h.getToolId() != null) {
+            AiTool tool = aiToolMapper.selectById(h.getToolId());
+            if (tool != null) {
+                toolMap.put(tool.getId(), tool);
+            }
+        }
+        Map<Long, HistoryDetail> detailMap = new java.util.HashMap<>();
+        HistoryDetail detail = historyDetailMapper.selectOne(new LambdaQueryWrapper<HistoryDetail>()
+                .eq(HistoryDetail::getHistoryId, id)
+                .eq(HistoryDetail::getDr, Constants.DR_NORMAL)
+                .orderByAsc(HistoryDetail::getId)
+                .last("LIMIT 1"));
+        if (detail != null) {
+            detailMap.put(id, detail);
+        }
+        Map<Long, List<HistoryFile>> fileMap = new java.util.HashMap<>();
+        List<HistoryFile> files = historyFileMapper.selectList(new LambdaQueryWrapper<HistoryFile>()
+                .eq(HistoryFile::getHistoryId, id)
+                .eq(HistoryFile::getDr, Constants.DR_NORMAL));
+        if (!files.isEmpty()) {
+            fileMap.put(id, files);
+        }
+        return toVO(h, toolMap, detailMap, fileMap);
+    }
+
     private HistoryVO toVO(History h, Map<Long, AiTool> toolMap, Map<Long, HistoryDetail> detailMap, Map<Long, List<HistoryFile>> fileMap) {
         HistoryVO vo = new HistoryVO();
         vo.setId(h.getId());
@@ -325,36 +380,59 @@ public class HistoryServiceImpl implements HistoryService {
      * 签名到期后前端点开就是 403。存量数据不迁移，而是在读取时顺手续签，
      * 保证老记录同样能打开。
      * <p>
-     * 只替换「带 {@code ?sign=} 的本桶 https 地址」，普通文本里的链接、换行、
+     * 只替换「带 {@code q-signature} / {@code ?sign=} 的本桶 https 地址」，普通文本里的链接、换行、
      * 中文标点原样保留；未命中时直接返回原字符串（零拷贝）。
      */
     private String renewSignedUrls(String text) {
-        if (text == null || text.isEmpty() || !text.contains("?sign=")) {
+        if (text == null || text.isEmpty()) {
             return text;
         }
-        StringBuilder sb = new StringBuilder(text.length() + 64);
-        java.util.regex.Matcher m = SIGNED_URL_PATTERN.matcher(text);
+        String renewed = renewByPattern(text, SIGNED_URL_PATTERN);
+        // 本地存储（相对 /uploads/xxx）：仅在配置了对外基址时换成绝对 URL；
+        // 未配置时 signUrl 原样返回相对路径，这里不会改动文本。
+        if (renewed.contains("/uploads/")) {
+            renewed = renewByPattern(renewed, LOCAL_UPLOAD_PATTERN);
+        }
+        return renewed;
+    }
+
+    /** 按模式把命中的 URL 重新签发；未命中或无法签发为绝对地址时原样返回 */
+    private String renewByPattern(String text, java.util.regex.Pattern pattern) {
+        java.util.regex.Matcher m = pattern.matcher(text);
+        StringBuilder sb = null;
         int last = 0;
-        boolean replaced = false;
         while (m.find()) {
             String renewed = fileStorageService.signUrl(m.group());
-            // 本地存储无签名概念，signUrl 会返回 /uploads/xxx → 不是等价替换，保持原值
-            if (renewed != null && renewed.startsWith("http")) {
-                sb.append(text, last, m.start()).append(renewed);
-                last = m.end();
-                replaced = true;
+            // 本地模式未配置基址时返回相对路径，不是等价替换，保持原值
+            if (renewed == null || !renewed.startsWith("http") || renewed.equals(m.group())) {
+                continue;
             }
+            if (sb == null) {
+                sb = new StringBuilder(text.length() + 64);
+            }
+            sb.append(text, last, m.start()).append(renewed);
+            last = m.end();
         }
-        if (!replaced) {
+        if (sb == null) {
             return text;
         }
         return sb.append(text, last, text.length()).toString();
     }
 
-    /** 匹配带签名的 COS 对象地址：https://{bucket}.cos.{region}.myqcloud.com/{key}?sign=... */
+    /**
+     * 匹配带签名的 COS 对象地址：https://{bucket}.cos.{region}.myqcloud.com/{key}?...
+     * 腾讯云 SDK 实际输出 {@code q-signature}（q-sign-algorithm/q-ak/q-sign-time/q-key-time），
+     * 旧版/测试数据可能是 {@code ?sign=}，两种都要命中，否则历史里的过期链接不会被续签。
+     */
     private static final java.util.regex.Pattern SIGNED_URL_PATTERN = java.util.regex.Pattern.compile(
-            "https?://[A-Za-z0-9._-]+\\.cos\\.[A-Za-z0-9-]+\\.myqcloud\\.com/[^\\s\"'<>?]+\\?sign=[^\\s\"'<>]+");
+            "https?://[A-Za-z0-9._-]+\\.cos\\.[A-Za-z0-9-]+\\.myqcloud\\.com/[^\\s\"'<>?]+\\?"
+                    + "[^\\s\"'<>]*?(?:q-signature|sign)=[^\\s\"'<>]*");
 
+    /** 匹配本站上传路径（相对形式 /uploads/xxx）；前面不能是 URL 字符，避免截断绝对地址 */
+    private static final java.util.regex.Pattern LOCAL_UPLOAD_PATTERN = java.util.regex.Pattern.compile(
+            "(?<![\\w:/])/uploads/[A-Za-z0-9._~:/?#\\[\\]@!$&'()*+,;=%-]+");
+
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void delete(Long id, Long userId) {
         // 先校验归属再删子表：子表（detail/file）没有 user_id 字段，仅靠 history_id 关联。
@@ -369,7 +447,13 @@ public class HistoryServiceImpl implements HistoryService {
             throw new BusinessException(ResultCode.NOT_FOUND.getCode(), "历史记录不存在或无权操作");
         }
 
-        // 校验通过，逻辑删除主表
+        // 校验通过，先收集文件对象 key，逻辑删除成功后再删存储（避免事务回滚后文件已丢）
+        List<String> fileKeys = historyFileMapper.selectList(new LambdaQueryWrapper<HistoryFile>()
+                        .eq(HistoryFile::getHistoryId, id)
+                        .eq(HistoryFile::getDr, Constants.DR_NORMAL))
+                .stream().map(HistoryFile::getFileUrl).toList();
+
+        // 逻辑删除主表
         LambdaUpdateWrapper<History> historyWrapper = new LambdaUpdateWrapper<>();
         historyWrapper.eq(History::getId, id)
                 .eq(History::getUserId, userId)
@@ -390,8 +474,11 @@ public class HistoryServiceImpl implements HistoryService {
                 .eq(HistoryFile::getDr, Constants.DR_NORMAL)
                 .set(HistoryFile::getDr, Constants.DR_DELETED);
         historyFileMapper.update(null, fileWrapper);
+
+        deleteStoredFilesAfterCommit(fileKeys);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public void clearAll(Long userId) {
         // 查询该用户所有未删除主表记录 id 列表
@@ -400,6 +487,11 @@ public class HistoryServiceImpl implements HistoryService {
                 .eq(History::getDr, Constants.DR_NORMAL);
         List<History> histories = historyMapper.selectList(historyQuery);
         List<Long> ids = histories.stream().map(History::getId).toList();
+        List<String> fileKeys = ids.isEmpty() ? java.util.Collections.emptyList()
+                : historyFileMapper.selectList(new LambdaQueryWrapper<HistoryFile>()
+                        .in(HistoryFile::getHistoryId, ids)
+                        .eq(HistoryFile::getDr, Constants.DR_NORMAL))
+                .stream().map(HistoryFile::getFileUrl).toList();
 
         // 逻辑删除主表
         LambdaUpdateWrapper<History> historyWrapper = new LambdaUpdateWrapper<>();
@@ -421,6 +513,38 @@ public class HistoryServiceImpl implements HistoryService {
                     .eq(HistoryFile::getDr, Constants.DR_NORMAL)
                     .set(HistoryFile::getDr, Constants.DR_DELETED);
             historyFileMapper.update(null, fileWrapper);
+        }
+
+        deleteStoredFilesAfterCommit(fileKeys);
+    }
+
+    /**
+     * 事务提交后删除存储对象；无事务时立即执行。
+     * 逻辑删除成功但对象删除失败只记日志（对象清理是尽力而为，不回滚业务）。
+     */
+    private void deleteStoredFilesAfterCommit(List<String> fileUrls) {
+        List<String> targets = fileUrls.stream()
+                .filter(u -> u != null && !u.isBlank())
+                .toList();
+        if (targets.isEmpty()) {
+            return;
+        }
+        Runnable task = () -> targets.forEach(key -> {
+            try {
+                fileStorageService.delete(key);
+            } catch (Exception e) {
+                log.warn("[history] 删除存储对象失败 key={}: {}", key, e.getMessage());
+            }
+        });
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    task.run();
+                }
+            });
+        } else {
+            task.run();
         }
     }
 }

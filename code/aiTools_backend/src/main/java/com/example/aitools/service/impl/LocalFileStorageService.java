@@ -126,6 +126,43 @@ public class LocalFileStorageService implements FileStorageService {
             return urlOrKey;
         }
         String key = FileStorageService.toObjectKey(urlOrKey);
-        return "/uploads/" + key;
+        // 入参可能是已带 /uploads/ 的完整本地 URL，toObjectKey 只剥域名，
+        // 这里再剥一次上传目录，避免拼出 /uploads/uploads/xxx
+        while (key.startsWith("uploads/")) {
+            key = key.substring("uploads/".length());
+        }
+        String path = "/uploads/" + key;
+        String base = fileConfig.getPublicBaseUrl();
+        if (base != null && !base.isBlank()) {
+            return (base.endsWith("/") ? base.substring(0, base.length() - 1) : base) + path;
+        }
+        return path;
+    }
+
+    @Override
+    public void delete(String urlOrKey) {
+        if (urlOrKey == null || urlOrKey.isBlank()) {
+            return;
+        }
+        String key = FileStorageService.toObjectKey(urlOrKey);
+        while (key.startsWith("uploads/")) {
+            key = key.substring("uploads/".length());
+        }
+        if (key.isBlank() || key.contains("..") || key.indexOf('\\') >= 0) {
+            log.warn("Skip deleting illegal local file key: {}", urlOrKey);
+            return;
+        }
+        Path target = uploadDir.resolve(key).normalize();
+        if (!target.startsWith(uploadDir)) {
+            log.warn("Skip deleting path outside uploadDir: key={}", key);
+            return;
+        }
+        try {
+            if (Files.deleteIfExists(target)) {
+                log.info("Local file deleted: {}", key);
+            }
+        } catch (IOException e) {
+            log.warn("Failed to delete local file {}: {}", key, e.getMessage());
+        }
     }
 }

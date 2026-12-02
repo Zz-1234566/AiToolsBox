@@ -34,6 +34,9 @@ export const historyListByToolApi = (aiCode, limit = 10, offset = 0) => {
   })
 }
 
+// 查询单条历史详情（不受列表 50 条上限影响）
+export const historyDetailApi = (id) => request({ url: `/api/history/${id}`, method: 'GET' })
+
 // 删除历史记录
 export const historyDeleteApi = (id) => request({ url: `/api/history/${id}`, method: 'DELETE' })
 

@@ -120,6 +120,20 @@ public class CosFileStorageService implements FileStorageService {
         return slash > 0 ? key.substring(0, slash) : "";
     }
 
+    @Override
+    public void delete(String urlOrKey) {
+        String key = FileStorageService.toObjectKey(urlOrKey);
+        if (isBlank(key)) {
+            return;
+        }
+        try {
+            cosClient.deleteObject(cosConfig.getBucket(), key);
+            log.info("COS object deleted: {}", key);
+        } catch (Exception e) {
+            log.warn("Failed to delete COS object {}: {}", key, e.getMessage());
+        }
+    }
+
     /**
      * 构造访问 URL：
      * - 公开：直链

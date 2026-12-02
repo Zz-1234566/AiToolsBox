@@ -186,7 +186,7 @@ import { themeStyle } from '@/utils/theme'
 import AppIcon from '@/components/AppIcon.vue'
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { historyListByToolApi } from '@/api/history'
+import { historyDetailApi } from '@/api/history'
 import { requireLogin } from '@/utils/auth'
 import { safeBack } from '@/utils/pageTransition'
 import { copyRaw } from '@/utils/clipboard'
@@ -315,14 +315,13 @@ const emoji = (it) => {
 
 const goBack = () => safeBack('/pages/history')
 
-/** 按 id + aiCode 拉取记录（复用列表接口，避免新增后端端点） */
-const fetchDetail = async (id, aiCode) => {
+/** 按 id 拉取记录（单条接口，避免旧记录超出列表 50 条上限被误判为不存在） */
+const fetchDetail = async (id) => {
   if (!id) return
   loading.value = true
   try {
-    const res = await historyListByToolApi(aiCode || undefined, 50)
-    const list = (res && res.data) || []
-    item.value = list.find((h) => String(h.id) === String(id)) || null
+    const res = await historyDetailApi(id)
+    item.value = (res && res.data) || null
   } catch (e) {
     item.value = null
   } finally {
@@ -332,7 +331,7 @@ const fetchDetail = async (id, aiCode) => {
 
 onLoad((option) => {
   if (!requireLogin()) return
-  fetchDetail(option.id, option.aiCode)
+  fetchDetail(option.id)
 })
 
 /**

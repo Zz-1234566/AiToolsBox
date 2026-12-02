@@ -91,6 +91,14 @@ public interface HistoryService {
     List<HistoryVO> listRecent(Long userId, String aiCode, int limit, int offset);
 
     /**
+     * 按 id 查询单条历史（组装明细/文件/工具名），带归属校验。
+     * <p>
+     * 详情页/「再次使用」不能再从列表接口里 find：列表上限 50 条，
+     * 更早的记录会被误判为「不存在」。
+     */
+    HistoryVO getDetail(Long id, Long userId);
+
+    /**
      * 删除历史记录（逻辑删除主表，明细/文件子表一并逻辑删除）
      */
     void delete(Long id, Long userId);

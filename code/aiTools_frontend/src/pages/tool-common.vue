@@ -353,7 +353,7 @@ import { requireLogin, STORAGE_KEYS } from '@/utils/auth'
 import VueJsonPretty from 'vue-json-pretty'
 import 'vue-json-pretty/lib/styles.css'
 import { uploadFileApi, audioBatchUpload, batchCompleted, meetingMinutesDecideRoute, meetingMinutesJson } from '@/api/ai.js'
-import { historyListByToolApi } from '@/api/history.js'
+import { historyDetailApi } from '@/api/history.js'
 import { streamRequest } from '../api/stream'
 import { downloadOutput } from '@/utils/fileAction'
 import { requestFrame, cancelFrame } from '@/utils/animation'
@@ -954,9 +954,8 @@ watch(currentRouteQuery, (q) => {
 /** 按 id 拉取指定历史记录并回填（供「再次使用」进入时调用） */
 const applyHistoryById = async (historyId) => {
   try {
-    const res = await historyListByToolApi(toolId.value, 50)
-    const list = (res && res.data) || []
-    const found = list.find((h) => String(h.id) === String(historyId))
+    const res = await historyDetailApi(historyId)
+    const found = (res && res.data) || null
     if (!found) {
       uni.showToast({ title: '历史记录不存在或已删除', icon: 'none' })
       return

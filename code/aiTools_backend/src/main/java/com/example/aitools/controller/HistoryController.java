@@ -46,6 +46,17 @@ public class HistoryController {
     }
 
     /**
+     * 查询单条历史详情（详情页/「再次使用」使用）。
+     * <p>
+     * 归属校验在 Service 层完成：不属于当前用户与不存在返回同一错误，避免探测他人 id。
+     */
+    @GetMapping("/{id}")
+    public Result<HistoryVO> detail(@PathVariable Long id, HttpServletRequest request) {
+        Long userId = authUtil.getUserIdFromRequest(request);
+        return Result.success(historyService.getDetail(id, userId));
+    }
+
+    /**
      * 删除历史记录
      */
     @DeleteMapping("/{id}")

@@ -16,14 +16,6 @@
       </view>
     </view>
 
-    <!-- 分类筛选 -->
-    <scroll-view scroll-x class="hist-tabs">
-      <view v-for="t in tabs" :key="t.value" class="hist-tab"
-            :class="{ 'hist-tab--active': activeTab === t.value }"
-            @click="activeTab = t.value">
-        {{ t.label }}
-      </view>
-    </scroll-view>
 
     <!-- 列表（按天分组） -->
     <view v-if="loading" class="redesign-empty"><text class="redesign-empty__text">加载中…</text></view>
@@ -98,14 +90,9 @@ const loading = ref(false)
 const loadingMore = ref(false)
 const hasMore = ref(true)
 const historyList = ref([])
-const activeTab = ref('all')
 /** 每页条数 */
 const PAGE_SIZE = 10
 
-const tabs = [
-  { label: '全部', value: 'all' },
-  { label: 'AI办公', value: 'AI办公助手' }
-]
 
 const getToolName = (item) => item.toolName || item.aiCode || '未知工具'
 

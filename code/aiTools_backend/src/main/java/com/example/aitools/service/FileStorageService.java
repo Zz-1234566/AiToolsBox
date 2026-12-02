@@ -44,7 +44,7 @@ public interface FileStorageService {
      * 按对象 key 实时生成一个可访问 URL（查询历史记录等「读出即签发」的场景）。
      * <p>
      * 入参允许是完整 URL 或纯 key，内部统一经 {@link #toObjectKey} 还原，
-     * 因此<b>库内存的老数据（带 ?sign= 的过期 URL）也能直接传入</b>：
+     * 因此<b>库内存的老数据（带 q-signature / ?sign= 的过期 URL）也能直接传入</b>：
      * 剥掉旧签名 → 按当前有效期重新签发，返回一定可用的新链接。
      * <ul>
      *   <li>私有前缀（file/）→ 新签名 URL，有效期见 cos.signed-url-ttl-seconds</li>
@@ -52,6 +52,14 @@ public interface FileStorageService {
      * </ul>
      */
     String signUrl(String urlOrKey);
+
+    /**
+     * 删除存储对象（按 URL 或 key）。
+     * <p>
+     * 用于历史删除/写库失败补偿等清理场景；实现应尽力而为，
+     * 对象不存在或存储不可用时只记录日志，不阻断业务。
+     */
+    void delete(String urlOrKey);
 
     /**
      * 归一化前缀：去除首尾空白与斜杠，空串表示根目录
@@ -90,7 +98,7 @@ public interface FileStorageService {
      * <p>
      * 用于「库内存 key、查询时实时签发」的链路：
      * <pre>
-     * https://b.cos.ap-guangzhou.myqcloud.com/file/1/a.mp3?sign=xxx
+     * https://b.cos.ap-guangzhou.myqcloud.com/file/1/a.mp3?q-signature=xxx
      *   → file/1/a.mp3
      * </pre>
      * <p><b>入参两种形态都要兼容</b>（老数据带签名、新数据已是纯 key）：
