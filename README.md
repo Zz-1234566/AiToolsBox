@@ -76,6 +76,7 @@ Graduation project/
 | 11 | `sql/v1_2026_12_02_workflow_run_heartbeat.sql` | `sys_workflow_run` 加心跳列（中断恢复） |
 | 12 | `sql/v1_2026_12_02_user_profile_manual_keys.sql` | `sys_user_profile` 加 `manual_keys` 列（**缺失时画像接口与智能体运行会报 Unknown column**） |
 | 13 | `sql/v1_2026_12_03_fix_ai_model_comments.sql` | 修复 `sys_ai_model` / `sys_user_ai_model` 的中文注释乱码（幂等） |
+| 14 | `sql/v1_2026_12_04_switch_default_text_to_deepseek.sql` | 下线 MiniMax 配置，默认文本模型切到 `deepseek-chat`（Key 需自行配置） |
 
 ```bash
 # 登录 MySQL 后依次执行（务必带 utf8mb4，避免中文列注释写成乱码）
@@ -92,6 +93,7 @@ mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2
 mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_02_workflow_run_heartbeat.sql
 mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_02_user_profile_manual_keys.sql
 mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_03_fix_ai_model_comments.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_04_switch_default_text_to_deepseek.sql
 ```
 
 > 若历史脚本已用错误编码执行、注释显示为 `鏈嶅姟鍟?` 之类，执行
