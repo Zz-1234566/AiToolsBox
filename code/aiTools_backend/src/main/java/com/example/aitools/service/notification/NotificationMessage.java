@@ -22,6 +22,9 @@ public class NotificationMessage {
 
     private String linkId;
 
+    /** 业务幂等键，null=不去重 */
+    private String dedupeKey;
+
     /** 过期时间，null=不过期 */
     private LocalDateTime expireTime;
 }

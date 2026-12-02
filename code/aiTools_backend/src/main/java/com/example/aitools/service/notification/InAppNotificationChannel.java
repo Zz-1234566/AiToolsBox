@@ -20,7 +20,8 @@ public class InAppNotificationChannel implements NotificationChannel {
 
     @Override
     public void send(NotificationMessage message) {
-        notificationService.create(message.getUserId(), message.getType(), message.getTitle(),
-                message.getContent(), message.getLinkType(), message.getLinkId(), message.getExpireTime());
+        notificationService.createOnce(message.getUserId(), message.getType(), message.getTitle(),
+                message.getContent(), message.getLinkType(), message.getLinkId(),
+                message.getDedupeKey(), message.getExpireTime());
     }
 }

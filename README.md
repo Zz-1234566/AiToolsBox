@@ -78,6 +78,7 @@ Graduation project/
 | 13 | `sql/v1_2026_12_03_fix_ai_model_comments.sql` | 修复 `sys_ai_model` / `sys_user_ai_model` 的中文注释乱码（幂等） |
 | 14 | `sql/v1_2026_12_04_switch_default_text_to_deepseek.sql` | 下线 MiniMax 配置，默认文本模型切到 `deepseek-chat`（Key 需自行配置） |
 | 15 | `sql/v1_2026_12_05_notification_calendar.sql` | 站内通知 `sys_notification`、日程 `sys_schedule`、提醒 `sys_schedule_reminder` |
+| 16 | `sql/v1_2026_12_06_notification_dedupe.sql` | 通知表增加 `dedupe_key`，运行结束通知幂等 |
 
 ```bash
 # 登录 MySQL 后依次执行（务必带 utf8mb4，避免中文列注释写成乱码）
@@ -96,6 +97,7 @@ mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2
 mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_03_fix_ai_model_comments.sql
 mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_04_switch_default_text_to_deepseek.sql
 mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_05_notification_calendar.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_06_notification_dedupe.sql
 ```
 
 > 若历史脚本已用错误编码执行、注释显示为 `鏈嶅姟鍟?` 之类，执行
@@ -457,6 +459,7 @@ RMBG-1.4 的 ONNX 由 HF 官方镜像仓库直接提供：
 |---|---|
 | 消息通知 | 未读角标、全部/未读筛选、单条/全部已读、删除、业务跳转 |
 | 日程日历 | 月视图、当日列表、新建/编辑/删除、全天、提前提醒、简单重复（每天/每周/每月） |
+| 业务通知 | 工作流运行完成/部分完成/失败/取消、批量任务结束、智能体运行完成/失败/取消，均按「一次运行一条」写入，`dedupe_key` 幂等 |
 | 提醒送达 | `ScheduleReminderJob` 每分钟扫描 `sys_schedule_reminder`，条件更新 `sent 0→1` 抢占后写站内通知，多实例不重复 |
 | 渠道扩展 | `NotificationChannel` 接口 + `notification.channels` 配置；本期仅 `in-app`，邮件实现该接口即可接入，业务调用方不变 |
 

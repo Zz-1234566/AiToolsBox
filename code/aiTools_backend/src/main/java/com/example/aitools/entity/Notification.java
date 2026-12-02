@@ -31,6 +31,9 @@ public class Notification implements Serializable {
 
     private String linkId;
 
+    /** 业务幂等键：同一事件（如同一 runId）只通知一次 */
+    private String dedupeKey;
+
     /** 0未读 1已读 */
     private Integer isRead;
 

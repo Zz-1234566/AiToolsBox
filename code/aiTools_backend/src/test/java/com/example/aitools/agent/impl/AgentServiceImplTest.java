@@ -18,6 +18,7 @@ import com.example.aitools.service.AgentProfileService;
 import com.example.aitools.service.AgentSessionService;
 import com.example.aitools.service.FileStorageService;
 import com.example.aitools.service.ModelCredentialResolver;
+import com.example.aitools.service.notification.NotificationDispatcher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -61,6 +62,7 @@ class AgentServiceImplTest {
     private static final String TOOL_CALL = "{\"thought\":\"调工具\",\"action\":\"tool_call\","
             + "\"tool\":\"echo\",\"args\":{\"text\":\"hi\"}}";
 
+    @Mock private NotificationDispatcher notificationDispatcher;
     @Mock private AgentAiConfig aiConfig;
     @Mock private AiClient aiClient;
     @Mock private AgentToolCatalog catalog;
@@ -78,8 +80,8 @@ class AgentServiceImplTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        service = new AgentServiceImpl(aiConfig, aiClient, catalog, promptBuilder, credentialResolver,
-                runMapper, sessionService, profileService, skillRegistry, fileStorageService);
+        service = new AgentServiceImpl(notificationDispatcher, aiConfig, aiClient, catalog, promptBuilder,
+                credentialResolver, runMapper, sessionService, profileService, skillRegistry, fileStorageService);
 
         session = new AgentSession();
         session.setSessionId(SESSION_ID);

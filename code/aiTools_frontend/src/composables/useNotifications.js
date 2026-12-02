@@ -79,7 +79,12 @@ export function useNotifications() {
     } else if (item.linkType === 'agent') {
       uni.navigateTo({ url: '/pages/agent-history' })
     } else if (item.linkType === 'workflow') {
-      uni.navigateTo({ url: '/pages/workflow' })
+      const url = item.linkId
+        ? `/pages/workflow-run?runId=${encodeURIComponent(item.linkId)}`
+        : '/pages/workflow'
+      uni.navigateTo({ url })
+    } else if (item.linkType === 'batch') {
+      uni.navigateTo({ url: '/pages/history' })
     }
   }
 

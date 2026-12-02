@@ -11,6 +11,7 @@ import com.example.aitools.service.NotificationService;
 import com.example.aitools.vo.NotificationVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -26,6 +27,18 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     public void create(Long userId, String type, String title, String content,
                        String linkType, String linkId, LocalDateTime expireTime) {
+        insert(userId, type, title, content, linkType, linkId, null, expireTime);
+    }
+
+    @Override
+    public void createOnce(Long userId, String type, String title, String content,
+                           String linkType, String linkId, String dedupeKey, LocalDateTime expireTime) {
+        insert(userId, type, title, content, linkType, linkId,
+                dedupeKey == null || dedupeKey.isBlank() ? null : dedupeKey, expireTime);
+    }
+
+    private void insert(Long userId, String type, String title, String content,
+                        String linkType, String linkId, String dedupeKey, LocalDateTime expireTime) {
         if (userId == null) return;
         Notification n = new Notification();
         n.setUserId(userId);
@@ -34,10 +47,16 @@ public class NotificationServiceImpl implements NotificationService {
         n.setContent(content);
         n.setLinkType(linkType);
         n.setLinkId(linkId);
+        n.setDedupeKey(dedupeKey);
         n.setIsRead(0);
         n.setExpireTime(expireTime);
         n.setDr(Constants.DR_NORMAL);
-        notificationMapper.insert(n);
+        try {
+            notificationMapper.insert(n);
+        } catch (DuplicateKeyException e) {
+            // 同一业务事件已通知过：幂等跳过
+            log.debug("[notification] 重复通知已忽略 dedupeKey={}", dedupeKey);
+        }
     }
 
     @Override
