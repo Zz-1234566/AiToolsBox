@@ -3,7 +3,6 @@ package com.example.aitools.controller;
 import com.example.aitools.common.Constants;
 import com.example.aitools.common.Result;
 import com.example.aitools.common.ResultCode;
-import com.example.aitools.dto.FileUploadResponse;
 import com.example.aitools.exception.BusinessException;
 import com.example.aitools.service.FileStorageService;
 import com.example.aitools.service.convert.FileConvertCache;
@@ -32,7 +31,6 @@ import java.util.Map;
 public class FileConvertController {
 
     private final FileConvertService convertService;
-    private final FileStorageService fileStorageService;
     private final AuthUtil authUtil;
     /** 转换结果短期缓存：有 TTL、条目/字节上限，并由定时任务清理（旧 static Map 只增不减） */
     private final FileConvertCache convertCache;
@@ -122,9 +120,6 @@ public class FileConvertController {
         }
 
         FileConvertService.Converted converted = convertService.convert(token, target);
-        FileUploadResponse stored = fileStorageService.store(
-                converted.getBytes(), converted.getFileName(), null, "file");
-        stored.setFileUrl(FileStorageService.resolveFullUrl(stored.getFileUrl(), request));
 
         // 缓存字节供下载（文件名由服务端控制，避免浏览器用 COS 的 UUID 命名）
         String downloadToken = java.util.UUID.randomUUID().toString().replace("-", "");
@@ -132,7 +127,6 @@ public class FileConvertController {
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("fileName", converted.getFileName());
-        out.put("fileUrl", stored.getFileUrl());
         out.put("downloadToken", downloadToken);
         out.put("size", converted.getBytes().length);
         log.info("[file-convert] user={} {} -> {} size={}B", userId, token, target, converted.getBytes().length);
