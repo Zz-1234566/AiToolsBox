@@ -6,7 +6,7 @@
       </template>
     </PageHeader>
 
-    <scroll-view scroll-y class="cal-scroll">
+    <view class="cal-scroll">
       <view class="cal-card">
         <view class="cal-month">
           <text class="cal-nav" @click="prevMonth">‹</text>
@@ -62,7 +62,7 @@
       </view>
 
       <view class="safe-bottom"></view>
-    </scroll-view>
+    </view>
 
     <!-- 新建/编辑 -->
     <view v-if="form.visible" class="cal-mask" @click.self="form.visible = false">
@@ -237,7 +237,7 @@ onMounted(load)
 
 <style lang="scss" scoped>
 .cal { min-height: 100vh; background: var(--bg-page); display: flex; flex-direction: column; }
-.cal-scroll { flex: 1; height: 0; padding: 0 24rpx; box-sizing: border-box; }
+.cal-scroll { padding: 0 24rpx 40rpx; box-sizing: border-box; }
 .cal-add { font-size: 26rpx; color: var(--brand-primary); font-weight: 600; }
 
 .cal-card {

@@ -6,7 +6,7 @@
       </template>
     </PageHeader>
 
-    <scroll-view scroll-y class="nc-scroll">
+    <view class="nc-scroll">
       <view class="nc-tabs">
         <text class="nc-tab" :class="{ 'nc-tab--on': !unreadOnly }" @click="switchTab(false)">全部</text>
         <text class="nc-tab" :class="{ 'nc-tab--on': unreadOnly }" @click="switchTab(true)">未读{{ unread ? `(${unread})` : '' }}</text>
@@ -41,7 +41,7 @@
 
       <view v-if="list.length && !finished" class="nc-more" @click="load(false)">加载更多</view>
       <view class="safe-bottom"></view>
-    </scroll-view>
+    </view>
   </view>
 </template>
 
@@ -97,7 +97,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
 }
-.nc-scroll { flex: 1; height: 0; padding: 0 24rpx; box-sizing: border-box; }
+.nc-scroll { padding: 0 24rpx 40rpx; box-sizing: border-box; }
 .nc-readall { font-size: 24rpx; color: var(--brand-primary); font-weight: 600; }
 
 .nc-tabs { display: flex; gap: 16rpx; padding: 12rpx 0 20rpx; }

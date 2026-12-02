@@ -1,11 +1,11 @@
 <template>
-  <view class="themed-page" :style="themeStyle">
+  <view class="themed-page" :style="themeVarsFor('light')">
     <NotificationCenter skin="light" />
   </view>
 </template>
 
 <script setup>
-import { themeStyle } from '@/utils/theme'
+import { themeVarsFor } from '@/utils/theme'
 import NotificationCenter from '@/components/notification/NotificationCenter.vue'
 </script>
 

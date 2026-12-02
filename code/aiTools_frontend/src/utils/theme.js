@@ -141,6 +141,14 @@ const currentVars = reactive({ ...lightVars })
 export const themeStyle = computed(() => ({ ...currentVars }))
 
 /**
+ * 指定主题的变量快照：供“两套主题各一页”的页面固定自己的皮肤，
+ * 不受全局当前主题影响（页面内也不提供切换）。
+ */
+export function themeVarsFor(id) {
+  return { ...(id === 'brutal' ? brutalVars : lightVars) }
+}
+
+/**
  * H5 端兜底：把变量写到 documentElement。
  *
  * App 端逻辑层没有 document，这里直接跳过（App 端靠 themeStyle 绑定生效）。
