@@ -39,16 +39,21 @@ public class FileConvertCache {
 
     private final Map<String, Entry> cache = new ConcurrentHashMap<>();
 
+    /** 写入序号：同一毫秒内写入多条时，淘汰顺序仍然稳定（FIFO） */
+    private final java.util.concurrent.atomic.AtomicLong sequence = new java.util.concurrent.atomic.AtomicLong();
+
     /** 一条缓存记录（不可变） */
     public static final class Entry {
         private final String fileName;
         private final byte[] bytes;
         private final long createdAt;
+        private final long seq;
 
-        Entry(String fileName, byte[] bytes, long createdAt) {
+        Entry(String fileName, byte[] bytes, long createdAt, long seq) {
             this.fileName = fileName;
             this.bytes = bytes;
             this.createdAt = createdAt;
+            this.seq = seq;
         }
 
         public String getFileName() {
@@ -69,7 +74,8 @@ public class FileConvertCache {
         if (token == null || token.isBlank() || bytes == null) {
             return;
         }
-        cache.put(token, new Entry(fileName, bytes, System.currentTimeMillis()));
+        cache.put(token, new Entry(fileName, bytes,
+                System.currentTimeMillis(), sequence.incrementAndGet()));
         purgeExpired();
         evictUntilWithinLimits();
     }
@@ -113,7 +119,8 @@ public class FileConvertCache {
             return;
         }
         List<Map.Entry<String, Entry>> entries = new ArrayList<>(cache.entrySet());
-        entries.sort(Comparator.comparingLong(e -> e.getValue().createdAt));
+        // 先按写入序号（稳定 FIFO）；createdAt 仅用于展示/调试
+        entries.sort(Comparator.comparingLong(e -> e.getValue().seq));
         int idx = 0;
         while (idx < entries.size()
                 && (cache.size() > maxEntries || totalBytes() > maxTotalBytes)) {
