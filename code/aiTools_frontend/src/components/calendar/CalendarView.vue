@@ -260,7 +260,7 @@ onMounted(load)
 
 <style lang="scss" scoped>
 .cal { min-height: 100vh; background: var(--bg-page); display: flex; flex-direction: column; }
-.cal-scroll { padding: 0 24rpx 40rpx; box-sizing: border-box; }
+.cal-scroll { padding: 24rpx 24rpx 40rpx; box-sizing: border-box; }
 .cal-add { font-size: 26rpx; color: var(--brand-primary); font-weight: 600; }
 
 .cal-card {
