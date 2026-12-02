@@ -56,6 +56,15 @@ public class ExecutorConfig {
     public static final String PROFILE_EXECUTOR = "profileExecutor";
 
     /**
+     * 工作流线程池 bean 名。
+     * <p>
+     * <b>为什么单开</b>：一次工作流运行是「多文件 × 多节点」的串行执行，可能占住线程数分钟；
+     * 复用 {@link #STREAM_EXECUTOR} 会在并发运行多时把「一问一答」的工具 SSE 挤到排队，
+     * 且排队期间不产生任何帧，前端只能干等。
+     */
+    public static final String WORKFLOW_EXECUTOR = "workflowExecutor";
+
+    /**
      * 批量任务池的<b>最大线程数</b>（= 同时处理的重任务数上限）。
      *
      * <p><b>为什么必须限制</b>：批量任务里最吃内存的不是上传（文件已流式落盘），
@@ -133,6 +142,23 @@ public class ExecutorConfig {
         executor.setAwaitTerminationSeconds(30);
         executor.initialize();
         log.info("Agent executor initialized: core=2, max=4, queue=20");
+        return executor.getThreadPoolExecutor();
+    }
+
+    @Bean(name = WORKFLOW_EXECUTOR)
+    public ExecutorService workflowExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        // 与智能体池同量级：长任务、低并发；排队 20 足够（超出直接 503，前端有明确提示）
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(20);
+        executor.setKeepAliveSeconds(120);
+        executor.setThreadNamePrefix("workflow-run-");
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy());
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(30);
+        executor.initialize();
+        log.info("Workflow executor initialized: core=2, max=4, queue=20");
         return executor.getThreadPoolExecutor();
     }
 

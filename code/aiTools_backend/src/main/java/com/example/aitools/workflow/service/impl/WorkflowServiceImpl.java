@@ -54,8 +54,8 @@ public class WorkflowServiceImpl implements WorkflowService {
     private final WorkflowValidator workflowValidator;
     private final WorkflowEngine workflowEngine;
     private final ObjectMapper objectMapper;
-    /** SSE 流式任务线程池（与工具流式接口共用） */
-    @Qualifier(ExecutorConfig.STREAM_EXECUTOR)
+    /** 工作流专用线程池：长任务不占「一问一答」的工具 SSE 池 */
+    @Qualifier(ExecutorConfig.WORKFLOW_EXECUTOR)
     private final java.util.concurrent.Executor streamExecutor;
 
     // ==================== 保存 ====================
