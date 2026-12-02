@@ -774,12 +774,14 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_run` (
   `duration`       INT          DEFAULT 0 COMMENT '总耗时（毫秒）',
   `error_msg`      VARCHAR(500) DEFAULT NULL COMMENT '整体错误信息',
   `create_time`    DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `heartbeat_at`   DATETIME     DEFAULT NULL COMMENT '最近心跳（运行中按节点刷新；用于回收悬挂运行）',
   `finished_at`    DATETIME     DEFAULT NULL COMMENT '完成时间',
   `dr`             TINYINT      DEFAULT 0 COMMENT '逻辑删除：0正常 1删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_run_id` (`run_id`),
   KEY `idx_workflow_id` (`workflow_id`),
-  KEY `idx_user_time` (`user_id`, `create_time`)
+  KEY `idx_user_time` (`user_id`, `create_time`),
+  KEY `idx_status_heartbeat` (`status`, `heartbeat_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流运行历史表';
 
 

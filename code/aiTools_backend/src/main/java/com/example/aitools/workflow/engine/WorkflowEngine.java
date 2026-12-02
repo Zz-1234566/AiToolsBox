@@ -263,6 +263,25 @@ public class WorkflowEngine {
                                                Long userId, String runId,
                                                Map<String, List<String>> inputFileNames,
                                                PresetOutputs preset) {
+        return executeWithProgress(plan, sourceInputs, listener, userId, runId,
+                inputFileNames, preset, () -> false);
+    }
+
+    /**
+     * 流式执行（带取消信号）。
+     * <p>
+     * {@code cancelled} 在每个文件、每个节点执行前检查：SSE 超时后由上层置位，
+     * 线程在最近的检查点停止，避免「前端已超时、后端还在跑并计费」。
+     *
+     * @throws WorkflowCancelledException 取消信号被置位时抛出，由调用方落「已取消/超时」终态
+     */
+    public ExecutionResult executeWithProgress(WorkflowValidator.Plan plan,
+                                               Map<String, List<String>> sourceInputs,
+                                               ProgressListener listener,
+                                               Long userId, String runId,
+                                               Map<String, List<String>> inputFileNames,
+                                               PresetOutputs preset,
+                                               java.util.function.BooleanSupplier cancelled) {
         long start = System.currentTimeMillis();
 
         // 汇总容器：nodeId -> WorkflowNodeResult（outputs 按文件顺序累加）
@@ -318,6 +337,9 @@ public class WorkflowEngine {
 
         // 2) 逐文件串行：每个文件独立构建 outputsByNode，跑完整条链
         for (int fi = 0; fi < fileTotal; fi++) {
+            if (cancelled != null && cancelled.getAsBoolean()) {
+                throw new WorkflowCancelledException();
+            }
             if (listener != null) listener.onFileStart(fi, fileTotal);
 
             Map<String, List<String>> outputsByNode = new HashMap<>();
@@ -339,6 +361,9 @@ public class WorkflowEngine {
 
             for (List<WorkflowNode> level : plan.levels) {
                 for (WorkflowNode node : level) {
+                    if (cancelled != null && cancelled.getAsBoolean()) {
+                        throw new WorkflowCancelledException();
+                    }
                     String nodeId = node.getNodeId();
                     WorkflowNodeResult agg = results.computeIfAbsent(nodeId, k -> {
                         WorkflowNodeResult nr = new WorkflowNodeResult();
@@ -606,5 +631,12 @@ public class WorkflowEngine {
         public int depth;
         public int duration;
         public int status;
+    }
+
+    /** 运行被取消（SSE 超时等）：由上层落终态，不按节点失败处理 */
+    public static class WorkflowCancelledException extends RuntimeException {
+        public WorkflowCancelledException() {
+            super("运行已取消");
+        }
     }
 }

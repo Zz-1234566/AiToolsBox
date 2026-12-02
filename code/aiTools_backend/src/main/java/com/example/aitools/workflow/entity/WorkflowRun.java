@@ -57,6 +57,12 @@ public class WorkflowRun implements Serializable {
 
     private LocalDateTime createTime;
 
+    /**
+     * 最近心跳：运行中每完成一个节点/文件刷新一次。
+     * <p>用于回收进程崩溃后永远停在 RUNNING 的记录（只看 create_time 会误杀长任务）。
+     */
+    private LocalDateTime heartbeatAt;
+
     private LocalDateTime finishedAt;
 
     @TableLogic

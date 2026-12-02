@@ -55,7 +55,7 @@ class WorkflowSseErrorTest {
     void runStreamValidationErrorBecomesFrame() {
         doThrow(new BusinessException(ResultCode.WORKFLOW_INVALID.getCode(),
                 "存在起始节点未填写输入，请先填写或上传"))
-                .when(workflowService).runStream(anyLong(), anyString(), any(), any());
+                .when(workflowService).runStream(anyLong(), anyString(), any(), any(), any());
 
         Object out = controller.runStream("wf1", new WorkflowRunRequest(), request);
 
@@ -74,7 +74,7 @@ class WorkflowSseErrorTest {
     @DisplayName("run/resume 校验失败：同样返回 error 帧")
     void resumeValidationErrorBecomesFrame() {
         doThrow(new BusinessException(ResultCode.WORKFLOW_INVALID.getCode(), "该运行没有节点结果"))
-                .when(workflowService).runStreamResume(anyLong(), anyString(), any(), any());
+                .when(workflowService).runStreamResume(anyLong(), anyString(), any(), any(), any());
 
         Object out = controller.runResume("wf1", new WorkflowResumeRequest(), request);
 

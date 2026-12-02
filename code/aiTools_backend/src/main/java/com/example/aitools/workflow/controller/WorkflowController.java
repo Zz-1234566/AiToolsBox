@@ -87,8 +87,11 @@ public class WorkflowController {
         Long userId = authUtil.getUserIdFromRequest(request);
         org.springframework.web.servlet.mvc.method.annotation.SseEmitter emitter =
                 new org.springframework.web.servlet.mvc.method.annotation.SseEmitter(10 * 60 * 1000L);
+        java.util.concurrent.atomic.AtomicBoolean cancelFlag =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
         emitter.onTimeout(() -> {
-            log.warn("[workflow] SSE 超时 workflowId={}", workflowId);
+            log.warn("[workflow] SSE 超时，通知引擎停止 workflowId={}", workflowId);
+            cancelFlag.set(true);
             try {
                 emitter.send(org.springframework.web.servlet.mvc.method.annotation.SseEmitter
                         .event().data("{\"type\":\"error\",\"message\":\"运行超时，请稍后重试\"}"));
@@ -103,7 +106,7 @@ public class WorkflowController {
         // 返回的 Result 无法按该媒体类型写出，前端只会收到 406 空响应（「请求失败（406）」）。
         // 因此这里把业务异常转成 SSE error 帧，前端能直接展示原因。
         try {
-            workflowService.runStream(userId, workflowId, body, emitter);
+            workflowService.runStream(userId, workflowId, body, emitter, cancelFlag);
         } catch (com.example.aitools.exception.BusinessException e) {
             log.warn("[workflow] 启动校验失败 workflowId={}: {}", workflowId, e.getMessage());
             return errorResponse(e.getMessage());
@@ -159,8 +162,11 @@ public class WorkflowController {
         Long userId = authUtil.getUserIdFromRequest(request);
         org.springframework.web.servlet.mvc.method.annotation.SseEmitter emitter =
                 new org.springframework.web.servlet.mvc.method.annotation.SseEmitter(10 * 60 * 1000L);
+        java.util.concurrent.atomic.AtomicBoolean cancelFlag =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
         emitter.onTimeout(() -> {
-            log.warn("[workflow] 节点重跑 SSE 超时 workflowId={}", workflowId);
+            log.warn("[workflow] 节点重跑 SSE 超时，通知引擎停止 workflowId={}", workflowId);
+            cancelFlag.set(true);
             try {
                 emitter.send(org.springframework.web.servlet.mvc.method.annotation.SseEmitter
                         .event().data("{\"type\":\"error\",\"message\":\"运行超时，请稍后重试\"}"));
@@ -172,7 +178,7 @@ public class WorkflowController {
         emitter.onError(t -> log.warn("[workflow] 节点重跑 SSE 连接异常: {}",
                 t == null ? "unknown" : t.getMessage(), t));
         try {
-            workflowService.runStreamResume(userId, workflowId, body, emitter);
+            workflowService.runStreamResume(userId, workflowId, body, emitter, cancelFlag);
         } catch (com.example.aitools.exception.BusinessException e) {
             log.warn("[workflow] 重跑校验失败 workflowId={}: {}", workflowId, e.getMessage());
             return errorResponse(e.getMessage());

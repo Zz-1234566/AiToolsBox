@@ -170,6 +170,7 @@ public class WorkflowServiceImpl implements WorkflowService {
         run.setDuration(0);
         run.setInputSnapshot(writeJson(sourceInputs));
         run.setInputFileNames(writeFileNamesJson(sourceFileNames(request)));
+        run.setHeartbeatAt(LocalDateTime.now());
         workflowRunMapper.insert(run);
 
         // 执行
@@ -206,7 +207,8 @@ public class WorkflowServiceImpl implements WorkflowService {
 
     @Override
     public void runStream(Long userId, String workflowId, WorkflowRunRequest request,
-                          org.springframework.web.servlet.mvc.method.annotation.SseEmitter emitter) {
+                          org.springframework.web.servlet.mvc.method.annotation.SseEmitter emitter,
+                          java.util.concurrent.atomic.AtomicBoolean cancelFlag) {
         // 1) 同步校验（在请求线程内完成，异常可直接被 GlobalExceptionHandler 捕获）
         Workflow wf = getOwned(userId, workflowId);
         List<WorkflowNode> nodes = parseNodes(wf.getNodes());
@@ -236,6 +238,7 @@ public class WorkflowServiceImpl implements WorkflowService {
         run.setDuration(0);
         run.setInputSnapshot(writeJson(sourceInputs));
         run.setInputFileNames(writeFileNamesJson(sourceFileNames(request)));
+        run.setHeartbeatAt(LocalDateTime.now());
         workflowRunMapper.insert(run);
 
         // 3) 异步执行 + 实时推送
@@ -253,8 +256,10 @@ public class WorkflowServiceImpl implements WorkflowService {
                         new java.util.concurrent.ConcurrentHashMap<>());
 
                 WorkflowEngine.ExecutionResult er = workflowEngine.executeWithProgress(
-                        plan, sourceInputs, buildProgressListener(emitter, nodeNameMap, chunkedNodeIds),
-                        userId, run.getRunId(), sourceFileNames(request));
+                        plan, sourceInputs,
+                        buildProgressListener(emitter, nodeNameMap, chunkedNodeIds, run.getRunId()),
+                        userId, run.getRunId(), sourceFileNames(request), null,
+                        cancelFlag == null ? () -> false : cancelFlag::get);
 
                 // 4) 落库终态
                 persistTerminal(run, er);
@@ -268,6 +273,15 @@ public class WorkflowServiceImpl implements WorkflowService {
                 done.put("duration", er.duration);
                 sendEvent(emitter, done);
                 emitter.complete();
+            } catch (WorkflowEngine.WorkflowCancelledException ce) {
+                log.warn("[workflow] 运行超时取消 runId={}", run.getRunId());
+                persistCancelled(run);
+                try {
+                    sendEvent(emitter, Map.of("type", "error", "message", "运行超时，已停止"));
+                    emitter.complete();
+                } catch (Exception ignore) {
+                    log.warn("[workflow] 取消帧推送失败（连接可能已关闭） runId={}", run.getRunId());
+                }
             } catch (Exception e) {
                 log.error("[workflow] 流式运行异常 workflowId={}", workflowId, e);
                 // 落库失败态
@@ -331,7 +345,8 @@ public class WorkflowServiceImpl implements WorkflowService {
     @Override
     public void runStreamResume(Long userId, String workflowId,
                                com.example.aitools.workflow.dto.WorkflowResumeRequest request,
-                               org.springframework.web.servlet.mvc.method.annotation.SseEmitter emitter) {
+                               org.springframework.web.servlet.mvc.method.annotation.SseEmitter emitter,
+                               java.util.concurrent.atomic.AtomicBoolean cancelFlag) {
         if (request == null || request.getRunId() == null || request.getRunId().isBlank()) {
             throw new BusinessException(ResultCode.PARAM_MISSING.getCode(), "请指定要续跑的运行记录");
         }
@@ -429,6 +444,7 @@ public class WorkflowServiceImpl implements WorkflowService {
         run.setDuration(0);
         run.setInputSnapshot(writeJson(sourceInputs));
         run.setInputFileNames(prev.getInputFileNames());
+        run.setHeartbeatAt(LocalDateTime.now());
         workflowRunMapper.insert(run);
         log.info("[workflow] 节点重跑 workflowId={} userId={} fromNodeId={} prevRunId={} newRunId={} upstream={}",
                 workflowId, userId, fromNodeId, prev.getRunId(), run.getRunId(), upstream);
@@ -444,8 +460,10 @@ public class WorkflowServiceImpl implements WorkflowService {
                         new java.util.concurrent.ConcurrentHashMap<>());
 
                 WorkflowEngine.ExecutionResult er = workflowEngine.executeWithProgress(
-                        resumed, sourceInputs, buildProgressListener(emitter, nodeNameMap, chunkedNodeIds),
-                        userId, run.getRunId(), parseFileNames(prev.getInputFileNames()), preset);
+                        resumed, sourceInputs,
+                        buildProgressListener(emitter, nodeNameMap, chunkedNodeIds, run.getRunId()),
+                        userId, run.getRunId(), parseFileNames(prev.getInputFileNames()), preset,
+                        cancelFlag == null ? () -> false : cancelFlag::get);
 
                 persistTerminal(run, er);
 
@@ -458,6 +476,15 @@ public class WorkflowServiceImpl implements WorkflowService {
                 done.put("duration", er.duration);
                 sendEvent(emitter, done);
                 emitter.complete();
+            } catch (WorkflowEngine.WorkflowCancelledException ce) {
+                log.warn("[workflow] 重跑超时取消 runId={}", run.getRunId());
+                persistCancelled(run);
+                try {
+                    sendEvent(emitter, Map.of("type", "error", "message", "运行超时，已停止"));
+                    emitter.complete();
+                } catch (Exception ignore) {
+                    log.warn("[workflow] 取消帧推送失败（连接可能已关闭） runId={}", run.getRunId());
+                }
             } catch (Exception e) {
                 log.error("[workflow] 节点重跑异常 workflowId={} fromNodeId={}", workflowId, fromNodeId, e);
                 try {
@@ -584,10 +611,12 @@ public class WorkflowServiceImpl implements WorkflowService {
     private WorkflowEngine.ProgressListener buildProgressListener(
             org.springframework.web.servlet.mvc.method.annotation.SseEmitter emitter,
             Map<String, String> nodeNameMap,
-            java.util.Set<String> chunkedNodeIds) {
+            java.util.Set<String> chunkedNodeIds,
+            String runId) {
         return new WorkflowEngine.ProgressListener() {
                                     @Override
                                     public void onFileStart(int fileIndex, int fileTotal) {
+                                        touchRun(runId);
                                         sendEvent(emitter, Map.of("type", "file_start",
                                                 "fileIndex", fileIndex, "fileTotal", fileTotal));
                                     }
@@ -661,7 +690,37 @@ public class WorkflowServiceImpl implements WorkflowService {
                                 run.setErrorMsg(reason);
                             }
                         }
-                        workflowRunMapper.updateById(run);
+                        // 终态只从「运行中」进入：回收任务/重复收尾不会互相覆盖
+                        workflowRunMapper.update(run, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<WorkflowRun>()
+                                .eq(WorkflowRun::getRunId, run.getRunId())
+                                .eq(WorkflowRun::getStatus, WorkflowRunStatusEnum.RUNNING.getCode()));
+    }
+
+    /** 运行超时取消：落 CANCELLED 终态（条件更新，避免覆盖已写终态） */
+    private void persistCancelled(WorkflowRun run) {
+        try {
+            workflowRunMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<WorkflowRun>()
+                    .eq(WorkflowRun::getRunId, run.getRunId())
+                    .eq(WorkflowRun::getStatus, WorkflowRunStatusEnum.RUNNING.getCode())
+                    .set(WorkflowRun::getStatus, WorkflowRunStatusEnum.CANCELLED.getCode())
+                    .set(WorkflowRun::getErrorMsg, "运行超时，已停止")
+                    .set(WorkflowRun::getFinishedAt, LocalDateTime.now()));
+        } catch (Exception e) {
+            log.warn("[workflow] 取消终态落库失败 runId={}", run.getRunId(), e);
+        }
+    }
+
+    /** 心跳：运行中每条进度刷新一次，供回收任务判断是否还活着（失败只告警） */
+    private void touchRun(String runId) {
+        if (runId == null) return;
+        try {
+            workflowRunMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<WorkflowRun>()
+                    .eq(WorkflowRun::getRunId, runId)
+                    .eq(WorkflowRun::getStatus, WorkflowRunStatusEnum.RUNNING.getCode())
+                    .set(WorkflowRun::getHeartbeatAt, LocalDateTime.now()));
+        } catch (Exception e) {
+            log.warn("[workflow] 心跳写入失败 runId={}: {}", runId, e.getMessage());
+        }
     }
 
     /** 取第一个失败节点的错误信息（没有则返回 null） */
