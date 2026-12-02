@@ -917,8 +917,8 @@ public class AgentToolCatalog {
         }
         try {
             byte[] src = nodeExecutor.toMultipartFile(input, "input.bin").getBytes();
-            // 附件地址带签名参数（xxx.docx?sign=...），必须去掉查询串再取文件名，
-            // 否则转换服务会拿「带 ?sign=」的名字去落盘，后续找不到文件。
+            // 附件地址带签名参数（xxx.docx?q-signature=...），必须去掉查询串再取文件名，
+            // 否则转换服务会拿「带查询串」的名字去落盘，后续找不到文件。
             String clean = input;
             int q = clean.indexOf('?');
             if (q > 0) {

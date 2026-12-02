@@ -85,6 +85,8 @@ verify-code:
 aitools:
   crypto:
     sys-ai-model-key: ${SYS_AI_MODEL_KEY:}
+    # 一次性把 sys_ai_model.api_key 明文加密到 api_key_encrypted；迁移完改回 false
+    migrate-system-keys: ${MIGRATE_SYSTEM_MODEL_KEYS:false}
 
 # AI 模型配置（OpenAI 兼容协议，统一走 OpenCode Go 套餐）
 ai:

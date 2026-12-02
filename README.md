@@ -69,6 +69,12 @@ Graduation project/
 | 4 | `sql/v1_2026_10_12_ai_model_deepseek_seed.sql` | DeepSeek 模型注册（BYOK，Key 字段全为 NULL，用户在「我的 AI 模型」页自配） |
 | 5 | `sql/v1_2026_10_12_image_bg_remover_seed.sql` | 图片背景去除工具的 seed |
 | 6 | `sql/v1_2026_10_26_batch_task_error_msg.sql` | `sys_batch_task` 加 `error_msg` 列（**批量任务依赖此列**，见下） |
+| 7 | `sql/v1_2026_10_27_agent_run.sql` | 建 `sys_agent_run`（智能体运行记录） |
+| 8 | `sql/v1_2026_11_23_agent_session.sql` | 建 `sys_agent_session` / `sys_agent_message` / `sys_user_profile`（智能体会话与用户画像） |
+| 9 | `sql/v1_2026_12_01_agent_message_meta_mediumtext.sql` | `sys_agent_message.meta` 改 `MEDIUMTEXT`（长会话附件元数据） |
+| 10 | `sql/v1_2026_12_01_agent_run_heartbeat.sql` | `sys_agent_run` 加心跳列（中断恢复） |
+| 11 | `sql/v1_2026_12_02_workflow_run_heartbeat.sql` | `sys_workflow_run` 加心跳列（中断恢复） |
+| 12 | `sql/v1_2026_12_02_user_profile_manual_keys.sql` | `sys_user_profile` 加 `manual_keys` 列（**缺失时画像接口与智能体运行会报 Unknown column**） |
 
 ```bash
 # 登录 MySQL 后依次执行
@@ -78,6 +84,12 @@ mysql -u root -p < code/aiTools_backend/sql/v1_2026_10_12_ai_model_seeds.sql
 mysql -u root -p < code/aiTools_backend/sql/v1_2026_10_12_ai_model_deepseek_seed.sql
 mysql -u root -p < code/aiTools_backend/sql/v1_2026_10_12_image_bg_remover_seed.sql
 mysql -u root -p < code/aiTools_backend/sql/v1_2026_10_26_batch_task_error_msg.sql
+mysql -u root -p < code/aiTools_backend/sql/v1_2026_10_27_agent_run.sql
+mysql -u root -p < code/aiTools_backend/sql/v1_2026_11_23_agent_session.sql
+mysql -u root -p < code/aiTools_backend/sql/v1_2026_12_01_agent_message_meta_mediumtext.sql
+mysql -u root -p < code/aiTools_backend/sql/v1_2026_12_01_agent_run_heartbeat.sql
+mysql -u root -p < code/aiTools_backend/sql/v1_2026_12_02_workflow_run_heartbeat.sql
+mysql -u root -p < code/aiTools_backend/sql/v1_2026_12_02_user_profile_manual_keys.sql
 ```
 
 > ⚠️ **漏执行第 5 个脚本的后果**：`sys_batch_task` 缺 `error_msg` 列 →
@@ -184,7 +196,9 @@ powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter 'ProcessId
 | `AI_OPENCODEGO_API_URL` / `AI_OPENCODEGO_API_KEY` / `AI_OPENCODEGO_MODEL` | ✅ | 智能体（ReAct 循环）专用模型，同上套餐；`/source` 需支持工具调用 | 同上 |
 | `ASR_TENCENT_ENABLED` / `ASR_APP_ID` / `ASR_SECRET_ID` / `ASR_SECRET_KEY` / `ASR_REGION` | ⛔ 可选 | 腾讯云语音识别通道；`ASR_SECRET_*` 留空自动复用 `COS_SECRET_*` | 腾讯云语音识别控制台 |
 | `ASR_FFMPEG_PATH` | ⛔ 可选 | ffmpeg 可执行文件路径，留空走系统 PATH | 自设 |
-| `SYS_AI_MODEL_KEY` | ⛔ 可选 | 系统 AI 模型注册表 `sys_ai_model` 的密钥加密主密钥 | 自设 |
+| `SYS_AI_MODEL_KEY` | ✅ | 系统 AI 模型注册表 `sys_ai_model` 的密钥加密主密钥（32 字节随机数的 Base64）。**缺失/非法时后端拒绝启动**；生成：`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` | 自设 |
+| `FILE_PUBLIC_BASE_URL` | ⛔ 可选 | 本地存储（`cos.enabled=false`）对外基址，如 `http://192.168.1.100:8080`。**App 真机/跨端访问本地文件时必填**，留空则产物与历史文件返回相对路径 | 自设 |
+| `MIGRATE_SYSTEM_MODEL_KEYS` | ⛔ 可选 | **一次性**：启动时把 `sys_ai_model.api_key` 的存量明文加密到 `api_key_encrypted` 并清空明文。确认日志出现 `[key-migration] 完成` 后改回 `false`；使用当前 `SYS_AI_MODEL_KEY`，之后轮换主密钥需重新迁移 | 自设 |
 
 > ⚠️ **AI 调用通道**：
 > - 文本 / 工作流节点 / 多模态读图 → `ai.text` 与 `ai.vision`（`AI_LLM_*`）
@@ -492,7 +506,7 @@ error        {message}          -- 校验失败 / 执行失败 / 超时取消
 | 动作协议 | 模型输出**文本 JSON**（`{"thought":..,"action":"tool_call","tool":..,"args":{..}}` / `{"action":"final","output":..}`），解析器带容错（代码围栏、前后废话、字符串里的花括号） |
 | 执行循环 | ReAct 单循环，**四条硬约束**：步数 ≤ 20、解析失败只纠正 1 次、连续工具失败 2 次即停、工具结果回灌前截断 2000 字；运行中每步刷新心跳，悬挂记录由周期任务回收 |
 | 附件 | 先 `POST /api/file/upload` 上传拿 URL，智能体只收 JSON（App 端 SSE 走 renderjs 层，带不了 multipart）；模型侧只见 `file_1`/`file_2` 这样的稳定 ID |
-| BYOK | 支持用户自带模型 Key（`ModelCredentialResolver`）—— 智能体最烧 token，必须让用户能用自己的额度 |
+| BYOK | 支持用户自带模型 Key（`ModelCredentialResolver`）。优先级：显式选择的模型 → 智能体专用通道（`AI_OPENCODEGO_*`）→ 用户默认模型 → 系统默认；未显式选模型时环境变量通道优先，因为它保证工具调用能力 |
 | 运行记录 | `sys_agent_run` 表，`steps` 存每一步（想什么/调了什么/结果/耗时），前端「智能体记录」页可回看 |
 
 | 接口 | 说明 |
@@ -552,9 +566,9 @@ error        {message}          -- 校验失败 / 执行失败 / 超时取消
 
 | 模块 | 接口前缀 | 说明 |
 |---|---|---|
-| 用户 | `/api/user` | 登录/注册/找回账号/改密/资料（JWT 鉴权） |
+| 用户 | `/api/user` | 登录/注册/找回账号/改密/资料（JWT 鉴权）。登录同一账号 15 分钟内失败 5 次会临时锁定；找回账号需先通过 `POST /api/mail/send-code`（type=`find-account`）验证邮箱归属 |
 | 我的 AI 模型 | `/api/user-ai-model` | 用户自填 Key 的模型 CRUD + 设默认（见「用户自选 AI 模型」） |
-| 历史记录 | `/api/history` | 工具调用历史（主表 + 明细 + 文件） |
+| 历史记录 | `/api/history` | 工具调用历史（主表 + 明细 + 文件）；`GET /api/history/{id}` 单条详情（带归属校验，详情页不再受列表 50 条上限影响） |
 | 提示词 | `/api/prompt` | 系统提示词查询 + 用户自定义提示词 CRUD + AI 生成 |
 | 收藏 | `/api/favorite` | 工具/提示词收藏（`sys_user_favorite`，DDL 见 `sql/init.sql`） |
 | 图片处理 | `/api/ai-office/image-bg-remover` | 人像分割（本地 ONNX 离线推理） |
@@ -780,7 +794,7 @@ Tomcat 请求结束就清理 multipart 临时文件
 
 ### 1. COS 签名 URL 有效期偏短（工作流运行时可能失效）
 
-**现象**：上传文件的接口返回的是**带签名的临时 URL**（`?sign=...&q-sign-time=...`），有效期由 `cos.signed-url-ttl-seconds` 控制，**默认仅 300 秒（5 分钟）**。
+**现象**：上传文件的接口返回的是**带签名的临时 URL**（腾讯云 SDK 输出 `q-sign-algorithm=...&q-sign-time=...&q-signature=...`，旧样例写作 `?sign=...`），有效期由 `cos.signed-url-ttl-seconds` 控制（默认 3600 秒，以配置为准）。
 
 **影响场景**：工作流（`workflow`）运行时，后端按用户上传时返回的 `fileUrl` 去读取文件。若用户**上传后停留超过 5 分钟再点「开始运行」**，签名过期 → 读文件 403 → 节点执行失败。
 
