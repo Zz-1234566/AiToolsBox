@@ -82,6 +82,8 @@ class AgentServiceImplTest {
     void setUp() throws Exception {
         service = new AgentServiceImpl(notificationDispatcher, aiConfig, aiClient, catalog, promptBuilder,
                 credentialResolver, runMapper, sessionService, profileService, skillRegistry, fileStorageService);
+        service = new AgentServiceImpl(aiConfig, aiClient, catalog, promptBuilder, credentialResolver,
+                runMapper, sessionService, profileService, skillRegistry, fileStorageService);
 
         session = new AgentSession();
         session.setSessionId(SESSION_ID);

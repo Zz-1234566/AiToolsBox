@@ -5,8 +5,6 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.example.aitools.common.BatchTaskStatusEnum;
 import com.example.aitools.entity.BatchTask;
 import com.example.aitools.mapper.BatchTaskMapper;
-import com.example.aitools.service.notification.NotificationDispatcher;
-import com.example.aitools.service.notification.NotificationMessage;
 import com.example.aitools.service.BatchTaskService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +24,6 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class BatchTaskServiceImpl implements BatchTaskService {
-    private final NotificationDispatcher notificationDispatcher;
 
     private final BatchTaskMapper batchTaskMapper;
 
@@ -99,39 +96,6 @@ public class BatchTaskServiceImpl implements BatchTaskService {
                .set(BatchTask::getErrorMsg, errorMsg)
                .set(BatchTask::getFinishedAt, LocalDateTime.now());
         batchTaskMapper.update(null, wrapper);
-        notifyFinished(batchId, status, successCount, failCount);
-    }
-
-    /** 批量任务结束通知：整批一条，dedupe_key 防止兜底重复收尾重复通知 */
-    private void notifyFinished(String batchId, int status, int successCount, int failCount) {
-        try {
-            BatchTask task = getByBatchId(batchId);
-            if (task == null || task.getUserId() == null) {
-                return;
-            }
-            String title;
-            if (status == STATUS_COMPLETED) {
-                title = "批量任务已完成";
-            } else if (status == STATUS_PARTIAL) {
-                title = "批量任务部分完成";
-            } else {
-                title = "批量任务失败";
-            }
-            String content = "工具：" + task.getToolCode()
-                    + "，成功 " + successCount + " 个，失败 " + failCount + " 个";
-            notificationDispatcher.send(NotificationMessage.builder()
-                    .userId(task.getUserId())
-                    .type("batch")
-                    .title(title)
-                    .content(content)
-                    .linkType("batch")
-                    .linkId(batchId)
-                    .dedupeKey("batch:" + batchId)
-                    .expireTime(LocalDateTime.now().plusDays(30))
-                    .build());
-        } catch (Exception e) {
-            log.warn("[B2] 批量任务通知发送失败 batchId={}: {}", batchId, e.getMessage());
-        }
     }
 
     @Override
