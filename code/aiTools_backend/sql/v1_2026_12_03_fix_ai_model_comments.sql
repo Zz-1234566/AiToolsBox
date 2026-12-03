@@ -14,6 +14,7 @@ ALTER TABLE `sys_ai_model`
     MODIFY `api_key_encrypted` varbinary(512) DEFAULT NULL COMMENT 'AES-256-GCM 加密后的 Key',
     MODIFY `api_key_prefix` varchar(16) DEFAULT NULL COMMENT 'Key 前 4 位(展示脱敏)',
     MODIFY `capability` varchar(64) DEFAULT NULL COMMENT '能力标签(text/vision/asr/ocr)',
+    MODIFY `sort_no` int DEFAULT 0 COMMENT '排序',
     MODIFY `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间';
 
 ALTER TABLE `sys_user_ai_model`
