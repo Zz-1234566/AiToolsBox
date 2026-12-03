@@ -10,6 +10,8 @@ import com.example.aitools.service.TranscribeService;
 import com.example.aitools.service.document.DocumentParser;
 import com.example.aitools.service.document.ZipArchiveService;
 import com.example.aitools.service.document.OfficeToolsService;
+import com.example.aitools.service.web.WebRateLimiter;
+import com.example.aitools.service.web.WebSearchService;
 import com.example.aitools.workflow.engine.NodeExecutor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -70,6 +72,10 @@ public class AgentToolCatalog {
     public static final String TOOL_FILE_CONVERT = "file-convert";
     /** 内置工具：读取技能完整流程 */
     public static final String TOOL_READ_SKILL = "read-skill";
+    /** 内置工具：联网搜索（Tavily） */
+    public static final String TOOL_WEB_SEARCH = "web-search";
+    /** 内置工具：读取网页正文（Tavily Extract） */
+    public static final String TOOL_WEB_READ = "web-read";
     /** 内置工具：查看压缩包清单（不解正文） */
     public static final String TOOL_ZIP_LIST = "zip-list";
     /** 内置工具：读取压缩包内指定条目正文 */
@@ -111,6 +117,8 @@ public class AgentToolCatalog {
     private final com.example.aitools.service.FileStorageService fileStorageService;
     private final com.example.aitools.service.convert.FileConvertService fileConvertService;
     private final com.example.aitools.agent.skill.SkillRegistry skillRegistry;
+    private final WebSearchService webSearchService;
+    private final WebRateLimiter webRateLimiter;
     private final com.example.aitools.service.doc.Md2DocxService md2DocxService;
     private final com.example.aitools.service.ppt.PptxRecipeService pptxRecipeService;
 
@@ -201,6 +209,10 @@ public class AgentToolCatalog {
         tools.add(builtinBgRemoverTool());
         tools.add(builtinFileConvertTool());
         tools.add(builtinReadSkillTool());
+        if (webSearchService.isEnabled()) {
+            tools.add(builtinWebSearchTool());
+            tools.add(builtinWebReadTool());
+        }
         tools.add(builtinZipListTool());
         tools.add(builtinZipReadTool());
         tools.add(builtinOfficeTool(TOOL_DOC_OUTLINE, "查看 Word 结构",
@@ -242,6 +254,12 @@ public class AgentToolCatalog {
         }
         if (TOOL_READ_SKILL.equals(code.trim())) {
             return builtinReadSkillTool();
+        }
+        if (TOOL_WEB_SEARCH.equals(code.trim())) {
+            return webSearchService.isEnabled() ? builtinWebSearchTool() : null;
+        }
+        if (TOOL_WEB_READ.equals(code.trim())) {
+            return webSearchService.isEnabled() ? builtinWebReadTool() : null;
         }
         if (TOOL_ZIP_LIST.equals(code.trim())) {
             return builtinZipListTool();
@@ -338,6 +356,12 @@ public class AgentToolCatalog {
         if (input == null || input.isBlank()) {
             throw new IllegalArgumentException("工具输入为空");
         }
+        if (TOOL_WEB_SEARCH.equals(tool.getCode()) || TOOL_WEB_READ.equals(tool.getCode())) {
+            WebRateLimiter.Decision decision = webRateLimiter.acquire(userId, runId, tool.getCode());
+            if (!decision.allowed()) {
+                return ToolResult.failure("WEB_RATE_LIMITED", decision.message());
+            }
+        }
         // 工具历史是旁路记账：写失败只告警，绝不能把成功的工具判成失败
         Long historyId = startHistory(tool, input, userId, runId);
         long start = System.currentTimeMillis();
@@ -361,6 +385,16 @@ public class AgentToolCatalog {
                 }
                 // 技能不存在 = 业务失败：交给上层按失败计数，不能靠字符串前缀判断
                 return sk == null ? ToolResult.failure("SKILL_NOT_FOUND", text) : ToolResult.text(text);
+            }
+            // 联网搜索 / 网页正文
+            if (TOOL_WEB_SEARCH.equals(tool.getCode()) || TOOL_WEB_READ.equals(tool.getCode())) {
+                String out = TOOL_WEB_SEARCH.equals(tool.getCode())
+                        ? webSearchService.search(input)
+                        : webSearchService.read(input);
+                if (historyId != null) {
+                    completeHistory(historyId, brief(out), start);
+                }
+                return ToolResult.text(out);
             }
             // 压缩包：先清单，再按需读条目（不解成正文，避免整包塞进上下文）
             if (TOOL_ZIP_LIST.equals(tool.getCode()) || TOOL_ZIP_READ.equals(tool.getCode())) {
@@ -517,6 +551,22 @@ public class AgentToolCatalog {
         return new AgentTool(null, TOOL_READ_SKILL, "读取技能",
                 "按名称读取某个技能的完整流程与规范。写整份文档前必须先读对应技能。"
                         + "args: {\"skill\":\"doc-generate\"}",
+                "text", "text", List.of());
+    }
+
+    /** 内置：联网搜索（返回标题/URL/摘要） */
+    private AgentTool builtinWebSearchTool() {
+        return new AgentTool(null, TOOL_WEB_SEARCH, "联网搜索",
+                "搜索最新网页信息。args: {\"query\":\"搜索词\"}；返回标题、URL、摘要，最多 5 条。"
+                        + "需要网页正文时，对结果里的 URL 再调用 web-read。",
+                "text", "text", List.of());
+    }
+
+    /** 内置：读取网页正文（Tavily Extract） */
+    private AgentTool builtinWebReadTool() {
+        return new AgentTool(null, TOOL_WEB_READ, "读取网页",
+                "提取网页正文。args: {\"url\":\"https://...\"}；只读取搜索结果或用户提供的 URL，"
+                        + "返回 Markdown 正文（过长会截断）。",
                 "text", "text", List.of());
     }
 

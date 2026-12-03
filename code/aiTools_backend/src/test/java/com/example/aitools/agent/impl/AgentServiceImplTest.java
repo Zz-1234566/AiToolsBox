@@ -91,7 +91,7 @@ class AgentServiceImplTest {
         when(sessionService.messages(anyLong(), anyString(), anyInt())).thenReturn(List.of());
         when(catalog.listTools()).thenReturn(List.of());
         when(promptBuilder.buildSystemPrompt(any(), any(), any(), any(), any())).thenReturn("sys");
-        when(skillRegistry.indexText()).thenReturn("");
+        when(skillRegistry.indexText(org.mockito.ArgumentMatchers.anySet())).thenReturn("");
         when(profileService.getProfileText(anyLong())).thenReturn("");
         when(credentialResolver.resolveByModelCode(anyLong(), anyString(), any()))
                 .thenReturn(new ResolvedCredential("k", "http://x", "m", "p", "test"));

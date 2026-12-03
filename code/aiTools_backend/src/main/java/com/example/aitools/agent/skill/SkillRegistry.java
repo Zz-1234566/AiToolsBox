@@ -332,15 +332,41 @@ public class SkillRegistry {
     }
 
     public String indexText() {
+        return indexText(null);
+    }
+
+    /**
+     * 只列出依赖工具都可用技能。联网搜索未配置 Key 时，web-research 不应出现在索引里，
+     * 否则模型会先读技能、再连续调用不存在的 web-search/web-read。
+     */
+    public String indexText(java.util.Collection<String> availableTools) {
         if (skills.isEmpty()) {
             return "（当前没有可用技能）";
         }
         StringBuilder sb = new StringBuilder();
         for (Skill s : enabled()) {
+            if (availableTools != null && !toolsAvailable(s, availableTools)) {
+                continue;
+            }
             sb.append("- ").append(s.getName()).append("（").append(s.getTitle()).append("）：")
                     .append(s.getWhen()).append('\n');
         }
-        return sb.toString();
+        return sb.toString().isBlank() ? "（当前没有可用技能）" : sb.toString();
+    }
+
+    private boolean toolsAvailable(Skill s, java.util.Collection<String> availableTools) {
+        String raw = s.getTools();
+        if (raw == null || raw.isBlank()) {
+            return true;
+        }
+        String cleaned = raw.replaceAll("[\\[\\]\"']", "");
+        for (String part : cleaned.split("[,，\\s]+")) {
+            String code = part.trim();
+            if (!code.isEmpty() && !availableTools.contains(code)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Data

@@ -213,6 +213,7 @@ powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter 'ProcessId
 | `AI_OPENCODEGO_API_URL` / `AI_OPENCODEGO_API_KEY` / `AI_OPENCODEGO_MODEL` | ✅ | 智能体（ReAct 循环）专用模型，同上套餐；`/source` 需支持工具调用 | 同上 |
 | `ASR_TENCENT_ENABLED` / `ASR_APP_ID` / `ASR_SECRET_ID` / `ASR_SECRET_KEY` / `ASR_REGION` | ⛔ 可选 | 腾讯云语音识别通道；`ASR_SECRET_*` 留空自动复用 `COS_SECRET_*` | 腾讯云语音识别控制台 |
 | `ASR_FFMPEG_PATH` | ⛔ 可选 | ffmpeg 可执行文件路径，留空走系统 PATH | 自设 |
+| `TAVILY_API_KEY` / `WEB_SEARCH_ENABLED` | ⛔ 可选 | 智能体联网搜索与网页正文提取（Tavily）。未配置 Key 时 `web-search`/`web-read` 不进入工具目录；免费额度 1000 credits/月 | [app.tavily.com](https://app.tavily.com) |
 | `SYS_AI_MODEL_KEY` | ✅ | 系统 AI 模型注册表 `sys_ai_model` 的密钥加密主密钥（32 字节随机数的 Base64）。**缺失/非法时后端拒绝启动**；生成：`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` | 自设 |
 | `FILE_PUBLIC_BASE_URL` | ⛔ 可选 | 本地存储（`cos.enabled=false`）对外基址，如 `http://192.168.1.100:8080`。**App 真机/跨端访问本地文件时必填**，留空则产物与历史文件返回相对路径 | 自设 |
 | `MIGRATE_SYSTEM_MODEL_KEYS` | ⛔ 可选 | **一次性**：启动时把 `sys_ai_model.api_key` 的存量明文加密到 `api_key_encrypted` 并清空明文。确认日志出现 `[key-migration] 完成` 后改回 `false`；使用当前 `SYS_AI_MODEL_KEY`，之后轮换主密钥需重新迁移 | 自设 |
@@ -544,6 +545,9 @@ error        {message}          -- 校验失败 / 执行失败 / 超时取消
 | 动作协议 | 模型输出**文本 JSON**（`{"thought":..,"action":"tool_call","tool":..,"args":{..}}` / `{"action":"final","output":..}`），解析器带容错（代码围栏、前后废话、字符串里的花括号） |
 | 执行循环 | ReAct 单循环，**四条硬约束**：步数 ≤ 20、解析失败只纠正 1 次、连续工具失败 2 次即停、工具结果回灌前截断 2000 字；运行中每步刷新心跳，悬挂记录由周期任务回收 |
 | 附件 | 先 `POST /api/file/upload` 上传拿 URL，智能体只收 JSON（App 端 SSE 走 renderjs 层，带不了 multipart）；模型侧只见 `file_1`/`file_2` 这样的稳定 ID |
+| 联网检索 | 内置 `web-search` / `web-read`（Tavily），配合 `web-research` Skill 完成「搜索 → 读正文 → 交叉核验 → 带来源回答」；未配置 `TAVILY_API_KEY` 时不注册这两个工具 |
+| 联网限额 | Redis 限流：单轮 2 搜/3 读；单用户每日 8 搜/12 读；全站每日 12 搜/15 读（约 810 次/月，按每次 1 credit 保守估算）。参数在 `web.search.rate-limit.*`，Redis 故障默认 fail-open |
+| 联网触发 | 前置意图判断：目标含 URL → 优先 `web-read`；含最新/新闻/政策/价格/版本/年份等时效词 → 优先 `web-search`；两者都有时先搜再读。最终仍由模型决定是否调用 |
 | BYOK | 支持用户自带模型 Key（`ModelCredentialResolver`）。优先级：显式选择的模型 → 智能体专用通道（`AI_OPENCODEGO_*`）→ 用户默认模型 → 系统默认；未显式选模型时环境变量通道优先，因为它保证工具调用能力 |
 | 运行记录 | `sys_agent_run` 表，`steps` 存每一步（想什么/调了什么/结果/耗时），前端「智能体记录」页可回看 |
 

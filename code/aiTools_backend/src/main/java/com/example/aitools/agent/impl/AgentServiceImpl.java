@@ -220,8 +220,15 @@ public class AgentServiceImpl implements AgentService {
                     log.warn("[agent] 指定技能不存在或未启用，忽略：{}", skillCode);
                 }
             }
+            java.util.Set<String> toolCodes = tools.stream()
+                    .map(AgentToolCatalog.AgentTool::getCode)
+                    .collect(java.util.stream.Collectors.toSet());
             String systemPrompt = promptBuilder.buildSystemPrompt(tools, attachments, profileText,
-                    skillRegistry.indexText(), preferredSkill);
+                    skillRegistry.indexText(toolCodes), preferredSkill);
+            String webIntentHint = promptBuilder.buildWebIntentHint(goal, tools);
+            if (webIntentHint != null && !webIntentHint.isBlank()) {
+                systemPrompt = systemPrompt + "\n" + webIntentHint;
+            }
             // 用户在前端选了视觉主题：写进系统提示词，模型不要自己改、也不要在回答里另说一套
             if (themeCode != null && !themeCode.isBlank()) {
                 systemPrompt = systemPrompt + "\n【本轮视觉主题】用户已选定主题 " + themeCode.trim()
@@ -1006,6 +1013,32 @@ public class AgentServiceImpl implements AgentService {
                         "附件不存在：" + fileRef + "（可用附件：" + describeAttachmentIds(attachments) + "）");
             }
             return att.getFileRef();
+        }
+
+        // web-search：参数是 query，不是通用 text
+        if (AgentToolCatalog.TOOL_WEB_SEARCH.equals(tool.getCode())) {
+            String query = str(args.get("query"));
+            if (query == null || query.isBlank()) {
+                query = str(args.get("text"));
+            }
+            if (query != null && !query.isBlank()) {
+                return query;
+            }
+            throw ErrorFactory.of(com.example.aitools.common.ResultCode.PARAM_ERROR,
+                    "工具 web-search 需要搜索词（args.query）");
+        }
+
+        // web-read：参数是 url
+        if (AgentToolCatalog.TOOL_WEB_READ.equals(tool.getCode())) {
+            String url = str(args.get("url"));
+            if (url == null || url.isBlank()) {
+                url = str(args.get("text"));
+            }
+            if (url != null && !url.isBlank()) {
+                return url;
+            }
+            throw ErrorFactory.of(com.example.aitools.common.ResultCode.PARAM_ERROR,
+                    "工具 web-read 需要网页 URL（args.url）");
         }
 
         // read-skill：参数是技能编码（args.skill），不是「要处理的文字」

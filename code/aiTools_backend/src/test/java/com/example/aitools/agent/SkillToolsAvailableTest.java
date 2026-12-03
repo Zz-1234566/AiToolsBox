@@ -3,6 +3,7 @@ package com.example.aitools.agent;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import com.example.aitools.service.web.WebSearchService;
 
 import java.util.List;
 
@@ -18,6 +19,8 @@ class SkillToolsAvailableTest {
 
     @Autowired
     private AgentToolCatalog catalog;
+    @Autowired
+    private WebSearchService webSearchService;
 
     @Test
     void allSkillToolsExist() {
@@ -37,6 +40,14 @@ class SkillToolsAvailableTest {
             for (int i = 1; i < row.length; i++) {
                 if (!codes.contains(row[i])) {
                     missing.append(row[0]).append(" → ").append(row[i]).append('\n');
+                }
+            }
+        }
+        // 联网工具依赖 API Key；配置后才要求 web-research 的两个工具存在。
+        if (webSearchService.isEnabled()) {
+            for (String code : new String[]{"web-search", "web-read"}) {
+                if (!codes.contains(code)) {
+                    missing.append("web-research → ").append(code).append('\n');
                 }
             }
         }

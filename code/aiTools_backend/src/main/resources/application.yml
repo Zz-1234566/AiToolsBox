@@ -49,6 +49,30 @@ aitools:
   crypto:
     migrate-system-keys: ${MIGRATE_SYSTEM_MODEL_KEYS:false}
 
+# 联网搜索 / 网页阅读（Tavily）
+web:
+  search:
+    # 未配置 TAVILY_API_KEY 时工具不会出现在智能体目录里
+    enabled: ${WEB_SEARCH_ENABLED:true}
+    tavily-api-key: ${TAVILY_API_KEY:}
+    tavily-endpoint: https://api.tavily.com
+    max-results: 5
+    max-read-chars: 1800
+    timeout-seconds: 30
+    read-timeout-seconds: 45
+    rate-limit:
+      enabled: true
+      # Redis 故障时放行；公网部署可改为 false，优先保住额度
+      fail-open: true
+      run-search-limit: 2
+      run-read-limit: 3
+      user-daily-search-limit: 8
+      user-daily-read-limit: 12
+      # 全站每天 12 搜 + 15 读 ≈ 27 次/天，按每次 1 credit 保守估算约 810/月
+      global-daily-search-limit: 12
+      global-daily-read-limit: 15
+      run-ttl-minutes: 120
+
 # 文件存储
 file:
   upload-dir: uploads
