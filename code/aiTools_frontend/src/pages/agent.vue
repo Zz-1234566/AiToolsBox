@@ -118,6 +118,7 @@
                 </view>
                 <view class="tl__body">
                   <text class="tl__t tl__t--hist">{{ histStepTitle(st) }}</text>
+                  <text v-if="st.tool && st.thought" class="tl__thought">{{ st.thought }}</text>
                   <text class="tl__s">{{ st.costMs ? '耗时 ' + fmtMs(st.costMs) : '已完成' }}</text>
                 </view>
               </view>
@@ -1778,6 +1779,17 @@ $ref-sub: var(--text-secondary);
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+/* 历史回放：工具步骤里同时保留了当时的思考，展开任务规划时一并显示 */
+.tl__thought {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  line-height: 1.55;
+  color: $ref-sub;
 }
 
 .tl__body { flex: 1; min-width: 0; }

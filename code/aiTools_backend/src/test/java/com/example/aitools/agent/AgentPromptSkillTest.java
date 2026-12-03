@@ -2,6 +2,7 @@ package com.example.aitools.agent;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,5 +27,7 @@ class AgentPromptSkillTest {
         assertFalse(p.contains("【本轮用户指定技能】"));
         // 未注册 web-search 时，提示词不能再要求模型去调联网工具
         assertFalse(p.contains("【联网检索】"));
+        // 相对时间必须按服务端当前日期换算
+        assertTrue(p.contains(LocalDate.now().toString()));
     }
 }

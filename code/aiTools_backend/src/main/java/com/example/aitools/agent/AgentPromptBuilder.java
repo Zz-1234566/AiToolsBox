@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -62,6 +64,10 @@ public class AgentPromptBuilder {
                                      String skillIndex,
                                      String preferredSkill) {
         StringBuilder sb = new StringBuilder();
+        sb.append("【当前日期】").append(LocalDate.now()).append("（时区 ")
+                .append(ZoneId.systemDefault()).append("）。\n");
+        sb.append("用户说「今年 / 明年 / 去年 / 本月 / 下个月」时，必须先按这个日期换算成具体年份/月份；")
+                .append("不要把训练知识里的年份当成今天。\n\n");
         if (profileText != null && !profileText.isBlank()) {
             sb.append("【用户长期偏好（仅作表达风格参考，与本会话内容无关）】\n");
             sb.append("注意：以下偏好不代表本会话中出现过任何事实；不得据此猜测或复述历史对话内容。\n");
