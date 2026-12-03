@@ -46,7 +46,7 @@
           <text class="cal-empty__sub">点击右上角「新建」添加</text>
         </view>
 
-        <view v-for="item in selectedItems" :key="item.id" class="cal-event" @click="openEdit(item)">
+        <view v-for="item in selectedItems" :key="item.occurrenceKey || item.id" class="cal-event" @click="openEdit(item)">
           <view class="cal-event__time">
             <text>{{ item.allDay ? '全天' : formatTime(item.startTime) }}</text>
           </view>
@@ -109,7 +109,7 @@
 
         <view class="cal-form__acts">
           <text class="cal-cancel" @click="form.visible = false">取消</text>
-          <text class="cal-save" @click="submit">保存</text>
+          <text class="cal-save" :class="{ 'cal-save--busy': submitting }" @click="submit">{{ submitting ? '保存中…' : '保存' }}</text>
         </view>
         </view>
       </view>
@@ -118,14 +118,15 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { showModal } from '@/utils/dialog'
 import { scheduleSaveApi } from '@/api/schedule'
 import { useCalendar, formatTime, parseLocal, toLocalIso, dateKey } from '@/composables/useCalendar'
 
-defineProps({
-  skin: { type: String, default: 'light' }
+const props = defineProps({
+  skin: { type: String, default: 'light' },
+  initialDate: { type: String, default: '' }
 })
 
 const WEEK = ['一', '二', '三', '四', '五', '六', '日']
@@ -136,8 +137,9 @@ const REPEAT_LABELS = ['不重复', '每天', '每周', '每月']
 const remindLabels = REMIND_LABELS
 const repeatLabels = REPEAT_LABELS
 
-const { selected, loading, monthLabel, days, selectedItems, load, select, prevMonth, nextMonth, remove } =
+const { selected, loading, monthLabel, days, selectedItems, load, select, prevMonth, nextMonth, focusDate, remove } =
   useCalendar()
+const submitting = ref(false)
 
 const selectedLabel = computed(() => {
   const d = parseLocal(`${selected.value}T00:00:00`)
@@ -176,7 +178,9 @@ const openCreate = () => {
 }
 
 const openEdit = (item) => {
-  const start = parseLocal(item.startTime)
+  // 重复系列里点开任意一次 occurrence 时，表单回到系列原始开始时间，避免保存后整体平移。
+  const seriesStart = item.seriesStartTime || item.startTime
+  const start = parseLocal(seriesStart)
   const remindIndex = Math.max(0, REMIND_VALUES.indexOf(item.remindBeforeMinutes))
   const repeatIndex = Math.max(0, REPEAT_VALUES.indexOf(item.repeatType || 'none'))
   Object.assign(form, {
@@ -185,7 +189,7 @@ const openEdit = (item) => {
     title: item.title,
     description: item.description || '',
     date: start ? dateKey(start) : selected.value,
-    time: start ? formatTime(item.startTime) : '09:00',
+    time: start ? formatTime(seriesStart) : '09:00',
     allDay: item.allDay ? 1 : 0,
     remindIndex,
     repeatIndex
@@ -212,6 +216,7 @@ const onRemind = (e) => { form.remindIndex = Number(e.detail.value) || 0 }
 const onRepeat = (e) => { form.repeatIndex = Number(e.detail.value) || 0 }
 
 const submit = async () => {
+  if (submitting.value) return
   if (!form.title.trim()) {
     uni.showToast({ title: '请填写日程标题', icon: 'none' })
     return
@@ -223,6 +228,7 @@ const submit = async () => {
     return
   }
   const end = new Date(start.getTime() + 60 * 60 * 1000)
+  submitting.value = true
   try {
     await scheduleSaveApi({
       id: form.id || undefined,
@@ -236,14 +242,21 @@ const submit = async () => {
     })
     form.visible = false
     uni.showToast({ title: '已保存', icon: 'success' })
+    // 日期可能被 picker 改到其它月份：切到保存日期所在月再刷新，避免“保存成功但列表为空”。
+    focusDate(start)
     await load()
-  } catch (e) { /* request.js 已提示 */ }
+  } catch (e) { /* request.js 已提示 */ } finally {
+    submitting.value = false
+  }
 }
 
 const confirmDelete = (item) => {
+  const isSeries = item.repeatType && item.repeatType !== 'none'
   showModal({
-    title: '删除日程',
-    content: `确定删除「${item.title}」吗？`,
+    title: isSeries ? '删除重复日程' : '删除日程',
+    content: isSeries
+      ? `「${item.title}」是${repeatLabel(item.repeatType)}重复的日程，删除会同时清除整个系列和所有提醒。确定删除吗？`
+      : `确定删除「${item.title}」吗？`,
     confirmColor: 'var(--color-danger)',
     success: async (res) => {
       if (!res.confirm) return
@@ -255,7 +268,14 @@ const confirmDelete = (item) => {
   })
 }
 
-onMounted(load)
+onMounted(async () => {
+  const q = props.initialDate
+  if (q) {
+    const d = parseLocal(q.length === 10 ? `${q}T00:00:00` : q)
+    if (d) focusDate(d)
+  }
+  await load()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -379,6 +399,7 @@ onMounted(load)
 }
 .cal-cancel { background: var(--bg-gray); color: var(--text-secondary); }
 .cal-save { background: var(--brand-primary); color: #fff; }
+.cal-save--busy { opacity: .6; }
 
 /* 黑白橙 */
 .cal--brutal {

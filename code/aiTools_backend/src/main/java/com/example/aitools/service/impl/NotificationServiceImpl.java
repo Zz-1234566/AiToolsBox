@@ -22,6 +22,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class NotificationServiceImpl implements NotificationService {
 
+    /** 与 sys_notification 字段长度保持一致，超长内容落库前截断，避免整条通知丢失。 */
+    private static final int TITLE_MAX_LENGTH = 200;
+    private static final int CONTENT_MAX_LENGTH = 1000;
+
     private final NotificationMapper notificationMapper;
 
     @Override
@@ -43,8 +47,8 @@ public class NotificationServiceImpl implements NotificationService {
         Notification n = new Notification();
         n.setUserId(userId);
         n.setType(type == null || type.isBlank() ? "system" : type);
-        n.setTitle(title == null ? "" : title);
-        n.setContent(content);
+        n.setTitle(truncate(title == null ? "" : title, TITLE_MAX_LENGTH));
+        n.setContent(truncate(content, CONTENT_MAX_LENGTH));
         n.setLinkType(linkType);
         n.setLinkId(linkId);
         n.setDedupeKey(dedupeKey);
@@ -57,6 +61,13 @@ public class NotificationServiceImpl implements NotificationService {
             // 同一业务事件已通知过：幂等跳过
             log.debug("[notification] 重复通知已忽略 dedupeKey={}", dedupeKey);
         }
+    }
+
+    private String truncate(String value, int max) {
+        if (value == null || value.length() <= max) {
+            return value;
+        }
+        return value.substring(0, max - 1) + "…";
     }
 
     @Override

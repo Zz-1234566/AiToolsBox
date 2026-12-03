@@ -46,7 +46,7 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { showModal } from '@/utils/dialog'
 import { useNotifications, formatNotifyTime } from '@/composables/useNotifications'
@@ -57,6 +57,15 @@ defineProps({
 
 const { list, loading, finished, unread, unreadOnly, load, refreshUnread, readAll, remove, open } =
   useNotifications()
+const ready = ref(false)
+
+/** 页面 onShow 回到通知页时刷新；首次 onShow 早于 onMounted 时不重复请求。 */
+const refresh = () => {
+  if (!ready.value) return
+  load(true)
+  refreshUnread()
+}
+defineExpose({ refresh })
 
 const TYPE_LABELS = {
   system: '系统',
@@ -87,6 +96,7 @@ const confirmDelete = (item) => {
 onMounted(async () => {
   await load(true)
   refreshUnread()
+  ready.value = true
 })
 </script>
 

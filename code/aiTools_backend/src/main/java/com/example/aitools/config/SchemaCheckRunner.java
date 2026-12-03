@@ -47,11 +47,15 @@ public class SchemaCheckRunner implements ApplicationRunner {
             {"sys_aitools_tool", "tool_code,tool_type,tool_name,input_type,output_type,status,dr"},
             // 用户表：鉴权与角色
             {"sys_user", "id,account,password,username,avatar,role,status,dr"},
+            // 通知表：createOnce 写 dedupe_key；缺列会导致工作流/日程提醒通知全部插入失败
+            {"sys_notification", "id,user_id,type,title,content,link_type,link_id,is_read,dr,dedupe_key"},
     };
 
     /** 缺列时提示执行哪个迁移脚本 */
     private static final String MIGRATION_HINT =
-            "sql/v1_2026_10_26_batch_task_error_msg.sql（全新安装直接跑 sql/init.sql）";
+            "批量任务：sql/v1_2026_10_26_batch_task_error_msg.sql；"
+                    + "通知：sql/v1_2026_12_05_notification_calendar.sql + "
+                    + "sql/v1_2026_12_06_notification_dedupe.sql（16 为运行必需）";
 
     private final DataSource dataSource;
 

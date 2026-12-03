@@ -16,6 +16,7 @@ import com.example.aitools.workflow.entity.Workflow;
 import com.example.aitools.workflow.entity.WorkflowRun;
 import com.example.aitools.workflow.mapper.WorkflowMapper;
 import com.example.aitools.workflow.mapper.WorkflowRunMapper;
+import com.example.aitools.workflow.service.WorkflowRunNotifier;
 import com.example.aitools.workflow.service.WorkflowService;
 import com.example.aitools.workflow.vo.WorkflowRunVO;
 import com.example.aitools.workflow.vo.WorkflowVO;
@@ -23,8 +24,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.example.aitools.config.ExecutorConfig;
 import com.example.aitools.service.ToolOutputService;
-import com.example.aitools.service.notification.NotificationDispatcher;
-import com.example.aitools.service.notification.NotificationMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -52,7 +51,7 @@ public class WorkflowServiceImpl implements WorkflowService {
     private final WorkflowMapper workflowMapper;
     private final WorkflowRunMapper workflowRunMapper;
     private final ToolOutputService workflowOutputService;
-    private final NotificationDispatcher notificationDispatcher;
+    private final WorkflowRunNotifier workflowRunNotifier;
     private final AiToolMapper aiToolMapper;
     private final WorkflowValidator workflowValidator;
     private final WorkflowEngine workflowEngine;
@@ -202,7 +201,7 @@ public class WorkflowServiceImpl implements WorkflowService {
         }
         run.setFinishedAt(LocalDateTime.now());
         workflowRunMapper.updateById(run);
-        notifyFinished(run, run.getStatus(),
+        workflowRunNotifier.notifyFinished(run, run.getStatus(),
                 run.getSuccessCount() == null ? 0 : run.getSuccessCount(),
                 run.getFailCount() == null ? 0 : run.getFailCount(),
                 run.getDuration(), run.getErrorMsg());
@@ -297,7 +296,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                     run.setErrorMsg(ResultCode.WORKFLOW_RUN_FAILED.getMessage());
                     run.setFinishedAt(LocalDateTime.now());
                     workflowRunMapper.updateById(run);
-                    notifyFinished(run, WorkflowRunStatusEnum.FAILED.getCode(), 0, 0, null,
+                    workflowRunNotifier.notifyFinished(run, WorkflowRunStatusEnum.FAILED.getCode(), 0, 0, null,
                             ResultCode.WORKFLOW_RUN_FAILED.getMessage());
                 } catch (Exception ex) {
                     log.error("[workflow] 流式运行失败态落库异常 runId={}", run.getRunId(), ex);
@@ -320,7 +319,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                 run.setErrorMsg(ResultCode.SERVICE_UNAVAILABLE.getMessage());
                 run.setFinishedAt(LocalDateTime.now());
                 workflowRunMapper.updateById(run);
-                notifyFinished(run, WorkflowRunStatusEnum.FAILED.getCode(), 0, 0, null,
+                workflowRunNotifier.notifyFinished(run, WorkflowRunStatusEnum.FAILED.getCode(), 0, 0, null,
                         ResultCode.SERVICE_UNAVAILABLE.getMessage());
             } catch (Exception ex) {
                 log.error("[workflow] 池饱和失败态落库异常 runId={}", run.getRunId(), ex);
@@ -503,7 +502,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                     run.setErrorMsg(ResultCode.WORKFLOW_RUN_FAILED.getMessage());
                     run.setFinishedAt(LocalDateTime.now());
                     workflowRunMapper.updateById(run);
-                    notifyFinished(run, WorkflowRunStatusEnum.FAILED.getCode(), 0, 0, null,
+                    workflowRunNotifier.notifyFinished(run, WorkflowRunStatusEnum.FAILED.getCode(), 0, 0, null,
                             ResultCode.WORKFLOW_RUN_FAILED.getMessage());
                 } catch (Exception ex) {
                     log.error("[workflow] 节点重跑失败态落库异常 runId={}", run.getRunId(), ex);
@@ -524,7 +523,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                 run.setErrorMsg(ResultCode.SERVICE_UNAVAILABLE.getMessage());
                 run.setFinishedAt(LocalDateTime.now());
                 workflowRunMapper.updateById(run);
-                notifyFinished(run, WorkflowRunStatusEnum.FAILED.getCode(), 0, 0, null,
+                workflowRunNotifier.notifyFinished(run, WorkflowRunStatusEnum.FAILED.getCode(), 0, 0, null,
                         ResultCode.SERVICE_UNAVAILABLE.getMessage());
             } catch (Exception ex) {
                 log.error("[workflow] 池饱和失败态落库异常 runId={}", run.getRunId(), ex);
@@ -710,49 +709,8 @@ public class WorkflowServiceImpl implements WorkflowService {
                                 .eq(WorkflowRun::getRunId, run.getRunId())
                                 .eq(WorkflowRun::getStatus, WorkflowRunStatusEnum.RUNNING.getCode()));
                         if (updated > 0) {
-                            notifyFinished(run, er.status, er.successCount, er.failCount, er.duration, run.getErrorMsg());
+                            workflowRunNotifier.notifyFinished(run, er.status, er.successCount, er.failCount, er.duration, run.getErrorMsg());
                         }
-    }
-
-    /** 运行级通知：一次运行只发一条，重复收尾由 dedupe_key 幂等 */
-    private void notifyFinished(WorkflowRun run, int status, int successCount, int failCount,
-                                Integer duration, String errorMsg) {
-        try {
-            Workflow wf = workflowMapper.selectOne(new LambdaQueryWrapper<Workflow>()
-                    .eq(Workflow::getWorkflowId, run.getWorkflowId())
-                    .last("LIMIT 1"));
-            String name = wf == null ? "工作流" : wf.getName();
-            String title;
-            if (status == WorkflowRunStatusEnum.COMPLETED.getCode()) {
-                title = "工作流「" + name + "」已完成";
-            } else if (status == WorkflowRunStatusEnum.PARTIAL.getCode()) {
-                title = "工作流「" + name + "」部分完成";
-            } else if (status == WorkflowRunStatusEnum.CANCELLED.getCode()) {
-                title = "工作流「" + name + "」已取消";
-            } else {
-                title = "工作流「" + name + "」运行失败";
-            }
-            StringBuilder content = new StringBuilder();
-            content.append("成功 ").append(successCount).append(" 个，失败 ").append(failCount).append(" 个");
-            if (duration != null && duration > 0) {
-                content.append("，耗时 ").append(duration / 1000).append(" 秒");
-            }
-            if (errorMsg != null && !errorMsg.isBlank()) {
-                content.append("。").append(errorMsg.length() > 200 ? errorMsg.substring(0, 200) : errorMsg);
-            }
-            notificationDispatcher.send(NotificationMessage.builder()
-                    .userId(run.getUserId())
-                    .type("workflow")
-                    .title(title)
-                    .content(content.toString())
-                    .linkType("workflow")
-                    .linkId(run.getRunId())
-                    .dedupeKey("workflow:" + run.getRunId())
-                    .expireTime(LocalDateTime.now().plusDays(30))
-                    .build());
-        } catch (Exception e) {
-            log.warn("[workflow] 运行通知发送失败 runId={}: {}", run.getRunId(), e.getMessage());
-        }
     }
 
     /** 运行超时取消：落 CANCELLED 终态（条件更新，避免覆盖已写终态） */
@@ -765,7 +723,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                     .set(WorkflowRun::getErrorMsg, "运行超时，已停止")
                     .set(WorkflowRun::getFinishedAt, LocalDateTime.now()));
             run.setStatus(WorkflowRunStatusEnum.CANCELLED.getCode());
-            notifyFinished(run, WorkflowRunStatusEnum.CANCELLED.getCode(), 0, 0, null, "运行超时，已停止");
+            workflowRunNotifier.notifyFinished(run, WorkflowRunStatusEnum.CANCELLED.getCode(), 0, 0, null, "运行超时，已停止");
         } catch (Exception e) {
             log.warn("[workflow] 取消终态落库失败 runId={}", run.getRunId(), e);
         }

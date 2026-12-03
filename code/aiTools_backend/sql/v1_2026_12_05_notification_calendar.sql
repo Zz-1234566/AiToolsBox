@@ -15,7 +15,6 @@ CREATE TABLE IF NOT EXISTS `sys_notification` (
     `content`     VARCHAR(1000) DEFAULT NULL COMMENT '正文',
     `link_type`   VARCHAR(32)  DEFAULT NULL COMMENT '跳转类型：schedule/history/workflow/agent',
     `link_id`     VARCHAR(64)  DEFAULT NULL COMMENT '跳转业务 ID',
-    `dedupe_key`  VARCHAR(128) DEFAULT NULL COMMENT '业务幂等键（同一事件只通知一次）',
     `is_read`     TINYINT      NOT NULL DEFAULT 0 COMMENT '0未读 1已读',
     `read_time`   DATETIME     DEFAULT NULL COMMENT '阅读时间',
     `expire_time` DATETIME     DEFAULT NULL COMMENT '过期时间（空=不过期）',
@@ -23,8 +22,7 @@ CREATE TABLE IF NOT EXISTS `sys_notification` (
     `dr`          TINYINT      NOT NULL DEFAULT 0 COMMENT '0正常 1删除',
     PRIMARY KEY (`id`),
     KEY `idx_user_read` (`user_id`, `is_read`, `dr`),
-    KEY `idx_user_time` (`user_id`, `create_time`),
-    UNIQUE KEY `uk_user_dedupe` (`user_id`, `dedupe_key`)
+    KEY `idx_user_time` (`user_id`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站内通知';
 
 CREATE TABLE IF NOT EXISTS `sys_schedule` (
@@ -50,11 +48,12 @@ CREATE TABLE IF NOT EXISTS `sys_schedule_reminder` (
     `user_id`     BIGINT   NOT NULL COMMENT '所属用户',
     `schedule_id` BIGINT   NOT NULL COMMENT '日程ID',
     `notify_time` DATETIME NOT NULL COMMENT '提醒时间',
-    `sent`        TINYINT  NOT NULL DEFAULT 0 COMMENT '0待发送 1已发送',
+    `sent`        TINYINT  NOT NULL DEFAULT 0 COMMENT '0待发送 1已发送 2重试超限',
     `sent_time`   DATETIME DEFAULT NULL COMMENT '发送时间',
     `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `dr`          TINYINT  NOT NULL DEFAULT 0 COMMENT '0正常 1删除',
     PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_schedule_notify` (`schedule_id`, `notify_time`),
     KEY `idx_due` (`sent`, `notify_time`, `dr`),
     KEY `idx_schedule` (`schedule_id`, `dr`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='日程提醒';

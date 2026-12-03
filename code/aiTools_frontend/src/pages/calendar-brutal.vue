@@ -1,12 +1,19 @@
 <template>
   <view class="themed-page" :style="themeVarsFor('brutal')">
-    <CalendarView skin="brutal" />
+    <CalendarView skin="brutal" :initial-date="initialDate" />
   </view>
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
 import { themeVarsFor } from '@/utils/theme'
 import CalendarView from '@/components/calendar/CalendarView.vue'
+
+const initialDate = ref('')
+onLoad((options) => {
+  initialDate.value = (options && options.date) || ''
+})
 </script>
 
 <style scoped>

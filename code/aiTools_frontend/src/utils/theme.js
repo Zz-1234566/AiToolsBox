@@ -68,6 +68,11 @@ const lightVars = {
   '--color-warning': '#A87A2E',
   '--color-warning-bg': '#FEF4E4',
   '--color-warning-text': '#8A5A12',
+  // 与 brutalVars 保持同一组键：固定浅色页面直接打开时不会继承全局黑白橙的硬阴影/方角。
+  '--radius-card': '20rpx',
+  '--radius-btn': '16rpx',
+  '--border-w': '1px',
+  '--shadow-hard': 'none',
 }
 
 

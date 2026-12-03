@@ -122,6 +122,12 @@ html[data-page-theme='brutal'] .wfr-topbar__title {
   letter-spacing: 0 !important;
 }
 
+/* 固定浅色主题页：即使全局是 brutal，也不套用上面的页头黑边/米白底。 */
+html[data-page-theme='brutal'] .themed-page--light .page-header {
+  background: var(--bg-page) !important;
+  border-bottom: 0 !important;
+}
+
 /* 原生导航栏（PPT 模板页等用的 uni 默认头）也跟随，避免白底断开 */
 html[data-page-theme='brutal'] .uni-page-head,
 html[data-page-theme='brutal'] .uni-page-head .uni-page-head-bd {

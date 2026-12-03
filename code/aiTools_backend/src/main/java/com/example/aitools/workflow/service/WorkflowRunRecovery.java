@@ -1,5 +1,6 @@
 package com.example.aitools.workflow.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.example.aitools.common.WorkflowRunStatusEnum;
 import com.example.aitools.workflow.entity.WorkflowRun;
@@ -13,6 +14,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 工作流「悬挂运行」恢复。
@@ -35,6 +37,7 @@ public class WorkflowRunRecovery implements ApplicationRunner {
     private static final String STALE_REASON = "运行心跳超时，已自动收尾，请重新运行";
 
     private final WorkflowRunMapper workflowRunMapper;
+    private final WorkflowRunNotifier workflowRunNotifier;
 
     /**
      * 心跳超时阈值（分钟）：默认 30。
@@ -50,12 +53,14 @@ public class WorkflowRunRecovery implements ApplicationRunner {
 
     private void recoverOnStartup() {
         try {
-            LambdaUpdateWrapper<WorkflowRun> w = new LambdaUpdateWrapper<>();
-            w.eq(WorkflowRun::getStatus, WorkflowRunStatusEnum.RUNNING.getCode())
-                    .set(WorkflowRun::getStatus, WorkflowRunStatusEnum.FAILED.getCode())
-                    .set(WorkflowRun::getErrorMsg, STARTUP_REASON)
-                    .set(WorkflowRun::getFinishedAt, LocalDateTime.now());
-            int n = workflowRunMapper.update(null, w);
+            List<WorkflowRun> runs = workflowRunMapper.selectList(new LambdaQueryWrapper<WorkflowRun>()
+                    .eq(WorkflowRun::getStatus, WorkflowRunStatusEnum.RUNNING.getCode()));
+            int n = 0;
+            for (WorkflowRun run : runs) {
+                if (failRun(run, STARTUP_REASON, null)) {
+                    n++;
+                }
+            }
             if (n > 0) {
                 log.info("[WorkflowRunRecovery] 启动收尾 {} 条遗留「运行中」记录", n);
             }
@@ -70,21 +75,49 @@ public class WorkflowRunRecovery implements ApplicationRunner {
     public void recoverStaleRuns() {
         LocalDateTime cutoff = LocalDateTime.now().minusMinutes(Math.max(heartbeatTimeoutMinutes, 1));
         try {
-            LambdaUpdateWrapper<WorkflowRun> w = new LambdaUpdateWrapper<>();
-            w.eq(WorkflowRun::getStatus, WorkflowRunStatusEnum.RUNNING.getCode())
+            List<WorkflowRun> runs = workflowRunMapper.selectList(new LambdaQueryWrapper<WorkflowRun>()
+                    .eq(WorkflowRun::getStatus, WorkflowRunStatusEnum.RUNNING.getCode())
                     .and(q -> q.lt(WorkflowRun::getHeartbeatAt, cutoff)
-                            .or()
-                            .isNull(WorkflowRun::getHeartbeatAt)
-                            .lt(WorkflowRun::getCreateTime, cutoff))
-                    .set(WorkflowRun::getStatus, WorkflowRunStatusEnum.FAILED.getCode())
-                    .set(WorkflowRun::getErrorMsg, STALE_REASON)
-                    .set(WorkflowRun::getFinishedAt, LocalDateTime.now());
-            int n = workflowRunMapper.update(null, w);
+                            .or(x -> x.isNull(WorkflowRun::getHeartbeatAt)
+                                    .lt(WorkflowRun::getCreateTime, cutoff))));
+            int n = 0;
+            for (WorkflowRun run : runs) {
+                if (failRun(run, STALE_REASON, cutoff)) {
+                    n++;
+                }
+            }
             if (n > 0) {
                 log.warn("[WorkflowRunRecovery] 回收 {} 条心跳超时（>{} 分钟）的运行记录", n, heartbeatTimeoutMinutes);
             }
         } catch (Exception e) {
             log.warn("[WorkflowRunRecovery] 周期回收失败: {}", e.getMessage());
         }
+    }
+
+    /**
+     * 条件更新为失败并通知；只有真正把 RUNNING 改成 FAILED 的那次才发通知。
+     * 周期回收把超时条件也带上，避免与刚刷新心跳的运行线程抢写。
+     */
+    private boolean failRun(WorkflowRun run, String reason, LocalDateTime cutoff) {
+        LambdaUpdateWrapper<WorkflowRun> w = new LambdaUpdateWrapper<>();
+        w.eq(WorkflowRun::getRunId, run.getRunId())
+                .eq(WorkflowRun::getStatus, WorkflowRunStatusEnum.RUNNING.getCode());
+        if (cutoff != null) {
+            w.and(q -> q.lt(WorkflowRun::getHeartbeatAt, cutoff)
+                    .or(x -> x.isNull(WorkflowRun::getHeartbeatAt)
+                            .lt(WorkflowRun::getCreateTime, cutoff)));
+        }
+        w.set(WorkflowRun::getStatus, WorkflowRunStatusEnum.FAILED.getCode())
+                .set(WorkflowRun::getErrorMsg, reason)
+                .set(WorkflowRun::getFinishedAt, LocalDateTime.now());
+        int updated = workflowRunMapper.update(null, w);
+        if (updated <= 0) {
+            return false;
+        }
+        int successCount = run.getSuccessCount() == null ? 0 : run.getSuccessCount();
+        int failCount = run.getFailCount() == null ? 0 : run.getFailCount();
+        workflowRunNotifier.notifyFinished(run, WorkflowRunStatusEnum.FAILED.getCode(),
+                successCount, failCount, run.getDuration(), reason);
+        return true;
     }
 }

@@ -78,7 +78,8 @@ Graduation project/
 | 13 | `sql/v1_2026_12_03_fix_ai_model_comments.sql` | 修复 `sys_ai_model` / `sys_user_ai_model` 的中文注释乱码（幂等） |
 | 14 | `sql/v1_2026_12_04_switch_default_text_to_deepseek.sql` | 下线 MiniMax 配置，默认文本模型切到 `deepseek-chat`（Key 需自行配置） |
 | 15 | `sql/v1_2026_12_05_notification_calendar.sql` | 站内通知 `sys_notification`、日程 `sys_schedule`、提醒 `sys_schedule_reminder` |
-| 16 | `sql/v1_2026_12_06_notification_dedupe.sql` | 通知表增加 `dedupe_key`，运行结束通知幂等 |
+| 16 | `sql/v1_2026_12_06_notification_dedupe.sql` | 通知表增加 `dedupe_key`，运行结束通知幂等（**通知/日程提醒运行必需，15→16 必跑**） |
+| 17 | `sql/v1_2026_12_07_schedule_reminder_unique.sql` | 日程提醒 `(schedule_id, notify_time)` 唯一键，清理重复行（幂等） |
 
 ```bash
 # 登录 MySQL 后依次执行（务必带 utf8mb4，避免中文列注释写成乱码）
@@ -98,10 +99,15 @@ mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2
 mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_04_switch_default_text_to_deepseek.sql
 mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_05_notification_calendar.sql
 mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_06_notification_dedupe.sql
+mysql --default-character-set=utf8mb4 -u root -p < code/aiTools_backend/sql/v1_2026_12_07_schedule_reminder_unique.sql
 ```
 
 > 若历史脚本已用错误编码执行、注释显示为 `鏈嶅姟鍟?` 之类，执行
 > `v1_2026_12_03_fix_ai_model_comments.sql` 即可修复（可重复执行）。
+
+> ⚠️ **漏执行第 16 个脚本的后果**：`sys_notification` 缺 `dedupe_key` →
+> 工作流完成通知、日程提醒写入全部报 `Unknown column 'dedupe_key'`。
+> 启动时 `[schema-check]` 会一并提示执行 15、16。
 
 > ⚠️ **漏执行第 5 个脚本的后果**：`sys_batch_task` 缺 `error_msg` 列 →
 > 批量任务落库时抛 `Unknown column 'error_msg' in 'field list'` →
@@ -470,7 +476,7 @@ pages/notifications-light.vue   pages/notifications-brutal.vue
 pages/calendar-light.vue        pages/calendar-brutal.vue
 ```
 
-**表**：`sys_notification`、`sys_schedule`、`sys_schedule_reminder`（见迁移脚本 15）。
+**表**：`sys_notification`、`sys_schedule`、`sys_schedule_reminder`（见迁移脚本 15、16、17；16 为通知运行必需，17 为提醒并发兜底）。
 
 ## 工作流模块
 

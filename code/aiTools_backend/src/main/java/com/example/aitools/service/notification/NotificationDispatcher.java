@@ -23,25 +23,31 @@ public class NotificationDispatcher {
     @Value("${notification.channels:in-app}")
     private String enabledChannels;
 
-    public void send(NotificationMessage message) {
+    /**
+     * @return 是否至少有一个启用渠道发送成功；全部失败返回 false，调用方可据此重试
+     */
+    public boolean send(NotificationMessage message) {
         if (message == null || message.getUserId() == null) {
-            return;
+            return false;
         }
         List<String> enabled = Arrays.stream(enabledChannels.split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .toList();
+        boolean anySent = false;
         for (NotificationChannel channel : channels) {
             if (!enabled.contains(channel.type())) {
                 continue;
             }
             try {
                 channel.send(message);
+                anySent = true;
             } catch (Exception e) {
                 // 单渠道失败不影响其他渠道，也不回滚业务
                 log.warn("[notification] 渠道发送失败 channel={} userId={}: {}",
                         channel.type(), message.getUserId(), e.getMessage());
             }
         }
+        return anySent;
     }
 }

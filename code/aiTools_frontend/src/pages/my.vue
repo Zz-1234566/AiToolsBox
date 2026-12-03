@@ -72,12 +72,12 @@
 </template>
 
 <script setup>
-import { STORAGE_KEYS } from '@/utils/auth'
+import { STORAGE_KEYS, requireLogin } from '@/utils/auth'
 import { themeStyle, refreshTabBarStyle } from '@/utils/theme'
 import { notificationUnreadCountApi } from '@/api/notification'
 import { themedPage } from '@/utils/themedPages'
 import { ref, computed } from 'vue'
-import { onLoad, onShow } from '@dcloudio/uni-app'
+import { onShow } from '@dcloudio/uni-app'
 
 const userInfo = ref(null)
 const unreadCount = ref(0)
@@ -88,7 +88,15 @@ const initials = computed(() => {
   return name ? name.charAt(0).toUpperCase() : 'U'
 })
 
-const isLoggedIn = () => !!userInfo.value
+const isLoggedIn = () => {
+  // 用统一 token 校验，避免 userInfo 还在但 token 已过期时仍去请求接口，
+  // 进而被全局 401 处理强制跳登录。这里只清理本地态，不主动跳转。
+  if (!requireLogin(false)) {
+    userInfo.value = null
+    return false
+  }
+  return !!userInfo.value
+}
 
 /** 管理员模式：只有管理员能看到「用户画像词条」入口 */
 const adminMode = computed(() => !!(userInfo.value && userInfo.value.role === 'admin'))
