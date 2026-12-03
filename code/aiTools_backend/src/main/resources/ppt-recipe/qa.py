@@ -139,7 +139,8 @@ def main(path):
 
         # 海报页（封面/尾页）：大标题 + 极少块，允许留白
         big = max([r.font.size.pt for sh in content for p in sh.text_frame.paragraphs for r in p.runs if r.font.size] or [0])
-        poster = big >= 44 and len(content) <= 14   # 封面/尾页/大数字页：设计上就该留白
+        # 封面/尾页固定是海报页：首尾页即使统计/元信息块较多，也不该按正文密度卡。
+        poster = big >= 44 and (len(content) <= 14 or pi == 1 or pi == len(prs.slides))
 
         # 底部填充：按「看得见的形状」算，色块/线条也要算（否则表格行会被当成空白）
         SW_IN = inch(prs.slide_width)

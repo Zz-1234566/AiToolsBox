@@ -15,7 +15,7 @@ class PptxRecipeServiceTest {
                "meta":[["项目","智汇工具箱"],["版本","v1.0"],["时间","2026.11"],["状态","开题"]],
                "section":"2026","section_right":"PROPOSAL"},
               {"type":"cards","title":"Contents.","sub":"六章","section":"01","section_right":"CONTENTS",
-               "items":[{"title":"背景","desc":"为什么做"},{"title":"现状","desc":"三条路线"},
+               "items":[{"title":"背景","desc":"为什么做这个项目"},{"title":"现状","desc":"三条路线"},
                         {"title":"目标","desc":"做到什么程度"},{"title":"架构","desc":"五层结构"},
                         {"title":"难点","desc":"三个问题"},{"title":"进度","desc":"时间表"},
                         {"title":"成果","desc":"交付物"},{"title":"风险","desc":"对策"},

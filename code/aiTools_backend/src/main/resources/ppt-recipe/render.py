@@ -485,7 +485,9 @@ class Deck:
         items = sl['items']; n = len(items)
         top, bottom = max(210, hb + 18), 650
         avail = bottom - top
-        tp = max(15, self.T['h3'] + (3 if n <= 4 else (1 if n <= 5 else 0)))
+        # 列表标题至少 18pt（24px）：主题 03 的 cream-on-red 对比度 3.48，
+        # 低于 18pt 会按正文 4.5 阈值被 QA 打回。
+        tp = max(24, self.T['h3'] + (3 if n <= 4 else (1 if n <= 5 else 0)))
         dp = self.T['small']
         blk = tp*1.3 + 6 + dp*1.5
         cap = 150 if n > 3 else 200
