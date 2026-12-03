@@ -354,12 +354,16 @@ public class SkillRegistry {
         return sb.toString().isBlank() ? "（当前没有可用技能）" : sb.toString();
     }
 
-    private boolean toolsAvailable(Skill s, java.util.Collection<String> availableTools) {
-        String raw = s.getTools();
-        if (raw == null || raw.isBlank()) {
+    /** 供 AgentService / 技能列表接口复用：技能依赖的工具是否都在当前目录里。 */
+    public boolean isAvailable(Skill s, java.util.Collection<String> availableTools) {
+        return toolsAvailable(s, availableTools);
+    }
+
+    public boolean isToolsAvailable(String rawTools, java.util.Collection<String> availableTools) {
+        if (rawTools == null || rawTools.isBlank()) {
             return true;
         }
-        String cleaned = raw.replaceAll("[\\[\\]\"']", "");
+        String cleaned = rawTools.replaceAll("[\\[\\]\"']", "");
         for (String part : cleaned.split("[,，\\s]+")) {
             String code = part.trim();
             if (!code.isEmpty() && !availableTools.contains(code)) {
@@ -367,6 +371,10 @@ public class SkillRegistry {
             }
         }
         return true;
+    }
+
+    private boolean toolsAvailable(Skill s, java.util.Collection<String> availableTools) {
+        return isToolsAvailable(s.getTools(), availableTools);
     }
 
     @Data

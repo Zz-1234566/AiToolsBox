@@ -1,5 +1,6 @@
 package com.example.aitools.controller;
 
+import com.example.aitools.agent.AgentToolCatalog;
 import com.example.aitools.agent.skill.SkillRegistry;
 import com.example.aitools.common.Result;
 import com.example.aitools.entity.Skill;
@@ -27,6 +28,7 @@ public class SkillController {
     private final SkillRegistry skillRegistry;
     private final AuthUtil authUtil;
     private final com.example.aitools.agent.AgentService agentService;
+    private final AgentToolCatalog agentToolCatalog;
     private final com.example.aitools.service.AgentSessionService agentSessionService;
 
     /** 启用中的技能列表（含图标与适用场景） */
@@ -37,8 +39,15 @@ public class SkillController {
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Skill>()
                         .eq(Skill::getStatus, 1)
                         .orderByAsc(Skill::getSortNo));
+        java.util.Set<String> toolCodes = agentToolCatalog.listTools().stream()
+                .map(AgentToolCatalog.AgentTool::getCode)
+                .collect(java.util.stream.Collectors.toSet());
         List<Map<String, Object>> out = new java.util.ArrayList<>();
         for (Skill s : rows) {
+            // 依赖工具未注册的技能不展示：例如未配置 Tavily 时隐藏 web-research
+            if (!skillRegistry.isToolsAvailable(s.getTools(), toolCodes)) {
+                continue;
+            }
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("code", s.getSkillCode());
             m.put("title", s.getTitle());

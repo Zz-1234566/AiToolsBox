@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -23,6 +24,8 @@ import java.util.regex.Pattern;
 @Component
 @RequiredArgsConstructor
 public class AgentPromptBuilder {
+
+    private static final ZoneId AGENT_ZONE = ZoneId.of("Asia/Shanghai");
 
     /**
      * 构造 system 提示词。
@@ -64,8 +67,8 @@ public class AgentPromptBuilder {
                                      String skillIndex,
                                      String preferredSkill) {
         StringBuilder sb = new StringBuilder();
-        sb.append("【当前日期】").append(LocalDate.now()).append("（时区 ")
-                .append(ZoneId.systemDefault()).append("）。\n");
+        sb.append("【当前日期】").append(LocalDate.now(AGENT_ZONE)).append("（时区 ")
+                .append(AGENT_ZONE).append("）。\n");
         sb.append("用户说「今年 / 明年 / 去年 / 本月 / 下个月」时，必须先按这个日期换算成具体年份/月份；")
                 .append("不要把训练知识里的年份当成今天。\n\n");
         if (profileText != null && !profileText.isBlank()) {
@@ -202,7 +205,8 @@ public class AgentPromptBuilder {
         if (intent.hasUrl() && intent.recency()) {
             sb.append("- 本轮顺序：先 web-search 补充最新信息，再 web-read 读用户给的链接。\n");
         }
-        sb.append("- 本轮最多 2 次 web-search、3 次 web-read；最终答案必须带来源标题、URL 和日期。\n");
+        sb.append("- 本轮最多 2 次 web-search、3 次 web-read；最终答案保留来源标题和 URL；")
+                .append("有发布日期就带上，没有就标注「未标注日期」，不要编造。\n");
         return sb.toString();
     }
 
@@ -214,18 +218,40 @@ public class AgentPromptBuilder {
         List<String> urls = new ArrayList<>();
         Matcher urlMatcher = Pattern.compile("https?://[^\\s<>\"']+", Pattern.CASE_INSENSITIVE).matcher(text);
         while (urlMatcher.find() && urls.size() < 3) {
-            String url = urlMatcher.group().replaceAll("[),.;!?，。；！？）】》]+$", "");
-            urls.add(url);
+            String candidate = urlMatcher.group().replaceAll("[.,;!?，。；！？]+$", "");
+            String url = trimToValidUrl(candidate);
+            if (url != null) {
+                urls.add(url);
+            }
         }
         boolean recency = false;
-        for (String k : new String[]{"最新", "最近", "近期", "当前", "现在", "目前", "今年", "今日", "今天",
+        for (String k : new String[]{"最新", "最近", "近期", "当前", "现在", "目前",
+                "今年", "明年", "去年", "今日", "今天", "本月", "下个月", "下月", "上个月", "上月",
                 "实时", "刚刚", "新闻", "政策", "价格", "股价", "汇率", "版本", "发布", "更新"}) {
             if (text.contains(k)) { recency = true; break; }
         }
-        if (!recency && Pattern.compile("20\\d{2}").matcher(text).find()) {
+        if (!recency && Pattern.compile("20\\d{2}\\s*年").matcher(text).find()) {
             recency = true;
         }
         return new WebIntent(!urls.isEmpty(), recency, urls);
+    }
+
+    /** 中文紧贴 URL 时（...com这篇文章）逐步裁到 URI 能识别 host 为止；保留合法尾部括号。 */
+    private static String trimToValidUrl(String value) {
+        String s = value;
+        while (s.length() > 8) {
+            try {
+                URI uri = URI.create(s);
+                String host = uri.getHost();
+                if (host != null && !host.isBlank()) {
+                    return s;
+                }
+            } catch (Exception ignored) {
+                // 继续从尾部裁剪
+            }
+            s = s.substring(0, s.length() - 1);
+        }
+        return null;
     }
 
     record WebIntent(boolean hasUrl, boolean recency, List<String> urls) {}

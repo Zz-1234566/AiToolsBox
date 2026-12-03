@@ -1,6 +1,7 @@
 package com.example.aitools.controller;
 
 import com.example.aitools.agent.AgentService;
+import com.example.aitools.agent.AgentToolCatalog;
 import com.example.aitools.agent.skill.SkillRegistry;
 import com.example.aitools.common.Constants;
 import com.example.aitools.common.Result;
@@ -48,6 +49,7 @@ class SkillControllerAdminTest {
     @Mock private SkillRegistry skillRegistry;
     @Mock private AuthUtil authUtil;
     @Mock private AgentService agentService;
+    @Mock private AgentToolCatalog agentToolCatalog;
     @Mock private AgentSessionService agentSessionService;
     @Mock private HttpServletRequest request;
 
@@ -56,7 +58,7 @@ class SkillControllerAdminTest {
     @BeforeEach
     void setUp() {
         controller = new SkillController(skillMapper, skillRegistry, authUtil,
-                agentService, agentSessionService);
+                agentService, agentToolCatalog, agentSessionService);
         when(authUtil.getUserIdFromRequest(request)).thenReturn(USER_ID);
     }
 

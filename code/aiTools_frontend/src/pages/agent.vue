@@ -556,10 +556,18 @@ const histOpen = ref({})
 const parseMeta = (hm) => {
   try { return JSON.parse(hm.meta || '{}') } catch (e) { return {} }
 }
-/** 历史消息里的步骤 */
+/** 历史消息里的步骤：兼容旧数据（旧版每轮会同时落 thought step + tool step） */
 const histSteps = (hm) => {
   const m = parseMeta(hm)
-  return Array.isArray(m.steps) ? m.steps : []
+  const raw = Array.isArray(m.steps) ? m.steps : []
+  const out = []
+  for (let i = 0; i < raw.length; i++) {
+    const st = raw[i]
+    const next = raw[i + 1]
+    if (!st.tool && st.thought && next && next.tool && next.thought === st.thought) continue
+    out.push(st)
+  }
+  return out
 }
 /** 历史消息里的图片产物 */
 const histImages = (hm) => {
@@ -1186,6 +1194,7 @@ const newSession = () => {
   if (running.value) return
   sessionId.value = ''
   historyMessages.value = []
+  histOpen.value = {}
   ctxTokens.value = 0
   drawerOpen.value = false
   reset()

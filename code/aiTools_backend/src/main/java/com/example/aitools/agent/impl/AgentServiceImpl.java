@@ -208,21 +208,21 @@ public class AgentServiceImpl implements AgentService {
             onFrame.accept(frame(FRAME_SESSION, session.getSessionId()));
             // 1) 工具清单（DB 生成）+ system 提示词
             List<AgentToolCatalog.AgentTool> tools = catalog.listTools();
-            String profileText = agentProfileService.getProfileText(userId);
-            // 用户手动指定的技能：软指定。编码不存在/已停用就当作没选，不打断本轮
-            String preferredSkill = null;
-            if (skillCode != null && !skillCode.isBlank()) {
-                var sk = skillRegistry.get(skillCode.trim(), userId);
-                if (sk != null) {
-                    preferredSkill = sk.getName();
-                    log.info("[agent] 本轮指定技能：{}", preferredSkill);
-                } else {
-                    log.warn("[agent] 指定技能不存在或未启用，忽略：{}", skillCode);
-                }
-            }
             java.util.Set<String> toolCodes = tools.stream()
                     .map(AgentToolCatalog.AgentTool::getCode)
                     .collect(java.util.stream.Collectors.toSet());
+            String profileText = agentProfileService.getProfileText(userId);
+            // 用户手动指定的技能：软指定。编码不存在/停用/依赖工具未注册都当作没选，不打断本轮
+            String preferredSkill = null;
+            if (skillCode != null && !skillCode.isBlank()) {
+                var sk = skillRegistry.get(skillCode.trim(), userId);
+                if (sk != null && skillRegistry.isAvailable(sk, toolCodes)) {
+                    preferredSkill = sk.getName();
+                    log.info("[agent] 本轮指定技能：{}", preferredSkill);
+                } else {
+                    log.warn("[agent] 指定技能不存在、未启用或依赖工具不可用，忽略：{}", skillCode);
+                }
+            }
             String systemPrompt = promptBuilder.buildSystemPrompt(tools, attachments, profileText,
                     skillRegistry.indexText(toolCodes), preferredSkill);
             String webIntentHint = promptBuilder.buildWebIntentHint(goal, tools);
@@ -566,7 +566,14 @@ public class AgentServiceImpl implements AgentService {
             }
             // 成功与否只看结构化结果，不解析字符串前缀
             boolean ok = toolResultRef != null && toolResultRef.isSuccess() && toolError == null;
-            consecutiveFailures = ok ? 0 : consecutiveFailures + 1;
+            boolean rateLimited = toolResultRef != null
+                    && "WEB_RATE_LIMITED".equals(toolResultRef.getErrorCode());
+            if (ok) {
+                consecutiveFailures = 0;
+            } else if (!rateLimited) {
+                // 限流是「本轮/当日额度用尽」，不是坏工具；不能因此中断整个研究循环
+                consecutiveFailures++;
+            }
             long cost = System.currentTimeMillis() - toolStart;
 
             onFrame.accept(frame(FRAME_TOOL, tool.getName() + "（" + tool.getCode() + "）耗时 " + cost + "ms"));
@@ -603,7 +610,8 @@ public class AgentServiceImpl implements AgentService {
 
             // 注意：失败也要标「失败」，否则模型看到「成功 + 工具执行失败：…」会自相矛盾
             messages.add(message("user", "[工具结果] tool=" + tool.getCode() + " "
-                    + (ok ? (truncated ? "成功（结果已截断）" : "成功") : "失败") + "\n" + forModel));
+                    + (ok ? (truncated ? "成功（结果已截断）" : "成功")
+                    : (rateLimited ? "限流" : "失败")) + "\n" + forModel));
 
             lastToolOutput = toolOutput;
             if (consecutiveFailures >= Constants.AGENT_MAX_CONSECUTIVE_FAILURES) {

@@ -27,7 +27,20 @@ class AgentPromptIntentTest {
     void detectsRecency() {
         assertTrue(AgentPromptBuilder.detectWebIntent("查一下 2026 年最新 AI 政策").recency());
         assertTrue(AgentPromptBuilder.detectWebIntent("今天有什么新闻").recency());
+        assertTrue(AgentPromptBuilder.detectWebIntent("明年广州医保政策").recency());
+        assertTrue(AgentPromptBuilder.detectWebIntent("下个月有什么新规").recency());
         assertFalse(AgentPromptBuilder.detectWebIntent("你好，介绍一下你自己").recency());
+        assertFalse(AgentPromptBuilder.detectWebIntent("帮我写一篇2000字的文章").recency());
+    }
+
+    @Test
+    @DisplayName("中文紧贴 URL 时裁到可解析域名；合法括号保留")
+    void trimsChineseSuffixFromUrl() {
+        var intent = AgentPromptBuilder.detectWebIntent("总结https://example.com这篇文章");
+        assertEquals(List.of("https://example.com"), intent.urls());
+
+        var withParen = AgentPromptBuilder.detectWebIntent("看 https://example.com/Foo_(bar)");
+        assertEquals(List.of("https://example.com/Foo_(bar)"), withParen.urls());
     }
 
     @Test
