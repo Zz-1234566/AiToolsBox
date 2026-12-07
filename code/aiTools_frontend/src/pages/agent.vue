@@ -474,7 +474,15 @@
         <text class="skill-bar__n">{{ pickedSkill.title }}</text>
         <text class="skill-bar__x" @click="pickedSkill = null">×</text>
       </view>
-      <input v-model="goal" class="composer__input" placeholder="发消息，或点击 + 上传图片/文档" :disabled="running" />
+      <textarea
+        v-model="goal"
+        class="composer__input"
+        placeholder="发消息，或点击 + 上传图片/文档"
+        :disabled="running"
+        :maxlength="5000"
+        :show-confirm-bar="false"
+        :cursor-spacing="24"
+      />
       <view class="composer__row">
         <view class="composer__plus" @click="onPickFiles">＋</view>
         <view class="composer__skill" :class="{ 'composer__skill--on': !!pickedSkill }" @click="onToggleSkillMenu">
@@ -1873,9 +1881,14 @@ $ref-sub: var(--text-secondary);
 }
 .composer__input {
   width: 100%;
-  height: 64rpx;
+  height: 108rpx;
+  padding: 10rpx 0;
+  box-sizing: border-box;
   font-size: 29rpx;
+  line-height: 44rpx;
   color: $ref-ink;
+  overflow-y: auto;
+  resize: none;
 }
 .composer__row {
   display: flex;
