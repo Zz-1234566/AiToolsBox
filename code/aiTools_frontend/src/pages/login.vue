@@ -2,7 +2,7 @@
   <view class="auth-wrap">
     <!-- 顶部 LOGO -->
     <image class="auth-logo-img"  src="/static/ref/logo.png" mode="widthFix" />
-    <brand-logo class="auth-logo-brutal" size="112rpx" />
+    <brand-logo class="auth-logo-brutal" size="84rpx" />
     <text class="auth-brand">AI Tools Box</text>
 
     <text class="auth-title">欢迎回来</text>

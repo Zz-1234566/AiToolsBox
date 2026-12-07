@@ -8,6 +8,9 @@
         <view class="brand-logo">
           <image class="brand-logo__img" src="/static/logo.png" mode="aspectFit"></image>
         </view>
+        <view class="about-logo-brutal">
+          <brand-logo size="88rpx" />
+        </view>
         <text class="brand-name">智汇工具箱</text>
         <text class="brand-sub">AI Tools Box</text>
         <text class="brand-version">v{{ appVersion }}</text>
@@ -43,6 +46,7 @@
 <script setup>
 import { ref } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
+import BrandLogo from '@/components/BrandLogo.vue'
 
 const appVersion = ref('1.0.0')
 
@@ -90,6 +94,9 @@ const techItems = [
 .brand-logo__img {
   width: 112rpx;
   height: 112rpx;
+}
+.about-logo-brutal {
+  display: none;
 }
 .brand-name {
   margin-top: 16rpx;

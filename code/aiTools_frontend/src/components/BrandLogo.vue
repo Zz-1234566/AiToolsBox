@@ -1,8 +1,7 @@
 <template>
   <view class="brand-logo" :class="{ 'brand-logo--row': row }">
-    <view class="brand-logo__mark" :style="markStyle">
-      <text class="brand-logo__ait" :style="{ fontSize: textSize }">AI<text class="brand-logo__t">T</text></text>
-    </view>
+    <image class="brand-logo__mark" :style="markStyle"
+           src="/static/ref/logo-brutal.png" mode="heightFix" />
     <text v-if="showName" class="brand-logo__name" :style="{ fontSize: nameSize }">AI Tools Box</text>
   </view>
 </template>
@@ -11,7 +10,7 @@
 import { computed } from 'vue'
 
 const props = defineProps({
-  // 方块边长，如 '64rpx'
+  // 标志高度，如 '64rpx'（宽度按横版原图比例自动计算）
   size: { type: String, default: '64rpx' },
   // 是否显示右侧文字标
   showName: { type: Boolean, default: false },
@@ -20,11 +19,12 @@ const props = defineProps({
   row: { type: Boolean, default: false }
 })
 
-const markStyle = computed(() => ({ width: props.size, height: props.size }))
-// 字号按方块边长的一半算（百分比是相对父级 font-size，不能用来定字号）
-const textSize = computed(() => {
+// 横版 AIT 标志的原始宽高比（1281×441）
+const LOGO_RATIO = 1281 / 441
+const markStyle = computed(() => {
   const m = String(props.size).match(/^([\d.]+)(rpx|px)$/)
-  return m ? `${parseFloat(m[1]) * 0.46}${m[2]}` : '30rpx'
+  if (!m) return { height: props.size, width: 'auto' }
+  return { height: `${parseFloat(m[1])}${m[2]}`, width: `${parseFloat(m[1]) * LOGO_RATIO}${m[2]}` }
 })
 </script>
 
@@ -39,26 +39,9 @@ const textSize = computed(() => {
   flex-direction: row;
 }
 .brand-logo__mark {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #FFFFFF;
-  border: 2px solid #111111;
-  box-shadow: 4px 4px 0 #F5671D;
-  border-radius: 0;
-  box-sizing: border-box;
+  display: block;
   flex-shrink: 0;
-}
-.brand-logo__ait {
-  font-family: 'JetBrains Mono', ui-monospace, 'Noto Sans Mono CJK SC', monospace;
-  font-weight: 800;
-  letter-spacing: 0;
-  color: #111111;
-  line-height: 1;
-}
-.brand-logo__t {
-  color: #F5671D;
+  object-fit: contain;
 }
 .brand-logo__name {
   font-weight: 800;

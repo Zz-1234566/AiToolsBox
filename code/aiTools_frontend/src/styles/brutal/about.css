@@ -7,20 +7,13 @@ html[data-page-theme='brutal'] .brand {
   align-items: center !important;
   padding: 40rpx 0 32rpx !important;
 }
-html[data-page-theme='brutal'] .brand-logo {
-  width: 128rpx !important;
-  height: 128rpx !important;
+html[data-page-theme='brutal'] .brand > .brand-logo {
+  display: none !important;
+}
+html[data-page-theme='brutal'] .about-logo-brutal {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  background: #FFFFFF !important;
-  border: 2px solid #111111 !important;
-  border-radius: 0 !important;
-  box-shadow: 5px 5px 0 #F5671D !important;
-}
-html[data-page-theme='brutal'] .brand-logo__img {
-  width: 88rpx !important;
-  height: 88rpx !important;
 }
 html[data-page-theme='brutal'] .brand-name {
   margin-top: 22rpx !important;

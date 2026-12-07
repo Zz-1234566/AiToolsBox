@@ -8,7 +8,7 @@
       <!-- 标题 -->
       <!-- 品牌 LOGO -->
       <image class="auth-logo-img"  src="/static/ref/logo.png" mode="widthFix" />
-    <brand-logo class="auth-logo-brutal" size="112rpx" />
+    <brand-logo class="auth-logo-brutal" size="84rpx" />
       <view class="title-section">
         <text class="title">智汇工具箱</text>
         <text class="subtitle">重置密码</text>

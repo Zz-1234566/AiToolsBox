@@ -285,7 +285,9 @@
 
 /* 登录/注册等：brutal 下用品牌标替换原图 */
 [data-page-theme='brutal'] .auth-logo-brutal {
-  display: inline-flex !important;
+  display: flex !important;
+  width: 100% !important;
+  justify-content: center !important;
   margin: 56rpx auto 20rpx !important;
 }
 [data-page-theme='brutal'] .auth-logo-img {

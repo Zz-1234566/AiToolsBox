@@ -4,7 +4,7 @@
     <view class="brandbar">
       <view class="brandbar__mark">
         <image class="logo-img"  src="/static/ref/logo.png" mode="heightFix" />
-        <brand-logo class="brandbar__mark-brutal" size="88rpx" />
+        <brand-logo class="brandbar__mark-brutal" size="54rpx" />
       </view>
       <text class="brandbar__name">AI Tools Box</text>
       <view class="brandbar__acts">
