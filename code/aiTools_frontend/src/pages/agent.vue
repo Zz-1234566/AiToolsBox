@@ -2165,7 +2165,7 @@ $ref-sub: var(--text-secondary);
   font-weight: 600;
 }
 .drawer__new-ic { font-size: 30rpx; line-height: 1; }
-.drawer__list { flex: 1; padding: 0 16rpx 32rpx; }
+.drawer__list { flex: 1 1 auto; height: 0; min-height: 0; padding: 0 16rpx 32rpx; }
 .drawer__item { position: relative; padding: 20rpx 56rpx 20rpx 16rpx; border-radius: 14rpx; margin-bottom: 8rpx; }
 .drawer__item-main { display: flex; flex-direction: column; }
 .drawer__item-del {
