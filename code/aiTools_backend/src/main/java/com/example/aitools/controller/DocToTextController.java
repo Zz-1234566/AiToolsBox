@@ -44,7 +44,7 @@ public class DocToTextController {
         String docExt = FileStorageService.extractExtension(docName).replaceFirst("^\\.", "");
         if (!Constants.ALLOWED_DOC_EXTENSIONS.contains(docExt)) {
             throw new BusinessException(ResultCode.FILE_UNSUPPORTED.getCode(),
-                    "不支持的文件类型，仅支持 PDF/DOCX/TXT 或图片 PNG/JPG/JPEG/BMP/GIF/WEBP");
+                    "不支持的文件类型，仅支持 PDF/DOCX/TXT/MD 或图片 PNG/JPG/JPEG/BMP/GIF/WEBP");
         }
         if (file.getSize() > Constants.MAX_FILE_SIZE) {
             throw new BusinessException(ResultCode.FILE_TOO_LARGE.getCode(),

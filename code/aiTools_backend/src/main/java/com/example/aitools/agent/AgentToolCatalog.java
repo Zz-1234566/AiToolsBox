@@ -10,6 +10,8 @@ import com.example.aitools.service.TranscribeService;
 import com.example.aitools.service.document.DocumentParser;
 import com.example.aitools.service.document.ZipArchiveService;
 import com.example.aitools.service.document.OfficeToolsService;
+import com.example.aitools.service.doc.DocStyle;
+import com.example.aitools.service.doc.DocStylePresets;
 import com.example.aitools.service.web.WebRateLimiter;
 import com.example.aitools.service.web.WebSearchService;
 import com.example.aitools.workflow.engine.NodeExecutor;
@@ -864,7 +866,8 @@ public class AgentToolCatalog {
     private AgentTool builtinDocRenderTool() {
         return new AgentTool(null, TOOL_DOC_RENDER, "渲染文档",
                 "把整篇 Markdown 渲染成 docx 文件并返回下载链接。"
-                        + "args: {\"markdown\":\"整篇正文\",\"title\":\"文档标题\"}",
+                        + "args: {\"markdown\":\"整篇正文\",\"title\":\"文档标题\","
+                        + "\"styleCode\":\"academic|official|business|technical\"}",
                 "text", "file", List.of());
     }
 
@@ -946,7 +949,8 @@ public class AgentToolCatalog {
             title = "文档";
         }
         try {
-            byte[] docx = md2DocxService.render(md, title);
+            DocStyle style = DocStylePresets.get(params == null ? null : params.get("styleCode"));
+            byte[] docx = md2DocxService.render(md, title, style);
             String fileName = title + (title.endsWith(".docx") ? "" : ".docx");
             com.example.aitools.dto.FileUploadResponse up = fileStorageService.store(docx, fileName, null, "file");
             String url = up.getFileUrl();

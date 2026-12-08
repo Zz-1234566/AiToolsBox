@@ -78,8 +78,9 @@ public class AgentController {
                     "目标内容过长（最多 " + Constants.AI_INPUT_MAX_LENGTH + " 字）");
         }
         List<AgentAttachment> attachments = toAttachments(req.getFiles());
-        log.info("[agent] 用户 {} 发起运行，附件 {} 个，技能={} 主题={} 模板={}",
-                userId, attachments.size(), req.getSkillCode(), req.getThemeCode(), req.getTemplateCode());
+        log.info("[agent] 用户 {} 发起运行，附件 {} 个，技能={} 主题={} 模板={} 文档样式={}",
+                userId, attachments.size(), req.getSkillCode(), req.getThemeCode(),
+                req.getTemplateCode(), req.getDocStyleCode());
 
         boolean regenerate = Boolean.TRUE.equals(req.getRegenerate());
         // 用户选了模板（模板库 1–48）：模板的视觉令牌就是 theme-h<code>.json，
@@ -117,7 +118,8 @@ public class AgentController {
                         chunks.accept(chunk);
                     };
                     agentService.run(userId, req.getSessionId(), req.getGoal(), attachments,
-                            req.getModelCode(), req.getSkillCode(), themeCode, regenerate, onFrame);
+                            req.getModelCode(), req.getSkillCode(), themeCode, req.getDocStyleCode(),
+                            regenerate, onFrame);
                 });
     }
 

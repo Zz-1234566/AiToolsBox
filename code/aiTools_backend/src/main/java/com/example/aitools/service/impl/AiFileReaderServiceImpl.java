@@ -51,13 +51,13 @@ public class AiFileReaderServiceImpl implements AiFileReaderService {
 
         return switch (ext) {
             case "pdf" -> readPdfAsImages(payload, actualPrompt);
-            case "docx", "txt" -> readDocument(payload, actualPrompt);
+            case "docx", "txt", "md", "markdown" -> readDocument(payload, actualPrompt);
             default -> {
                 if (IMAGE_EXTS.contains(ext)) {
                     yield readImage(payload, actualPrompt);
                 }
                 throw new BusinessException(ResultCode.PARAM_ERROR.getCode(),
-                        "暂不支持该文件类型，仅支持 jpg/png/pdf/docx/txt");
+                        "暂不支持该文件类型，仅支持 jpg/png/pdf/docx/txt/md");
             }
         };
     }

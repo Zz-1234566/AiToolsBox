@@ -50,7 +50,7 @@ public class DocToTextServiceImpl implements DocToTextService {
     private static final Set<String> IMAGE_EXTS = Constants.IMAGE_EXTS;
 
     /** 文档扩展名（走文字层解析；docx / pdf 有各自专属分支，不在此列） */
-    private static final Set<String> DOC_EXTS = Set.of("txt");
+    private static final Set<String> DOC_EXTS = Set.of("txt", "md", "markdown");
 
     /** 扫描件 PDF 最多渲染页数（避免上百页 PDF 触发 OCR 费用失控） */
     private static final int MAX_OCR_PAGES = 20;
@@ -116,7 +116,7 @@ public class DocToTextServiceImpl implements DocToTextService {
                 method = METHOD_TEXT_LAYER;
             } else {
                 throw new BusinessException(ResultCode.DOC_UNSUPPORTED.getCode(),
-                        "暂不支持该文件类型，支持：图片（PNG/JPG/JPEG/BMP）、PDF、Word（DOCX）、TXT");
+                        "暂不支持该文件类型，支持：图片（PNG/JPG/JPEG/BMP）、PDF、Word（DOCX）、TXT/MD");
             }
 
             if (text == null || text.isBlank()) {

@@ -362,6 +362,47 @@
       @use="usePreviewTemplate"
     />
 
+    <view v-if="showDocStyleMenu" class="model-mask" @click="showDocStyleMenu = false"></view>
+    <view v-if="showDocStyleMenu" class="skill-menu skill-menu--tpl" :style="{ bottom: sheetBottom }">
+      <view class="skill-menu__head">
+        <text class="skill-menu__title">文档样式</text>
+        <text class="skill-menu__hint">共 {{ docStyles.length }} 套 · 不选默认学术论文</text>
+      </view>
+      <scroll-view scroll-y class="skill-menu__body">
+        <view class="tpl-gallery">
+          <view
+            v-for="d in docStyles"
+            :key="d.code"
+            class="tpl-card"
+            :class="{ 'tpl-card--on': pickedDocStyle && pickedDocStyle.code === d.code }"
+            @click="pickDocStyle(d)"
+          >
+            <view class="doc-thumb" :style="docThumbStyle(d)">
+              <text class="doc-thumb__title" :style="{ fontFamily: d.titleFontCn }">项目实施方案</text>
+              <view class="doc-thumb__line doc-thumb__line--h1"></view>
+              <view class="doc-thumb__line"></view>
+              <view class="doc-thumb__line doc-thumb__line--short"></view>
+              <view class="doc-thumb__line doc-thumb__line--h2"></view>
+              <view class="doc-thumb__line"></view>
+            </view>
+            <view class="tpl-card__foot">
+              <text class="tpl-card__code">{{ d.name }}</text>
+              <text class="tpl-card__preview" @click.stop="openDocStylePreview(d)">预览</text>
+              <text v-if="pickedDocStyle && pickedDocStyle.code === d.code" class="tpl-card__ok">✓</text>
+            </view>
+          </view>
+          <view v-if="!docStyles.length" class="skill-menu__empty">样式加载中…</view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <DocStylePreview
+      :visible="docPreviewVisible"
+      :style-data="docPreviewData"
+      @close="docPreviewVisible = false"
+      @use="usePreviewDocStyle"
+    />
+
     <view v-if="showSkillMenu" class="model-mask" @click="showSkillMenu = false"></view>
     <view v-if="showSkillMenu" class="skill-menu" :style="{ bottom: sheetBottom }">
       <view class="skill-menu__head">
@@ -474,6 +515,11 @@
         <text class="skill-bar__n">{{ pickedSkill.title }}</text>
         <text class="skill-bar__x" @click="pickedSkill = null">×</text>
       </view>
+      <view v-if="pickedDocStyle" class="skill-bar">
+        <text class="skill-bar__k">样式</text>
+        <text class="skill-bar__n">{{ pickedDocStyle.name }}</text>
+        <text class="skill-bar__x" @click="pickedDocStyle = null">×</text>
+      </view>
       <textarea
         v-model="goal"
         class="composer__input"
@@ -490,6 +536,9 @@
         </view>
         <view v-if="canPickTemplate" class="composer__skill" :class="{ 'composer__skill--on': !!pickedTemplate }" @click="onToggleTemplateMenu">
           <text class="composer__skill-t">模板</text>
+        </view>
+        <view v-if="canPickDocStyle" class="composer__skill" :class="{ 'composer__skill--on': !!pickedDocStyle }" @click="onToggleDocStyleMenu">
+          <text class="composer__skill-t">样式</text>
         </view>
         <view class="composer__gap"></view>
         <view class="composer__ring" @click="showCtxMenu = !showCtxMenu">
@@ -522,11 +571,13 @@ import { onShow } from '@dcloudio/uni-app'
 import { refreshTabBarStyle } from '@/utils/theme'
 import MarkdownView from '@/components/MarkdownView.vue'
 import TemplatePreview from '@/components/TemplatePreview.vue'
+import DocStylePreview from '@/components/DocStylePreview.vue'
 import { agentRun, uploadAgentFile, cancelAgentRun, listAgentSessions, createAgentSession, listAgentMessages, deleteAgentSession } from '@/api/agent'
 import { STORAGE_KEYS } from '@/utils/auth'
 import { listUserAiModels } from '@/api/aiModel'
 import { listSkills } from '@/api/skill'
 import { listPptStyles, listMyPptTemplates, importPptTemplate, templateCoverUrl } from '@/api/pptTemplate'
+import { listDocStyles } from '@/api/docStyle'
 import { pickFiles } from '@/utils/filePicker'
 import { copyRaw } from '@/utils/clipboard'
 import { downloadOutput, outputKindOf } from '@/utils/fileAction'
@@ -877,13 +928,12 @@ const onToggleSkillMenu = () => {
 const templates = ref([])
 const showTemplateMenu = ref(false)
 
-watch([showSkillMenu, showTemplateMenu], ([a, b]) => { if (a || b) nextTick(syncSheetBottom) })
 const templateQuery = ref('')
 const pickedTemplate = ref(null)
 
 // 输入条会随已选技能/模板/附件变高，浮层底部要跟着重算，否则会被压住
-watch([pickedSkill, pickedTemplate], () => { if (showSkillMenu.value || showTemplateMenu.value) nextTick(syncSheetBottom) })
 const turnTemplate = ref(null)
+const turnDocStyle = ref(null)
 // 只有「生成演示文稿」技能需要选模板；选别的技能时不出现这个入口
 const PPT_SKILL = 'pptx-generate'
 const canPickTemplate = computed(() => isAdminUser.value && !!pickedSkill.value && pickedSkill.value.code === PPT_SKILL)
@@ -944,6 +994,56 @@ const pickTemplate = (t) => {
   showTemplateMenu.value = false
   templateQuery.value = ''
 }
+
+/* ---------- 文档样式：内置正式参数，不选默认学术论文 ---------- */
+const docStyles = ref([])
+const showDocStyleMenu = ref(false)
+const pickedDocStyle = ref(null)
+const docPreviewVisible = ref(false)
+const docPreviewData = ref({})
+const DOC_SKILL = 'doc-generate'
+const canPickDocStyle = computed(() => !!pickedSkill.value && pickedSkill.value.code === DOC_SKILL)
+watch(canPickDocStyle, (ok) => {
+  if (!ok) {
+    pickedDocStyle.value = null
+    showDocStyleMenu.value = false
+  }
+})
+const loadDocStyles = async () => {
+  if (docStyles.value.length) return
+  docStyles.value = await listDocStyles().then(r => r.data || []).catch(() => [])
+}
+const onToggleDocStyleMenu = () => {
+  showDocStyleMenu.value = !showDocStyleMenu.value
+  if (showDocStyleMenu.value) {
+    showSkillMenu.value = false
+    showTemplateMenu.value = false
+    loadDocStyles()
+  }
+}
+const pickDocStyle = (d) => {
+  pickedDocStyle.value = pickedDocStyle.value && pickedDocStyle.value.code === d.code ? null : d
+  showDocStyleMenu.value = false
+}
+const openDocStylePreview = (d) => {
+  docPreviewData.value = d
+  docPreviewVisible.value = true
+}
+const usePreviewDocStyle = () => {
+  if (docPreviewData.value && docPreviewData.value.code) pickDocStyle(docPreviewData.value)
+  docPreviewVisible.value = false
+}
+const docThumbStyle = (d) => {
+  const pxPerCm = 100 / 21
+  return {
+    paddingTop: Math.max(7, (d.marginTopCm || 2.3) * pxPerCm * 0.72) + 'px',
+    paddingLeft: Math.max(8, (d.marginLeftCm || 3.17) * pxPerCm * 0.72) + 'px',
+    paddingRight: Math.max(7, (d.marginRightCm || 2.59) * pxPerCm * 0.72) + 'px',
+    fontFamily: [d.bodyFontCn, d.bodyFontEn].filter(Boolean).join(', ')
+  }
+}
+watch([showSkillMenu, showTemplateMenu, showDocStyleMenu], ([a, b, c]) => { if (a || b || c) nextTick(syncSheetBottom) })
+watch([pickedSkill, pickedTemplate, pickedDocStyle], () => { if (showSkillMenu.value || showTemplateMenu.value || showDocStyleMenu.value) nextTick(syncSheetBottom) })
 
 const pickSkill = (s) => {
   pickedSkill.value = pickedSkill.value && pickedSkill.value.code === s.code ? null : s
@@ -1248,6 +1348,7 @@ const onStart = async () => {
   turnSkill.value = pickedSkill.value
   pickedSkill.value = null
   turnTemplate.value = pickedTemplate.value
+  turnDocStyle.value = pickedDocStyle.value || { code: 'academic', name: '学术论文' }
   regenMode.value = false
   goal.value = ''
   quotedText.value = ''
@@ -1302,6 +1403,7 @@ const runAgent = async () => {
         modelCode: modelCodes[modelIndex.value] || '',
         skillCode: turnSkill.value ? turnSkill.value.code : undefined,
         templateCode: turnTemplate.value ? turnTemplate.value.code : undefined,
+        docStyleCode: turnDocStyle.value ? turnDocStyle.value.code : 'academic',
         regenerate: regenMode.value,
         files: regenMode.value ? [] : attachments.value.map(a => ({ name: a.name, url: a.url }))
       },
@@ -1983,6 +2085,16 @@ $ref-sub: var(--text-secondary);
   text-overflow: ellipsis; font-size: 22rpx; color: $ref-ink; font-family: Consolas, monospace; }
 .tpl-card__ok { font-size: 22rpx; color: $ref-orange; }
 .tpl-card__preview { font-size: 20rpx; color: var(--text-tertiary); padding: 0 8rpx; }
+.doc-thumb {
+  width: 100%; aspect-ratio: 3 / 4; background: #fff; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: stretch; gap: 4rpx; overflow: hidden;
+}
+.doc-thumb__title { font-size: 8px; font-weight: 700; color: #111; text-align: center; margin-bottom: 2px; }
+.doc-thumb__line { height: 2px; background: #BDBDBD; border-radius: 1px; }
+.doc-thumb__line--h1 { height: 3px; background: #333; width: 55%; margin-top: 2px; }
+.doc-thumb__line--h2 { height: 3px; background: #333; width: 42%; margin-top: 2px; }
+.doc-thumb__line--short { width: 70%; }
+
 .theme-item {
   display: flex; align-items: center; gap: 14rpx;
   padding: 14rpx 24rpx;

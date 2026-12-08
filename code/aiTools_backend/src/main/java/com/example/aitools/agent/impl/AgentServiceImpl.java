@@ -71,7 +71,7 @@ public class AgentServiceImpl implements AgentService {
      */
     private static final java.util.Set<String> PASS_THROUGH_ARGS = java.util.Set.of(
             "question", "ranges", "pages", "edits", "cells", "ops",
-            "targetFormat", "markdown", "title", "skill", "deck", "deckJson", "maxSlides",
+            "targetFormat", "markdown", "title", "styleCode", "skill", "deck", "deckJson", "maxSlides",
             "dpi", "backgroundColor");
 
     /**
@@ -157,6 +157,14 @@ public class AgentServiceImpl implements AgentService {
     public String run(Long userId, String sessionId, String goal, List<AgentAttachment> attachments,
                       String modelCode, String skillCode, String themeCode, boolean regenerate,
                       Consumer<String> onFrame) {
+        return run(userId, sessionId, goal, attachments, modelCode, skillCode, themeCode,
+                null, regenerate, onFrame);
+    }
+
+    @Override
+    public String run(Long userId, String sessionId, String goal, List<AgentAttachment> attachments,
+                      String modelCode, String skillCode, String themeCode, String docStyleCode,
+                      boolean regenerate, Consumer<String> onFrame) {
         if (goal == null || goal.isBlank()) {
             throw ErrorFactory.of(com.example.aitools.common.ResultCode.PARAM_MISSING, "请输入你的目标");
         }
@@ -235,6 +243,11 @@ public class AgentServiceImpl implements AgentService {
                         + "。生成 deck 时 theme 必须写 " + themeCode.trim()
                         + "；回答里描述风格时也只说这一套，不要自行更换或另外推荐。\n";
             }
+            String effectiveDocStyle = com.example.aitools.service.doc.DocStylePresets
+                    .get(docStyleCode).code();
+            systemPrompt = systemPrompt + "\n【本轮文档样式】" + effectiveDocStyle
+                    + "。生成 docx 时 doc-render 必须传 styleCode=\"" + effectiveDocStyle
+                    + "\"，不要省略；这套参数已由用户选定，不要自行改字体、字号、页边距。\n";
 
             // 2) 凭据（BYOK：用户自己的模型 Key 优先）—— 压缩也要用它调模型
             ResolvedCredential cred = resolveCred(userId, modelCode);
@@ -247,7 +260,7 @@ public class AgentServiceImpl implements AgentService {
             messages.add(message("user", buildUserTurn(goal, attachments)));
 
             doRun(userId, runId, messages, attachments, cred, cancelSignal, finalAnswer, stepsRef, runImages, runFiles,
-                    themeCode, pageRequirement(goal), onFrame);
+                    themeCode, effectiveDocStyle, pageRequirement(goal), onFrame);
             String answer = finalAnswer.get();
             if (answer == null || answer.isBlank()) {
                 // 模型给了空答案（或兜底没写回）：绝不能让前端出现一个空气泡
@@ -333,6 +346,7 @@ public class AgentServiceImpl implements AgentService {
                          List<String> runImages,
                          List<Map<String, Object>> runFiles,
                          String themeCode,
+                         String docStyleCode,
                          Integer expectedPages,
                          Consumer<String> onFrame) {
         long start = System.currentTimeMillis();
@@ -513,6 +527,12 @@ public class AgentServiceImpl implements AgentService {
                 if (themeCode != null && !themeCode.isBlank()
                         && AgentToolCatalog.TOOL_PPTX_BUILD.equals(tool.getCode())) {
                     toolParams.put("theme", themeCode.trim());
+                }
+                // 用户选的文档样式：渲染器侧强制覆盖，模型不传或传错都用这一套
+                if (AgentToolCatalog.TOOL_DOC_RENDER.equals(tool.getCode())) {
+                    toolParams.put("styleCode", docStyleCode == null || docStyleCode.isBlank()
+                            ? com.example.aitools.service.doc.DocStylePresets.DEFAULT_CODE
+                            : docStyleCode.trim());
                 }
                 // 附件的真实文件名（COS 对象名是 UUID，转换产物会跟着变成 UUID）
                 if (attachments != null) {

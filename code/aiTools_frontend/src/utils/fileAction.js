@@ -105,15 +105,44 @@ export const downloadOutput = (target, opts = {}) => {
   const kind = target.kind || outputKindOf(url)
 
   // #ifdef H5
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.target = '_blank'
-  a.rel = 'noopener'
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  if (opts.toast !== false) uni.showToast({ title: '已开始下载', icon: 'success' })
+  // 跨域 URL 上的 <a download> 会被浏览器忽略，最终按 URL 末段保存成 UUID。
+  // 先 fetch 成 blob，再用同源 object URL + download 才能真正使用 name。
+  const clickLink = (href, blank) => {
+    const a = document.createElement('a')
+    a.href = href
+    a.download = name
+    if (blank) {
+      a.target = '_blank'
+      a.rel = 'noopener'
+    }
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+  }
+  const notify = () => {
+    if (opts.toast !== false) uni.showToast({ title: '已开始下载', icon: 'success' })
+  }
+  if (/^https?:\/\//i.test(url) && typeof fetch === 'function') {
+    fetch(url, { credentials: 'omit' })
+      .then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status)
+        return res.blob()
+      })
+      .then((blob) => {
+        const objectUrl = URL.createObjectURL(blob)
+        clickLink(objectUrl, false)
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 10000)
+        notify()
+      })
+      .catch(() => {
+        // 兜底：CORS 失败时仍让浏览器按原 URL 打开，至少不是“点了没反应”
+        clickLink(url, true)
+        notify()
+      })
+    return
+  }
+  clickLink(url, false)
+  notify()
   return
   // #endif
 

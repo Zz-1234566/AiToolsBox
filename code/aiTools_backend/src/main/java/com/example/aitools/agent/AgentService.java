@@ -59,6 +59,15 @@ public interface AgentService {
                Consumer<String> onFrame);
 
     /**
+     * 同 {@link #run} 的 9 参版本，额外带文档样式。
+     *
+     * @param docStyleCode 用户选定的文档样式（academic/official/business/technical）；为空 = 默认学术论文
+     */
+    String run(Long userId, String sessionId, String goal, List<AgentAttachment> attachments,
+               String modelCode, String skillCode, String themeCode, String docStyleCode,
+               boolean regenerate, Consumer<String> onFrame);
+
+    /**
      * 取消一次正在运行的智能体。
      *
      * @param userId 用户 ID（只能取消自己的）

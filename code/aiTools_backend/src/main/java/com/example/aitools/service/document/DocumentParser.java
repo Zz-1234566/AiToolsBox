@@ -53,6 +53,8 @@ public class DocumentParser {
         try {
             switch (ext) {
                 case "txt":
+                case "md":
+                case "markdown":
                     text = parseTxt(file);
                     break;
                 case "pdf":
@@ -74,7 +76,7 @@ public class DocumentParser {
                     text = zipArchiveService.manifest(archive, originalFilename);
                     break;
                 default:
-                    throw new BusinessException(ResultCode.DOC_UNSUPPORTED.getCode(), "暂不支持该文件类型，仅支持 txt/pdf/docx");
+                    throw new BusinessException(ResultCode.DOC_UNSUPPORTED.getCode(), "暂不支持该文件类型，仅支持 txt/md/pdf/docx");
             }
         } catch (BusinessException e) {
             throw e;

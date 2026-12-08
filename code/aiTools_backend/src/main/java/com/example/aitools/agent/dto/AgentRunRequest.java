@@ -43,6 +43,9 @@ public class AgentRunRequest {
     /** 用户选定的模板库编号（01–48，可空）。 */
     private String templateCode;
 
+    /** 用户选定的文档样式编码（academic/official/business/technical，可空）。 */
+    private String docStyleCode;
+
     /** 附件（可为空） */
     private List<Attachment> files;
 
