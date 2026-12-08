@@ -4,6 +4,7 @@ rem Adjust UCF_HOME / UCF_PY if the project is deployed elsewhere.
 setlocal
 set "UCF_HOME=%USERPROFILE%\.minimax-agent-cn\projects\universal-file-converter"
 set "UCF_PY=%USERPROFILE%\.minimax-agent-cn\projects\ufc-venv\Scripts\python.exe"
+if exist "%USERPROFILE%\.minimax-agent-cn\projects\ufc-venv\Scripts\pythonw.exe" set "UCF_PY=%USERPROFILE%\.minimax-agent-cn\projects\ufc-venv\Scripts\pythonw.exe"
 
 if not exist "%UCF_PY%" (
   echo [ERROR] python not found: %UCF_PY%
@@ -20,6 +21,6 @@ netstat -ano | findstr ":1453" | findstr "LISTENING" >nul && (
 )
 
 cd /d "%UCF_HOME%"
-start "converter" /min "%UCF_PY%" -m uvicorn app.main:app --host 127.0.0.1 --port 1453
+start "" /b "%UCF_PY%" -m uvicorn app.main:app --host 127.0.0.1 --port 1453
 echo [OK] converter started: http://127.0.0.1:1453
 endlocal

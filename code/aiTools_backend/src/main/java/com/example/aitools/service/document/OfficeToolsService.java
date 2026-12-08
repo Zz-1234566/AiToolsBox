@@ -9,10 +9,17 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.wp.usermodel.HeaderFooterType;
+import org.apache.poi.xwpf.model.XWPFHeaderFooterPolicy;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.poi.xwpf.usermodel.XWPFFooter;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
+import org.apache.poi.xwpf.usermodel.XWPFRun;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.apache.poi.xwpf.usermodel.XWPFTableRow;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTR;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTSectPr;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.STFldCharType;
 import org.springframework.stereotype.Component;
 
 import javax.imageio.ImageIO;
@@ -21,6 +28,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -87,48 +95,177 @@ public class OfficeToolsService {
         return editDocx(data, edits, null);
     }
 
-    /**
-     * 按段落改文本，并把「段号 → 新文本」写进 log（用于回读校验，模型不能凭空说改好了）。
-     */
     public byte[] editDocx(byte[] data, List<Object[]> edits, List<String> log) throws IOException {
-        if (edits == null || edits.isEmpty()) {
-            throw new IllegalArgumentException("没有收到任何编辑指令（edits 为空）。请先用 doc-outline 看清段落序号，再传 edits=[{index,text}]");
+        return editDocx(data, edits, log, null, null, false);
+    }
+
+    /**
+     * 按段落改文本 / 删除段落范围 / 清理旧页码并写入自动页码域。
+     *
+     * @param edits              每项 [index, newText]；可为空
+     * @param deleteFrom         删除起始段落序号（含），可为 null
+     * @param deleteTo           删除结束段落序号（含），可为 null
+     * @param cleanupPageNumbers 是否删除正文旧页码并添加 PAGE/NUMPAGES 页脚
+     */
+    public byte[] editDocx(byte[] data, List<Object[]> edits, List<String> log,
+                           Integer deleteFrom, Integer deleteTo,
+                           boolean cleanupPageNumbers) throws IOException {
+        boolean hasEdits = edits != null && !edits.isEmpty();
+        boolean hasDelete = deleteFrom != null && deleteTo != null;
+        if (!hasEdits && !hasDelete && !cleanupPageNumbers) {
+            throw new IllegalArgumentException("没有收到任何编辑指令。请传 edits，或 deleteFrom/deleteTo，或 cleanupPageNumbers=true");
         }
         try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(data))) {
             List<XWPFParagraph> paras = doc.getParagraphs();
             List<Integer> bad = new ArrayList<>();
-            for (Object[] e : edits) {
-                int idx = (Integer) e[0];
-                if (idx < 0 || idx >= paras.size()) {
-                    bad.add(idx);
+            if (edits != null) {
+                for (Object[] e : edits) {
+                    int idx = (Integer) e[0];
+                    if (idx < 0 || idx >= paras.size()) bad.add(idx);
                 }
             }
             if (!bad.isEmpty()) {
                 throw new IllegalArgumentException("段落序号 " + bad + " 超出范围。这份文档只有 "
                         + paras.size() + " 段（0-" + (paras.size() - 1) + "），请先 doc-outline 确认");
             }
-            for (Object[] e : edits) {
-                int idx = (Integer) e[0];
-                String text = (String) e[1];
-                XWPFParagraph p = paras.get(idx);
-                List<org.apache.poi.xwpf.usermodel.XWPFRun> runs = p.getRuns();
-                if (runs.isEmpty()) {
-                    p.createRun().setText(text == null ? "" : text);
-                } else {
-                    // 保留第一段 run 的样式，清掉其余
-                    runs.get(0).setText(text == null ? "" : text, 0);
-                    for (int i = runs.size() - 1; i >= 1; i--) {
-                        p.removeRun(i);
+
+            // 1) 先替换文字（保留第一个 run 的样式）
+            if (hasEdits) {
+                for (Object[] e : edits) {
+                    int idx = (Integer) e[0];
+                    String text = (String) e[1];
+                    XWPFParagraph p = paras.get(idx);
+                    List<XWPFRun> runs = p.getRuns();
+                    if (runs.isEmpty()) {
+                        p.createRun().setText(text == null ? "" : text);
+                    } else {
+                        runs.get(0).setText(text == null ? "" : text, 0);
+                        for (int i = runs.size() - 1; i >= 1; i--) p.removeRun(i);
                     }
-                }
-                if (log != null) {
-                    log.add("p" + idx + ": " + (text == null ? "" : text));
+                    if (log != null) log.add("p" + idx + ": " + (text == null ? "" : text));
                 }
             }
+
+            // 2) 按段落范围删除。必须按 body element 位置删，才会连同表格/分页符一起删。
+            if (hasDelete) {
+                int from = Math.min(deleteFrom, deleteTo);
+                int to = Math.max(deleteFrom, deleteTo);
+                if (from < 0 || to >= paras.size()) {
+                    throw new IllegalArgumentException("删除范围 p" + from + "-p" + to
+                            + " 超出文档段落范围（0-" + (paras.size() - 1) + "）");
+                }
+                int startPos = doc.getPosOfParagraph(paras.get(from));
+                int endPos = doc.getPosOfParagraph(paras.get(to));
+                for (int pos = endPos; pos >= startPos; pos--) {
+                    doc.removeBodyElement(pos);
+                }
+                if (log != null) log.add("已删除 p" + from + "-p" + to + "（含范围内表格/分页符）");
+                // 删除后紧邻的空白段落（含分页符）一起清掉，避免留下空白页
+                removeBlankAt(doc, Math.max(0, startPos - 1));
+                removeBlankAt(doc, Math.min(startPos, doc.getBodyElements().size() - 1));
+            }
+
+            // 3) 删除 pdf2docx 写进正文的旧页码（第 X 页 / 共 N 页），改用页脚域
+            if (cleanupPageNumbers) {
+                removeBodyPageNumberParagraphs(doc);
+                addPageNumberFooter(doc);
+                if (log != null) log.add("已移除正文旧页码并写入 PAGE/NUMPAGES 页脚");
+            }
+
+            removeTrailingBlankParagraphs(doc);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             doc.write(out);
             return out.toByteArray();
         }
+    }
+
+    private static final Pattern BODY_PAGE_NO = Pattern.compile("^第\\s*\\d+\\s*页(?:\\s*共\\s*\\d+\\s*页)?$");
+
+    private void removeBodyPageNumberParagraphs(XWPFDocument doc) {
+        List<org.apache.poi.xwpf.usermodel.IBodyElement> bodies = doc.getBodyElements();
+        for (int pos = bodies.size() - 1; pos >= 0; pos--) {
+            if (bodies.get(pos) instanceof XWPFParagraph p) {
+                String t = p.getText() == null ? "" : p.getText().trim();
+                if (BODY_PAGE_NO.matcher(t).matches()) {
+                    doc.removeBodyElement(pos);
+                }
+            }
+        }
+    }
+
+    private void removeBlankAt(XWPFDocument doc, int pos) {
+        List<org.apache.poi.xwpf.usermodel.IBodyElement> bodies = doc.getBodyElements();
+        if (pos < 0 || pos >= bodies.size()) return;
+        if (bodies.get(pos) instanceof XWPFParagraph p
+                && (p.getText() == null || p.getText().isBlank())) {
+            doc.removeBodyElement(pos);
+        }
+    }
+
+    private void removeTrailingBlankParagraphs(XWPFDocument doc) {
+        List<org.apache.poi.xwpf.usermodel.IBodyElement> bodies = doc.getBodyElements();
+        for (int pos = bodies.size() - 1; pos >= 0; pos--) {
+            if (bodies.get(pos) instanceof XWPFParagraph p
+                    && (p.getText() == null || p.getText().isBlank())) {
+                doc.removeBodyElement(pos);
+            } else {
+                break;
+            }
+        }
+    }
+
+    private void addPageNumberFooter(XWPFDocument doc) {
+        java.util.List<CTSectPr> sections = new java.util.ArrayList<>();
+        for (XWPFParagraph para : doc.getParagraphs()) {
+            if (para.getCTP().getPPr() != null && para.getCTP().getPPr().getSectPr() != null) {
+                sections.add(para.getCTP().getPPr().getSectPr());
+            }
+        }
+        CTSectPr bodySect = doc.getDocument().getBody().getSectPr();
+        if (bodySect != null) {
+            sections.add(bodySect);
+        }
+        if (sections.isEmpty()) {
+            writePageFooter(doc.createFooter(HeaderFooterType.DEFAULT));
+            return;
+        }
+        // pdf2docx 的输出通常一页一个 section；只给最后一个 section 加页脚，前面页面不会显示
+        for (CTSectPr sect : sections) {
+            try {
+                XWPFHeaderFooterPolicy policy = new XWPFHeaderFooterPolicy(doc, sect);
+                writePageFooter(policy.createFooter(XWPFHeaderFooterPolicy.DEFAULT));
+            } catch (Exception e) {
+                // 某个 section 已有 footer 时忽略，至少不让整次编辑失败
+            }
+        }
+    }
+
+    private void writePageFooter(XWPFFooter footer) {
+        XWPFParagraph p = footer.createParagraph();
+        p.setAlignment(org.apache.poi.xwpf.usermodel.ParagraphAlignment.CENTER);
+        XWPFRun r = p.createRun();
+        r.setFontFamily("宋体", XWPFRun.FontCharRange.eastAsia);
+        r.setFontSize(10);
+        r.setText("第 ");
+        addField(p, "PAGE");
+        XWPFRun mid = p.createRun();
+        mid.setFontFamily("宋体", XWPFRun.FontCharRange.eastAsia);
+        mid.setFontSize(10);
+        mid.setText(" 页 / 共 ");
+        addField(p, "NUMPAGES");
+        XWPFRun tail = p.createRun();
+        tail.setFontFamily("宋体", XWPFRun.FontCharRange.eastAsia);
+        tail.setFontSize(10);
+        tail.setText(" 页");
+    }
+
+    private void addField(XWPFParagraph p, String instr) {
+        CTR begin = p.getCTP().addNewR();
+        begin.addNewFldChar().setFldCharType(STFldCharType.BEGIN);
+        CTR code = p.getCTP().addNewR();
+        code.addNewInstrText().setStringValue(" " + instr + " ");
+        CTR end = p.getCTP().addNewR();
+        end.addNewFldChar().setFldCharType(STFldCharType.END);
     }
 
     // ==================== pdf ====================

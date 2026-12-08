@@ -71,7 +71,8 @@ public class AgentServiceImpl implements AgentService {
      */
     private static final java.util.Set<String> PASS_THROUGH_ARGS = java.util.Set.of(
             "question", "ranges", "pages", "edits", "cells", "ops",
-            "targetFormat", "markdown", "title", "styleCode", "skill", "deck", "deckJson", "maxSlides",
+            "targetFormat", "markdown", "title", "styleCode", "hideFile", "deleteFrom", "deleteTo",
+            "cleanupPageNumbers", "skill", "deck", "deckJson", "maxSlides",
             "dpi", "backgroundColor");
 
     /**
@@ -357,6 +358,9 @@ public class AgentServiceImpl implements AgentService {
         int parseFailures = 0;
         int consecutiveFailures = 0;
         String lastToolOutput = null;
+        // 本轮工具生成的文件：允许后续工具用 out_1 / out_2 继续处理（如 PDF→docx→编辑→PDF）
+        List<AgentAttachment> generatedAttachments = new ArrayList<>();
+        int generatedSeq = 0;
 
         while (step < Constants.AGENT_MAX_STEPS) {
             // 取消检查点：每一步开始前看一眼（协作式，不用 interrupt）
@@ -471,7 +475,7 @@ public class AgentServiceImpl implements AgentService {
             com.example.aitools.agent.ToolResult toolResultRef = null;
             String toolError = null;
             try {
-                String input = resolveInput(tool, action, attachments, lastToolOutput);
+                String input = resolveInput(tool, action, attachments, generatedAttachments, lastToolOutput);
                 // 参数透传：只放行实现会读的键（question / 页码范围 / 编辑项 / dpi / 底色 …）
                 Map<String, String> toolParams = new HashMap<>();
                 for (String key : PASS_THROUGH_ARGS) {
@@ -499,6 +503,9 @@ public class AgentServiceImpl implements AgentService {
                     java.util.List<String> missing = new java.util.ArrayList<>();
                     for (String one : mergeRefs) {
                         AgentAttachment merged = findAttachment(one, attachments);
+                        if (merged == null) {
+                            merged = findAttachment(one, generatedAttachments);
+                        }
                         if (merged == null) {
                             missing.add(one);
                         } else {
@@ -534,14 +541,13 @@ public class AgentServiceImpl implements AgentService {
                             ? com.example.aitools.service.doc.DocStylePresets.DEFAULT_CODE
                             : docStyleCode.trim());
                 }
-                // 附件的真实文件名（COS 对象名是 UUID，转换产物会跟着变成 UUID）
-                if (attachments != null) {
-                    for (AgentAttachment att : attachments) {
-                        if (att.getFileRef() != null && att.getFileRef().equals(input)) {
-                            toolParams.put("fileName", att.getFileName());
-                            break;
-                        }
-                    }
+                // 附件 / 中间产物的真实文件名（COS 对象名是 UUID，转换产物会跟着变成 UUID）
+                AgentAttachment inputAtt = findAttachment(input, attachments);
+                if (inputAtt == null) {
+                    inputAtt = findAttachment(input, generatedAttachments);
+                }
+                if (inputAtt != null && inputAtt.getFileName() != null) {
+                    toolParams.put("fileName", inputAtt.getFileName());
                 }
                 // 办公工具：模型自己造的参数名必须当场报错，不能被静默丢掉
                 if (catalog.isOfficeTool(tool.getCode())) {
@@ -571,10 +577,19 @@ public class AgentServiceImpl implements AgentService {
                 // 文件产物：追加 [文件:url|文件名] 帧，前端渲染下载卡
                 if (toolResult.hasFiles()) {
                     for (com.example.aitools.agent.ToolResult.FileArtifact f : toolResult.getFiles()) {
-                        onFrame.accept(frame(FRAME_FILE, f.getUrl() + "|" + f.getName()));
-                        if (runFiles != null) {
-                            mergeRunFile(runFiles, f.getUrl(), f.getName(), f.getSize());
+                        // 中间产物只用于 out_N 引用，不给前端生成下载卡
+                        if (!f.isHidden()) {
+                            onFrame.accept(frame(FRAME_FILE, f.getUrl() + "|" + f.getName()));
+                            if (runFiles != null) {
+                                mergeRunFile(runFiles, f.getUrl(), f.getName(), f.getSize());
+                            }
                         }
+                        // 给模型一个本轮内稳定的文件引用，下一步可以把 out_N 传给 doc-outline / file-convert
+                        String outRef = "out_" + (++generatedSeq);
+                        generatedAttachments.add(new AgentAttachment(outRef, f.getName(), f.getUrl(), f.getSize()));
+                        String refNote = "\n[输出文件引用] " + outRef + " = " + f.getName()
+                                + "（后续工具需要这个文件时，file 参数传 " + outRef + "）";
+                        toolOutput = (toolOutput == null ? "" : toolOutput) + refNote;
                     }
                 }
             } catch (Exception e) {
@@ -1013,8 +1028,12 @@ public class AgentServiceImpl implements AgentService {
     }
 
     private String resolveInput(AgentToolCatalog.AgentTool tool, AgentAction action,
-                                List<AgentAttachment> attachments, String fallbackText) {
+                                List<AgentAttachment> attachments, List<AgentAttachment> generatedAttachments,
+                                String fallbackText) {
         Map<String, Object> args = action.getArgs() == null ? Map.of() : action.getArgs();
+        List<AgentAttachment> allAttachments = new ArrayList<>();
+        if (attachments != null) allAttachments.addAll(attachments);
+        if (generatedAttachments != null) allAttachments.addAll(generatedAttachments);
 
         if (tool.needsFile()) {
             String fileRef = str(args.get("file"));
@@ -1035,10 +1054,10 @@ public class AgentServiceImpl implements AgentService {
                 throw ErrorFactory.of(com.example.aitools.common.ResultCode.PARAM_ERROR,
                         "工具 " + tool.getCode() + " 需要文件参数（args.file）");
             }
-            AgentAttachment att = findAttachment(fileRef, attachments);
+            AgentAttachment att = findAttachment(fileRef, allAttachments);
             if (att == null) {
                 throw ErrorFactory.of(com.example.aitools.common.ResultCode.PARAM_ERROR,
-                        "附件不存在：" + fileRef + "（可用附件：" + describeAttachmentIds(attachments) + "）");
+                        "附件不存在：" + fileRef + "（可用附件：" + describeAttachmentIds(allAttachments) + "）");
             }
             return att.getFileRef();
         }
@@ -1132,6 +1151,11 @@ public class AgentServiceImpl implements AgentService {
         }
         for (AgentAttachment a : attachments) {
             if (a.getFileName() != null && a.getFileName().equalsIgnoreCase(ref)) {
+                return a;
+            }
+        }
+        for (AgentAttachment a : attachments) {
+            if (a.getFileRef() != null && a.getFileRef().equals(ref)) {
                 return a;
             }
         }

@@ -82,6 +82,8 @@ public class ToolResult {
         private String url;
         private String name;
         private long size;
+        /** true = 中间产物：可供后续工具引用，但不在前端生成下载卡 */
+        private boolean hidden;
 
         public FileArtifact() {}
 

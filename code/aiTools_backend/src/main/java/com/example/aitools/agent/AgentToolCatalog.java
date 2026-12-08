@@ -84,7 +84,8 @@ public class AgentToolCatalog {
     public static final String TOOL_ZIP_READ = "zip-read";
     /** 办公工具认识的参数名（多一个都不行，未知参数必须报错） */
     public static final java.util.Set<String> OFFICE_TOOL_ARGS = java.util.Set.of(
-            "file", "fileName", "files", "ranges", "pages", "edits", "cells", "ops", "dpi");
+            "file", "fileName", "files", "ranges", "pages", "edits", "cells", "ops", "dpi",
+            "hideFile", "deleteFrom", "deleteTo", "cleanupPageNumbers");
 
     /** 内置：docx 结构大纲 */
     public static final String TOOL_DOC_OUTLINE = "doc-outline";
@@ -220,7 +221,9 @@ public class AgentToolCatalog {
         tools.add(builtinOfficeTool(TOOL_DOC_OUTLINE, "查看 Word 结构",
                 "读取 docx 的段落序号与表格结构，改文档前先看它。args: {\"file\":\"file_1\"}", "file"));
         tools.add(builtinOfficeTool(TOOL_DOC_EDIT, "修改 Word 段落",
-                "按段落序号替换文字并返回新 docx。args: {\"file\":\"file_1\",\"edits\":[{\"index\":3,\"text\":\"新内容\"}]}", "file"));
+                "按段落序号替换文字、删除段落范围或清理页码。args: {\"file\":\"file_1\","
+                        + "\"edits\":[{\"index\":3,\"text\":\"新内容\"}],"
+                        + "\"deleteFrom\":10,\"deleteTo\":20,\"cleanupPageNumbers\":true}", "file"));
         tools.add(builtinOfficeTool(TOOL_PDF_MERGE, "合并 PDF",
                 "把多个 PDF 合成一个。args: {\"files\":[\"file_1\",\"file_2\"]}", "file"));
         tools.add(builtinOfficeTool(TOOL_PDF_SPLIT, "拆分 PDF",
@@ -683,9 +686,16 @@ public class AgentToolCatalog {
             if (TOOL_DOC_EDIT.equals(code)) {
                 List<Object[]> edits = parsePairs(params == null ? null : params.get("edits"), "index", "text");
                 List<String> changed = new ArrayList<>();
-                byte[] out = officeToolsService.editDocx(data, edits, changed);
-                return storeOne(out, baseName + "-已修改.docx",
-                        "回读校验（改后重新解析这份新文件得到）：\n- " + String.join("\n- ", changed));
+                Integer deleteFrom = parseOptionalInt(params == null ? null : params.get("deleteFrom"));
+                Integer deleteTo = parseOptionalInt(params == null ? null : params.get("deleteTo"));
+                boolean cleanupPageNumbers = params != null
+                        && "true".equalsIgnoreCase(params.get("cleanupPageNumbers"));
+                byte[] out = officeToolsService.editDocx(data, edits, changed,
+                        deleteFrom, deleteTo, cleanupPageNumbers);
+                boolean hide = params != null && "true".equalsIgnoreCase(params.get("hideFile"));
+                String verify = changed.isEmpty() ? "没有替换文字"
+                        : "回读校验（改后重新解析这份新文件得到）：\n- " + String.join("\n- ", changed);
+                return storeOne(out, baseName + "-已修改.docx", verify, hide);
             }
             if (TOOL_PDF_MERGE.equals(code)) {
                 List<byte[]> pdfs = new ArrayList<>();
@@ -794,11 +804,29 @@ public class AgentToolCatalog {
 
     /** 存产物；verify 非空时把「回读校验」拼在文本里，模型据此回答，不能凭空说改好了 */
     private ToolResult storeOne(byte[] bytes, String name, String verify) {
+        return storeOne(bytes, name, verify, false);
+    }
+
+    private ToolResult storeOne(byte[] bytes, String name, String verify, boolean hidden) {
         var up = fileStorageService.store(bytes, name, null, "file");
         String text = "已生成：" + name + "（" + bytes.length + " 字节）。"
                 + (verify == null || verify.isBlank() ? "" : "\n" + verify)
-                + "\n文件卡已推给用户，回答里不要贴链接；上面的回读结果才是事实，不要自己推测。";
-        return ToolResult.files(text, List.of(new ToolResult.FileArtifact(up.getFileUrl(), name, bytes.length)));
+                + (hidden ? "\n这是中间格式，不会生成下载卡。"
+                : "\n文件卡已推给用户，回答里不要贴链接；上面的回读结果才是事实，不要自己推测。");
+        ToolResult.FileArtifact artifact = new ToolResult.FileArtifact(up.getFileUrl(), name, bytes.length);
+        artifact.setHidden(hidden);
+        return ToolResult.files(text, List.of(artifact));
+    }
+
+    private Integer parseOptionalInt(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("参数必须是整数，收到：" + raw);
+        }
     }
 
     /** edits 参数：[{"index":3,"text":"…"}] 或 [[3,"…"]] */
@@ -992,10 +1020,12 @@ public class AgentToolCatalog {
             com.example.aitools.dto.FileUploadResponse up = fileStorageService.store(
                     conv.getBytes(), conv.getFileName(), null, "file");
             String url = up.getFileUrl();
+            boolean hide = params != null && "true".equalsIgnoreCase(params.get("hideFile"));
             String text = "转换完成，新文件：" + conv.getFileName() + "（" + conv.getBytes().length
-                    + " 字节）。文件卡已推给用户，回答里不要贴链接。";
-            return ToolResult.files(text,
-                    List.of(new ToolResult.FileArtifact(url, conv.getFileName(), conv.getBytes().length)));
+                    + " 字节）。" + (hide ? "这是中间格式，不会生成下载卡。" : "文件卡已推给用户，回答里不要贴链接。");
+            ToolResult.FileArtifact artifact = new ToolResult.FileArtifact(url, conv.getFileName(), conv.getBytes().length);
+            artifact.setHidden(hide);
+            return ToolResult.files(text, List.of(artifact));
         } catch (Exception e) {
             throw new IllegalStateException("文件转换失败：" + e.getMessage(), e);
         }

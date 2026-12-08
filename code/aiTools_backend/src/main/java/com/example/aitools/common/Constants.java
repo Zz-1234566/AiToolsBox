@@ -336,8 +336,14 @@ public class Constants {
     public static final int AGENT_PARSE_RETRY = 1;
     /** 连续工具失败多少次后终止本轮 */
     public static final int AGENT_MAX_CONSECUTIVE_FAILURES = 2;
-    /** 工具结果回灌上下文时的最大字符数（超长截断，防 token 爆炸） */
-    public static final int AGENT_TOOL_RESULT_MAX_CHARS = 2000;
+    /**
+     * 工具结果回灌上下文时的最大字符数。
+     *
+     * <p>2k 字符约 1.5k tokens，对 1M 上下文来说过低：doc-outline 一份 386 段的
+     * 报告约 12k 字符，2k 会只保留前 ~70 段，模型无法定位后面的章节。
+     * 20k 字符约 15k tokens，仍远低于上下文窗口，可覆盖常见文档大纲/文本提取结果。
+     */
+    public static final int AGENT_TOOL_RESULT_MAX_CHARS = 20000;
 
     /** OpenCode Go 通道要求的客户端标识（Go 会拒绝通用 SDK / HTTP 库的 User-Agent） */
     public static final String AI_CLIENT_USER_AGENT = "zhihui-toolbox/1.0";

@@ -130,3 +130,17 @@ batch:
     initial-delay-ms: 60000
     # 批量临时文件的保留时长（分钟）：120（兜底清理「进程被 kill」留下的残留）
     temp-file-retention-minutes: 120
+
+# 文件互转：本地 FastAPI 转换服务（默认 :1453）
+convert:
+  # 后端启动时若转换服务未运行，自动拉起；退出时停止
+  auto-start: true
+  # 可选：显式指定启动脚本；为空则从工作目录向上查找 scripts/start-converter.bat
+  start-script:
+  # 后端运行期间的健康检查周期（毫秒）
+  health-check-interval-ms: 30000
+  # 刚从启动到可用的宽限期，避免 Python 还在加载就被判死
+  startup-grace-ms: 12000
+  # 可选：显式指定 Python 解释器与转换服务目录；为空用本机默认路径
+  python:
+  home:
