@@ -164,11 +164,14 @@ public class FileConvertService {
                 throw new IllegalStateException(err);
             }
             String filename = String.valueOf(body.get("filename"));
+            // 转换服务用 UUID token 落盘；display_name 才是用户原始文件名
+            String displayName = body.get("display_name") == null
+                    ? filename : String.valueOf(body.get("display_name"));
             ResponseEntity<byte[]> file = rest.getForEntity(serviceUrl + "/api/download/" + filename, byte[].class);
             if (file.getBody() == null || file.getBody().length == 0) {
                 throw new IllegalStateException("转换结果为空");
             }
-            return new Converted(filename, file.getBody());
+            return new Converted(displayName, file.getBody());
         } catch (IllegalStateException e) {
             throw e;
         } catch (Exception e) {
